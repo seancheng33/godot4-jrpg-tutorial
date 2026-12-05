@@ -30,7 +30,7 @@ Kenney 官方授权原文（摘自支持页）：
 `assets/fonts/` 下的像素中文字体为缝合像素字体 / Fusion Pixel Font，采用 **SIL Open Font License 1.1** 授权，允许商用、修改与再分发，需保留字体名称「Fusion Pixel」。
 
 - 项目主页：https://github.com/TakWolf/fusion-pixel-font
-- 授权原文：与字体文件一同放置于 `assets/fonts/OFL.txt`（待字体下载完成后放入）
+- 授权原文：与字体文件一同放置于 `assets/fonts/OFL.txt`
 
 ## 清理记录
 

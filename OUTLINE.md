@@ -65,7 +65,7 @@
 ### 07 画地图：TileMap 与图块集
 - CSDN 标题：Godot 4 日式 RPG 教程（7）：TileMap 画一张村庄地图
 - 公众号标题：一格一格把村庄拼出来
-- 目标：TileSet 创建、图块尺寸 32×32、绘制地形层、碰撞层
+- 目标：TileSet 创建、图块尺寸 64×64、绘制地形层、碰撞层
 - 节点/API：TileMap、TileSet、Terrain（可选）
 - 代码量：0（编辑器操作）；截图：TileSet 设置 3 张 + 绘制过程 3 张
 - tag：`v0.07`

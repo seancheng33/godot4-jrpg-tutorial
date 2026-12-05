@@ -16,6 +16,16 @@ run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.2", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[display]
+
+window/size/viewport_width=1152
+window/size/viewport_height=648
+window/size/window_width_override=1152
+window/size/window_height_override=648
+window/stretch/mode="viewport"
+window/stretch/aspect="expand"
+window/stretch/scale_mode="fractional"
+
 [gui]
 
 theme/custom="res://assets/fonts/theme.tres"
@@ -24,3 +34,4 @@ theme/custom="res://assets/fonts/theme.tres"
 
 rendering/2d/snap/snap_2d_transforms_to_pixel=true
 rendering/2d/snap/snap_2d_vertices_to_pixel=true
+rendering/textures/canvas_textures/default_texture_filter=0
