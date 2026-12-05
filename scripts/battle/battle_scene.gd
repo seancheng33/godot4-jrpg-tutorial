@@ -150,6 +150,8 @@ func _resolve_player_action(skill_id: String, skill: Dictionary) -> void:
 		_log("%s 回复了 %d 点 HP。" % [player_unit["name"], int(player_unit["hp"]) - before])
 		AudioManager.play("menu_confirm")
 	else:
+		if String(skill.get("element", "")) == "fire" and String(enemy_unit["name"]).contains("骷髅"):
+			_log("火属性克制骷髅兵！")
 		var dmg := calculate_damage(player_unit, enemy_unit, skill)
 		enemy_unit["hp"] = maxi(int(enemy_unit["hp"]) - dmg, 0)
 		_log("%s 对 %s 造成 %d 点伤害！" % [player_unit["name"], enemy_unit["name"], dmg])
@@ -170,9 +172,7 @@ func calculate_damage(attacker: Dictionary, defender: Dictionary, skill: Diction
 	var element := String(skill.get("element", "none"))
 	if element == "fire" and String(defender.get("name", "")).contains("骷髅"):
 		dmg *= 2.0
-		dmg = floor(dmg)
-		_log("火属性克制骷髅兵！")
-	return maxi(int(dmg), 1)
+	return maxi(int(floor(dmg)), 1)
 
 
 func _enemy_turn() -> void:

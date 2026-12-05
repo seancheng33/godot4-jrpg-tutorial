@@ -5,31 +5,53 @@ extends Node2D
 ## 那会销毁整个场景树，包括这个 main 节点自己，信号监听就断了。
 ## 正确做法是保留 main，只替换 SceneHost 下面的子场景。
 
-const FIELD_SCENE := "res://scenes/world/test_field.tscn"
+const VILLAGE_SCENE := "res://scenes/world/village.tscn"
 const BATTLE_SCENE := "res://scenes/battle/battle.tscn"
 
 @onready var scene_host: Node2D = $SceneHost
+
+var _current_field: String = VILLAGE_SCENE
 
 
 func _ready() -> void:
 	EventBus.battle_requested.connect(_on_battle_requested)
 	EventBus.battle_finished.connect(_on_battle_finished)
-	_swap_scene(FIELD_SCENE)
+	EventBus.scene_change_requested.connect(_on_scene_change_requested)
+	_swap_scene(VILLAGE_SCENE)
 
 
 func _on_battle_requested(monster_id: String) -> void:
 	GameState.current_monster_id = monster_id
+	# 记住战斗前的地图和主角落点，打完原样放回去
+	_current_field = GameState.current_scene
+	var player := _find_player()
+	if player != null:
+		GameState.return_position = player.global_position
 	_swap_scene(BATTLE_SCENE)
 
 
-func _on_battle_finished(_victory: bool, _reward: Dictionary) -> void:
+func _on_battle_finished(victory: bool, _reward: Dictionary) -> void:
 	GameState.current_monster_id = ""
+	if victory and GameState.current_monster_key != "":
+		GameState.mark_monster_defeated(GameState.current_monster_key)
+	GameState.current_monster_key = ""
 	GameState.set_state(GameState.State.EXPLORE)
-	_swap_scene(FIELD_SCENE)
+	# 不要用 GameState.current_scene：换进战斗时它已被改成战斗场景路径。
+	# 用进战斗前记下的 _current_field。
+	_swap_scene(_current_field, GameState.return_position)
+
+
+## 传送点请求换地图：目标场景 + 主角落点
+func _on_scene_change_requested(path: String, spawn: Vector2) -> void:
+	EventBus.transition_fade.emit(true)
+	await get_tree().create_timer(0.35).timeout
+	_swap_scene(path, spawn)
+	EventBus.transition_fade.emit(false)
 
 
 ## 换掉当前子场景。旧场景先从树上摘下再释放，避免残留一帧。
-func _swap_scene(path: String) -> void:
+## spawn 非零时把新场景里的主角放到指定落点。
+func _swap_scene(path: String, spawn: Vector2 = Vector2.ZERO) -> void:
 	for child in scene_host.get_children():
 		scene_host.remove_child(child)
 		child.queue_free()
@@ -40,3 +62,18 @@ func _swap_scene(path: String) -> void:
 	var instance := packed.instantiate()
 	scene_host.add_child(instance)
 	GameState.current_scene = path
+	if spawn != Vector2.ZERO:
+		var player := _find_player()
+		if player != null:
+			player.global_position = spawn
+			# 相机立刻跟上，避免从旧位置平滑飞过来
+			var cam := player.get_node_or_null("Camera2D") as Camera2D
+			if cam != null:
+				cam.reset_smoothing()
+
+
+func _find_player() -> Node2D:
+	var nodes := get_tree().get_nodes_in_group("player")
+	if nodes.is_empty():
+		return null
+	return nodes[0] as Node2D

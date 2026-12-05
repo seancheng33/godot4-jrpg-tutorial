@@ -24,9 +24,12 @@ assets/images/items/        64x64 道具图标
 assets/images/ui/           UI 九宫格
 assets/audio/               音效（ogg）
 assets/fonts/               像素中文字体 + 授权文件
-scenes/world/               村庄、山洞等场景
+scenes/world/               村庄、山洞等场景（标准 TileMap，可在编辑器里手绘）
+scenes/entities/            主角、NPC、怪物、传送点等可复用实体场景
 scenes/battle/              战斗场景
 scenes/ui/                  各类 UI 场景
+assets/tilesets/            TileSet 资源（19 种 64×64 图块，物块带碰撞）
+tools/                      地图生成器（开发期一次性脚本，非正式教程内容）
 scripts/entities/           玩家、NPC、怪物
 scripts/systems/            战斗、任务、背包、存档系统
 scripts/ui/                 UI 脚本
@@ -64,6 +67,29 @@ data/                       JSON 数据表（对话、道具、技能、怪物�
 - 蝙蝠：速度快，教行动顺序
 - 骷髅兵：防高攻高，教防御属性
 - Boss 石像守卫：大血量，教补给管理
+
+## 当前实现进度
+
+- ✅ 主角八方向行走、相机跟随、四态互斥（探索/对话/战斗/菜单）
+- ✅ 村庄与山洞两张 TileMap 地图，物块碰撞，传送点切换 + 淡入淡出
+- ✅ 显式撞怪触发回合制战斗；速度排序、火克骷髅、经验升级、Boss 掉落证物
+- ✅ 对话数据驱动、村长三阶段分支、任务旗标、交差结算
+- ⏳ 背包界面、商店、主菜单、任务面板、存档、设置（大纲第 25–32 篇）
+
+### 地图怎么来的
+
+`tools/generate_maps.tscn` 是开发期脚本，用 Godot API 生成 `assets/tilesets/world.tres`
+和两张地图场景。生成出来的 `.tscn` 是标准 TileMap，后续在编辑器里直接手绘即可，
+不依赖生成器。想重新生成：
+
+```bash
+Godot4 --headless --path . res://tools/generate_maps.tscn --quit-after 60
+```
+
+### 战斗回程的一个坑
+
+切进战斗场景时 `GameState.current_scene` 会被写成战斗场景路径，所以战斗结束不能
+用它当回程目标。主控制器另外用 `_current_field` 记住进战斗前的地图。
 
 ## Git 约定
 

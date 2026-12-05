@@ -18,5 +18,9 @@ signal quest_changed(quest_id: String, new_state: int)
 signal inventory_changed()
 ## 玩家数值变更（血量/等级/金币等）
 signal player_stats_changed()
+## 请求切换地图场景：path 是场景路径，spawn 是主角落点
+signal scene_change_requested(path: String, spawn: Vector2)
+## 转场动画：true 淡出遮黑，false 淡入显画面
+signal transition_fade(fade_out: bool)
 ## 通用提示文字（战斗飘字、获得物品等）
 signal toast(text: String)

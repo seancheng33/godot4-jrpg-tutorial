@@ -29,10 +29,28 @@ var inventory: Dictionary = {"potion": 3}
 var quests: Dictionary = {"cave_investigation": 0}
 ## 剧情旗标：供分支对话判断
 var flags: Dictionary = {}
-## 当前所在场景，供存档使用
+## 当前所在场景，供存档和战斗回程使用
 var current_scene: String = "res://scenes/world/village.tscn"
+## 战斗前的落点：战斗结束回地图时把主角放回这里
+var return_position: Vector2 = Vector2.ZERO
+## 下一张地图的主角落点，由传送点写入，地图 _ready 时读取
+var pending_spawn: Vector2 = Vector2.ZERO
 ## 即将进入战斗的怪物 id，用于跨场景传参
 var current_monster_id: String = ""
+## 刚触发战斗的那只怪在地图上的唯一标识，打赢后置为已击败
+var current_monster_key: String = ""
+## 已击败的地图怪物标识集合：重进地图时这些怪不再出现
+var defeated_monsters: Dictionary = {}
+
+
+func is_monster_defeated(key: String) -> bool:
+	return key != "" and bool(defeated_monsters.get(key, false))
+
+
+func mark_monster_defeated(key: String) -> void:
+	if key == "":
+		return
+	defeated_monsters[key] = true
 
 
 func _ready() -> void:
@@ -110,9 +128,14 @@ func add_item(item_id: String, count: int = 1) -> void:
 	EventBus.toast.emit("获得 %s ×%d" % [item_id, count])
 
 
+## 背包里有没有某物品
+func has_item(item_id: String, count: int = 1) -> bool:
+	return int(inventory.get(item_id, 0)) >= count
+
+
 ## 消耗物品，不够则返回 false
 func consume_item(item_id: String, count: int = 1) -> bool:
-	if int(inventory.get(item_id, 0)) < count:
+	if not has_item(item_id, count):
 		return false
 	inventory[item_id] = int(inventory.get(item_id, 0)) - count
 	EventBus.inventory_changed.emit()
@@ -121,8 +144,19 @@ func consume_item(item_id: String, count: int = 1) -> bool:
 
 ## 设置任务状态（0未接 1进行中 2已完成）
 func set_quest(quest_id: String, new_state: int) -> void:
+	if int(quests.get(quest_id, 0)) == new_state:
+		return
 	quests[quest_id] = new_state
 	EventBus.quest_changed.emit(quest_id, new_state)
+
+
+## 剧情旗标置位
+func set_flag(flag_id: String, value: bool = true) -> void:
+	flags[flag_id] = value
+
+
+func has_flag(flag_id: String) -> bool:
+	return bool(flags.get(flag_id, false))
 
 
 ## 战斗请求进入时切到战斗态。战斗场景切换的实际工作在 Main 里监听。

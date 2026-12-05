@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/monster_overworld.gd" id="1_monster"]
+[ext_resource type="Texture2D" path="res://assets/images/monsters/slime_battle.png" id="2_sprite"]
+
+[sub_resource type="RectangleShape2D" id="shape_monster"]
+extents = Vector2(28, 28)
+
+[node name="Monster" type="Area2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_monster")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_sprite")
+position = Vector2(0, -24)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("shape_monster")

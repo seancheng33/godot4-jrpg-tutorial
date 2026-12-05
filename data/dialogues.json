@@ -5,7 +5,8 @@
       "小勇者，你来得正好。",
       "山洞里最近传出怪声，村民们都不敢进山了。",
       "能麻烦你进去看看，把洞里的怪赶走吗？"
-    ]
+    ],
+    "effect": { "quest": "cave_investigation", "quest_state": 1, "flag": "quest_accepted" }
   },
   "chief_accepted": {
     "speaker": "村长",
@@ -14,11 +15,40 @@
       "深入山洞，击败里面的石像守卫，把它的角带回来。"
     ]
   },
-  "chief_done": {
+  "chief_turnin": {
     "speaker": "村长",
     "lines": [
       "这就是石像守卫的角？",
-      "太好了，山里终于能太平了。谢谢你，小勇者！"
+      "太好了，山里终于能太平了。",
+      "这点钱你拿着，算是村里的一点心意。"
+    ],
+    "effect": {
+      "consume_item": "monster_horn",
+      "quest": "cave_investigation",
+      "quest_state": 2,
+      "flag": "quest_done",
+      "gold": 100
+    }
+  },
+  "chief_done": {
+    "speaker": "村长",
+    "lines": [
+      "多亏了你，山里清净多啦。",
+      "有空常来村里坐坐。"
+    ]
+  },
+  "villager_chat": {
+    "speaker": "村民",
+    "lines": [
+      "山洞里黑漆漆的，我可不敢进去。",
+      "听说深处有个石像守卫，厉害得很。"
+    ]
+  },
+  "shop_greeting": {
+    "speaker": "商店老板",
+    "lines": [
+      "欢迎光临！药水草药都备齐了。",
+      "商店功能还在做，先把装备攒好吧。"
     ]
   }
 }
