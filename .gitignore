@@ -1,0 +1,21 @@
+# Godot 4 imported cache (regenerated on open, do not commit)
+.godot/
+
+# OS junk
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Editor temp / crash logs
+*.tmp
+*.log
+mono_crash.*.json
+
+# Exported builds (ship releases separately, not in source repo)
+/build/
+/dist/
+export.cfg
+
+# Python / Pillow generator caches
+__pycache__/
+*.pyc
