@@ -1,0 +1,55 @@
+{
+  "slime": {
+    "name": "史莱姆",
+    "hp": 28,
+    "atk": 8,
+    "def": 2,
+    "speed": 6,
+    "exp": 12,
+    "gold": 8,
+    "drop": "potion",
+    "drop_rate": 0.3,
+    "battle_sprite": "res://assets/images/monsters/slime_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/slime_sheet.png"
+  },
+  "bat": {
+    "name": "蝙蝠",
+    "hp": 22,
+    "atk": 10,
+    "def": 1,
+    "speed": 18,
+    "exp": 15,
+    "gold": 10,
+    "drop": "herb",
+    "drop_rate": 0.4,
+    "battle_sprite": "res://assets/images/monsters/bat_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/bat_sheet.png"
+  },
+  "skeleton": {
+    "name": "骷髅兵",
+    "hp": 45,
+    "atk": 14,
+    "def": 8,
+    "speed": 8,
+    "exp": 22,
+    "gold": 15,
+    "drop": "key",
+    "drop_rate": 0.2,
+    "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png"
+  },
+  "stone_guardian": {
+    "name": "石像守卫",
+    "hp": 140,
+    "atk": 20,
+    "def": 12,
+    "speed": 5,
+    "exp": 80,
+    "gold": 60,
+    "drop": "monster_horn",
+    "drop_rate": 1.0,
+    "battle_sprite": "res://assets/images/monsters/boss_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/boss_sheet.png",
+    "is_boss": true
+  }
+}

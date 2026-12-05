@@ -1,13 +1,43 @@
-[gd_scene load_steps=2 format=3 uid="uid://bmain0000001"]
+[gd_scene load_steps=3 format=3 uid="uid://bmain0000001"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/ui/dialogue_box.gd" id="2_dialogue"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 
-[node name="Placeholder" type="Label" parent="."]
-offset_left = 24
-offset_top = 24
-offset_right = 520
-offset_bottom = 64
-text = "出发吧！小勇者 - 工程骨架就绪"
+[node name="SceneHost" type="Node2D" parent="."]
+
+[node name="DialogueBox" type="CanvasLayer" parent="."]
+script = ExtResource("2_dialogue")
+
+[node name="Panel" type="PanelContainer" parent="DialogueBox"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 80.0
+offset_top = -160.0
+offset_right = -80.0
+
+[node name="Margin" type="MarginContainer" parent="DialogueBox/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Rows" type="VBoxContainer" parent="DialogueBox/Panel/Margin"]
+layout_mode = 2
+
+[node name="SpeakerLabel" type="Label" parent="DialogueBox/Panel/Margin/Rows"]
+layout_mode = 2
+text = "村长"
+
+[node name="TextLabel" type="RichTextLabel" parent="DialogueBox/Panel/Margin/Rows"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+
+[node name="HintLabel" type="Label" parent="DialogueBox/Panel/Margin/Rows"]
+layout_mode = 2
+text = "空格 继续"

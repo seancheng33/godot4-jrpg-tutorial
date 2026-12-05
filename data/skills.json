@@ -1,0 +1,47 @@
+{
+  "attack": {
+    "name": "攻击",
+    "type": "physical",
+    "power": 1.0,
+    "mp_cost": 0,
+    "target": "enemy",
+    "element": "none",
+    "description": "普通的物理攻击，不消耗 MP。"
+  },
+  "fireball": {
+    "name": "火球术",
+    "type": "magic",
+    "power": 1.6,
+    "mp_cost": 6,
+    "target": "enemy",
+    "element": "fire",
+    "description": "火属性魔法，对骷髅兵伤害翻倍。"
+  },
+  "heal": {
+    "name": "治疗术",
+    "type": "heal",
+    "power": 25,
+    "mp_cost": 8,
+    "target": "self",
+    "element": "none",
+    "description": "回复 25 点生命值。"
+  },
+  "defend": {
+    "name": "防御",
+    "type": "defend",
+    "power": 0.0,
+    "mp_cost": 0,
+    "target": "self",
+    "element": "none",
+    "description": "本回合防御力提升，受到的伤害减半。"
+  },
+  "run": {
+    "name": "逃跑",
+    "type": "run",
+    "power": 0.0,
+    "mp_cost": 0,
+    "target": "none",
+    "element": "none",
+    "description": "尝试逃离战斗，Boss 战不可逃跑。"
+  }
+}

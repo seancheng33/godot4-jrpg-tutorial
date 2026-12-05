@@ -1,0 +1,22 @@
+extends Node
+## 全局信号总线。
+## 各场景只认识 EventBus，不直接认识彼此，避免场景之间互相持有引用。
+
+## 请求进入战斗：monster_id 是 monsters.json 里的键
+signal battle_requested(monster_id: String)
+## 战斗结束：victory 是否胜利，reward 是奖励字典
+signal battle_finished(victory: bool, reward: Dictionary)
+## 请求显示对话：dialogue_id 是 dialogues.json 里的键
+signal dialogue_requested(dialogue_id: String)
+## 对话关闭
+signal dialogue_closed()
+## 全局游戏状态切换（探索/对话/战斗/菜单）
+signal state_changed(new_state: int, old_state: int)
+## 任务状态变更：quest_id, 新状态
+signal quest_changed(quest_id: String, new_state: int)
+## 背包物品变更
+signal inventory_changed()
+## 玩家数值变更（血量/等级/金币等）
+signal player_stats_changed()
+## 通用提示文字（战斗飘字、获得物品等）
+signal toast(text: String)

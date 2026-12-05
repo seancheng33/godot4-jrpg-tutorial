@@ -1,0 +1,2828 @@
+[gd_scene load_steps=14 format=3 uid="uid://btestfield0001"]
+
+[ext_resource type="Script" path="res://scripts/entities/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/entities/monster_overworld.gd" id="2_monster"]
+[ext_resource type="Texture2D" path="res://assets/images/tiles/grass.png" id="3_grass"]
+[ext_resource type="Texture2D" path="res://assets/images/tiles/path.png" id="4_path"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/hero.png" id="5_herosheet"]
+[ext_resource type="Texture2D" path="res://assets/images/monsters/slime_battle.png" id="6_slime"]
+[ext_resource type="Texture2D" path="res://assets/images/monsters/bat_battle.png" id="7_bat"]
+[ext_resource type="Texture2D" path="res://assets/images/monsters/skeleton_battle.png" id="8_skel"]
+[ext_resource type="Script" path="res://scripts/entities/story_npc.gd" id="9_npc"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/npc_chief.png" id="10_chief"]
+[sub_resource type="RectangleShape2D" id="shape_wall_h"]
+extents = Vector2(960, 32)
+
+[sub_resource type="RectangleShape2D" id="shape_wall_v"]
+extents = Vector2(32, 576)
+
+[sub_resource type="RectangleShape2D" id="shape_player"]
+extents = Vector2(20, 12)
+
+[sub_resource type="RectangleShape2D" id="shape_monster"]
+extents = Vector2(28, 28)
+
+
+[node name="TestField" type="Node2D"]
+
+[node name="Ground" type="Node2D" parent="."]
+[node name="t_0_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_0_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 0)
+texture = ExtResource("3_grass")
+
+[node name="t_1_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_1_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 64)
+texture = ExtResource("3_grass")
+
+[node name="t_2_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_2_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 128)
+texture = ExtResource("3_grass")
+
+[node name="t_3_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_3_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 192)
+texture = ExtResource("3_grass")
+
+[node name="t_4_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_4_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 256)
+texture = ExtResource("3_grass")
+
+[node name="t_5_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_5_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 320)
+texture = ExtResource("3_grass")
+
+[node name="t_6_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_6_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 384)
+texture = ExtResource("3_grass")
+
+[node name="t_7_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_7_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 448)
+texture = ExtResource("3_grass")
+
+[node name="t_8_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 512)
+texture = ExtResource("4_path")
+
+[node name="t_8_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 512)
+texture = ExtResource("4_path")
+
+[node name="t_9_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 576)
+texture = ExtResource("4_path")
+
+[node name="t_9_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 576)
+texture = ExtResource("4_path")
+
+[node name="t_10_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_10_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 640)
+texture = ExtResource("3_grass")
+
+[node name="t_11_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_11_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 704)
+texture = ExtResource("3_grass")
+
+[node name="t_12_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_12_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 768)
+texture = ExtResource("3_grass")
+
+[node name="t_13_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_13_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 832)
+texture = ExtResource("3_grass")
+
+[node name="t_14_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_14_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 896)
+texture = ExtResource("3_grass")
+
+[node name="t_15_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_15_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 960)
+texture = ExtResource("3_grass")
+
+[node name="t_16_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_16_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 1024)
+texture = ExtResource("3_grass")
+
+[node name="t_17_0" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(0, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_1" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(64, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_2" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(128, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_3" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(192, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_4" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(256, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_5" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(320, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_6" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(384, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_7" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(448, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_8" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(512, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_9" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(576, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_10" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(640, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_11" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(704, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_12" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(768, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_13" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(832, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_14" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(896, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_15" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(960, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_16" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1024, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_17" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1088, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_18" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1152, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_19" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1216, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_20" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1280, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_21" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1344, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_22" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1408, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_23" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1472, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_24" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1536, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_25" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1600, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_26" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1664, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_27" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1728, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_28" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1792, 1088)
+texture = ExtResource("3_grass")
+
+[node name="t_17_29" type="Sprite2D" parent="Ground"]
+centered = false
+position = Vector2(1856, 1088)
+texture = ExtResource("3_grass")
+
+[node name="Walls" type="Node2D" parent="."]
+[node name="WallTop" type="StaticBody2D" parent="Walls"]
+collision_layer = 2
+collision_mask = 0
+position = Vector2(960, -32)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallTop"]
+shape = SubResource("shape_wall_h")
+
+[node name="WallBottom" type="StaticBody2D" parent="Walls"]
+collision_layer = 2
+collision_mask = 0
+position = Vector2(960, 1184)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallBottom"]
+shape = SubResource("shape_wall_h")
+
+[node name="WallLeft" type="StaticBody2D" parent="Walls"]
+collision_layer = 2
+collision_mask = 0
+position = Vector2(-32, 576)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallLeft"]
+shape = SubResource("shape_wall_v")
+
+[node name="WallRight" type="StaticBody2D" parent="Walls"]
+collision_layer = 2
+collision_mask = 0
+position = Vector2(1952, 576)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WallRight"]
+shape = SubResource("shape_wall_v")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+groups = ["player"]
+collision_layer = 1
+collision_mask = 2
+position = Vector2(640, 640)
+script = ExtResource("1_player")
+sprite_sheet = ExtResource("5_herosheet")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("shape_player")
+position = Vector2(0, 20)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Player"]
+position = Vector2(0, -8)
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+enabled = true
+position_smoothing_enabled = true
+position_smoothing_speed = 10.0
+limit_left = 0
+limit_top = 0
+limit_right = 1920
+limit_bottom = 1152
+
+
+[node name="Chief" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 1
+position = Vector2(480, 560)
+script = ExtResource("9_npc")
+dialogue_id = "chief_intro"
+[node name="Sprite2D" type="Sprite2D" parent="Chief"]
+texture = ExtResource("10_chief")
+position = Vector2(0, -8)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Chief"]
+shape = SubResource("shape_monster")
+
+[node name="Monsters" type="Node2D" parent="."]
+[node name="Slime" type="Area2D" parent="Monsters"]
+collision_layer = 4
+collision_mask = 1
+position = Vector2(960, 560)
+script = ExtResource("2_monster")
+monster_id = "slime"
+[node name="Sprite2D" type="Sprite2D" parent="Monsters/Slime"]
+texture = ExtResource("6_slime")
+position = Vector2(0, -24)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Monsters/Slime"]
+shape = SubResource("shape_monster")
+
+[node name="Bat" type="Area2D" parent="Monsters"]
+collision_layer = 4
+collision_mask = 1
+position = Vector2(1280, 560)
+script = ExtResource("2_monster")
+monster_id = "bat"
+[node name="Sprite2D" type="Sprite2D" parent="Monsters/Bat"]
+texture = ExtResource("7_bat")
+position = Vector2(0, -24)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Monsters/Bat"]
+shape = SubResource("shape_monster")
+
+[node name="Skeleton" type="Area2D" parent="Monsters"]
+collision_layer = 4
+collision_mask = 1
+position = Vector2(1600, 560)
+script = ExtResource("2_monster")
+monster_id = "skeleton"
+[node name="Sprite2D" type="Sprite2D" parent="Monsters/Skeleton"]
+texture = ExtResource("8_skel")
+position = Vector2(0, -24)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Monsters/Skeleton"]
+shape = SubResource("shape_monster")
