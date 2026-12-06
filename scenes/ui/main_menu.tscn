@@ -48,6 +48,9 @@ layout_mode = 3
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 380)
 
+[node name="StatusTab" type="VBoxContainer" parent="Panel/Margin/Rows/Tabs"]
+layout_mode = 3
+
 [node name="ItemsTab" type="VBoxContainer" parent="Panel/Margin/Rows/Tabs"]
 layout_mode = 3
 

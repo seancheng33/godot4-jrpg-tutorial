@@ -1,11 +1,12 @@
 extends CanvasLayer
-## 主菜单：ESC 开关，暂停游戏，三个页签分别显示背包、任务、存档。
+## 主菜单：ESC 开关，暂停游戏，页签显示状态、背包、任务、存档、设置。
 ##
 ## 列表项数量不固定（背包有多少东西、任务有几条都是运行时决定的），
 ## 所以内容由脚本动态生成；场景文件只提供骨架容器。
 ## process_mode=1 表示菜单打开、游戏暂停时它自己仍然能响应输入。
 
 @onready var tabs: TabContainer = $Panel/Margin/Rows/Tabs
+@onready var status_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/StatusTab
 @onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/ItemsTab
 @onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/QuestsTab
 @onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SaveTab
@@ -17,10 +18,11 @@ var _waiting_rebind: String = ""  # 正在等玩家按键的动作名，空串�
 
 func _ready() -> void:
 	visible = false
-	tabs.set_tab_title(0, "物品")
-	tabs.set_tab_title(1, "任务")
-	tabs.set_tab_title(2, "存档")
-	tabs.set_tab_title(3, "设置")
+	tabs.set_tab_title(0, "状态")
+	tabs.set_tab_title(1, "物品")
+	tabs.set_tab_title(2, "任务")
+	tabs.set_tab_title(3, "存档")
+	tabs.set_tab_title(4, "设置")
 	tabs.tab_changed.connect(_on_tab_changed)
 
 
@@ -81,10 +83,89 @@ func _on_tab_changed(_tab: int) -> void:
 
 
 func _refresh_all() -> void:
+	_refresh_status()
 	_refresh_items()
 	_refresh_quests()
 	_refresh_save()
 	_refresh_settings()
+
+
+## 状态页：等级、经验、HP/MP 条、三维属性和已装备物品。
+## 数值全从 GameState 读，战斗升级后会同步刷新。
+func _refresh_status() -> void:
+	_clear(status_tab)
+	var p: Dictionary = GameState.player
+	var top := HBoxContainer.new()
+	top.add_child(_portrait())
+	var info := VBoxContainer.new()
+	var name_label := Label.new()
+	name_label.text = "%s　Lv.%d" % [String(p.get("name", "小勇者")), int(p.get("level", 1))]
+	name_label.add_theme_font_size_override("font_size", 12)
+	info.add_child(name_label)
+	var exp_label := Label.new()
+	exp_label.text = "经验 %d/%d" % [int(p.get("exp", 0)), GameState.exp_to_next_level()]
+	info.add_child(exp_label)
+	info.add_child(_hint("金币：%d" % int(p.get("gold", 0))))
+	top.add_child(info)
+	status_tab.add_child(top)
+
+	status_tab.add_child(_stat_bar("HP", int(p.get("hp", 0)), int(p.get("max_hp", 1)), Color(0.85, 0.25, 0.25)))
+	status_tab.add_child(_stat_bar("MP", int(p.get("mp", 0)), int(p.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
+
+	var stats := GridContainer.new()
+	stats.columns = 2
+	for pair in [["攻击", int(p.get("atk", 0))], ["防御", int(p.get("def", 0))], ["速度", int(p.get("speed", 0))]]:
+		var label := Label.new()
+		label.text = "%s　%d" % [pair[0], pair[1]]
+		stats.add_child(label)
+	status_tab.add_child(stats)
+
+	status_tab.add_child(_hint("已装备："))
+	var equipped: Array[String] = []
+	for key in GameState.flags.keys():
+		var flag := String(key)
+		if flag.begins_with("equipped_"):
+			equipped.append(DataLoader.item_name(flag.trim_prefix("equipped_")))
+	equipped.sort()
+	if equipped.is_empty():
+		status_tab.add_child(_hint("　无。去商店看看？"))
+	else:
+		for item_name in equipped:
+			status_tab.add_child(_hint("　· " + item_name))
+
+
+## 状态页头像：行走图朝下的第 0 帧，和地图上看到的形象一致
+func _portrait() -> TextureRect:
+	var rect := TextureRect.new()
+	var tex: Texture2D = load("res://assets/images/characters/hero.png") as Texture2D
+	if tex != null:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = tex
+		atlas.region = Rect2(0, 0, 64, 64)
+		rect.texture = atlas
+	rect.custom_minimum_size = Vector2(64, 64)
+	rect.stretch_mode = TextureRect.STRETCH_KEEP
+	return rect
+
+
+func _stat_bar(title: String, value: int, maximum: int, color: Color) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = "%s %d/%d" % [title, value, maximum]
+	label.custom_minimum_size = Vector2(96, 0)
+	row.add_child(label)
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = maxf(float(maximum), 1.0)
+	bar.value = float(value)
+	bar.show_percentage = false
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.custom_minimum_size = Vector2(120, 0)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("fill", fill)
+	row.add_child(bar)
+	return row
 
 
 ## 物品页：每个道具一行，治疗类附带「使用」按钮

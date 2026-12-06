@@ -29,6 +29,7 @@ func _ready() -> void:
 	_tile_set = load("res://assets/tilesets/world.tres")
 	_build_village()
 	_build_cave()
+	_build_interiors()
 	print("MAPGEN DONE")
 	get_tree().quit()
 
@@ -143,15 +144,57 @@ func _monster(pos: Vector2, monster_id: String, key: String) -> Node2D:
 	return m
 
 
-func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = Vector2i(1, 1)) -> Node2D:
+func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = Vector2i(1, 1), hint: String = "前往下一张地图") -> Node2D:
 	var packed: PackedScene = load("res://scenes/entities/transition_point.tscn")
 	var t: Node2D = packed.instantiate()
 	t.position = pos
 	t.set("target_scene", target)
 	t.set("spawn_position", spawn)
+	t.set("hint", hint)
 	# 洞口画了几格，触发区就覆盖几格，避免只认其中一格
 	t.set("trigger_size", size)
 	return t
+
+
+## 屋内场景：18×11 格，正好比一屏略高一点，相机限制由 TileMap 实际范围决定。
+## 左下角门两格（wall_door 带碰撞），门前一行是回村传送点；
+## 主角出生在传送点上方一格，避免落地立刻又被传回去。
+func _build_interiors() -> void:
+	var iw := 18
+	var ih := 11
+	var configs := [
+		{
+			"file": "house_chief", "role": "chief",
+			"sprite": "res://assets/images/characters/npc_chief.png",
+			"return_spawn": Vector2(7 * TILE + 32, 8 * TILE + 32),
+		},
+		{
+			"file": "house_shop", "role": "shop",
+			"sprite": "res://assets/images/characters/npc_shop.png",
+			"return_spawn": Vector2(23 * TILE + 32, 8 * TILE + 32),
+		},
+	]
+	for cfg in configs:
+		var root := Node2D.new()
+		root.name = String(cfg["file"])
+		var tm := _new_tilemap()
+		tm.name = "TileMap"
+		root.add_child(tm)
+		_fill_ground(tm, "path", "path_alt", "path")  # 木地板感
+		for x in range(iw):
+			var deco := "wall_window" if x == 4 or x == 13 else "wall"
+			_object(tm, x, 0, deco)
+		for y in range(1, ih - 1):
+			_object(tm, 0, y, "wall")
+			_object(tm, iw - 1, y, "wall")
+		for x in range(iw):
+			_object(tm, x, ih - 1, "wall_door" if x == 8 or x == 9 else "wall")
+		root.add_child(_npc(Vector2(8 * TILE + 32, 3 * TILE + 32), String(cfg["role"]), String(cfg["sprite"])))
+		root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32)))
+		# 门前一行（两格宽）踩上去就回村
+		root.add_child(_transition(Vector2(8 * TILE + 32, (ih - 2) * TILE + 32),
+				"res://scenes/world/village.tscn", cfg["return_spawn"], Vector2i(2, 1), "回到村里"))
+		_save_scene(root, "res://scenes/world/%s.tscn" % cfg["file"])
 
 
 func _save_scene(root: Node2D, path: String) -> void:
@@ -213,8 +256,13 @@ func _build_village() -> void:
 	_object(tm, 13, 1, "sign")
 
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
-	root.add_child(_npc(Vector2(7 * TILE + 32, 7 * TILE + 32), "chief", "res://assets/images/characters/npc_chief.png"))
-	root.add_child(_npc(Vector2(23 * TILE + 32, 7 * TILE + 32), "shop", "res://assets/images/characters/npc_shop.png"))
+	# 村长和商店老板都待在屋里：门口一格就是传送点，走进门前的格子就进屋
+	root.add_child(_transition(Vector2(7 * TILE + 32, 7 * TILE + 32),
+			"res://scenes/world/house_chief.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
+			Vector2i(1, 1), "进入村长家"))
+	root.add_child(_transition(Vector2(23 * TILE + 32, 7 * TILE + 32),
+			"res://scenes/world/house_shop.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
+			Vector2i(1, 1), "进入商店"))
 	# 村民沿横路来回溜达：路线每条都逐格相邻且无障碍，玩家靠近会自动停下
 	var villager_route: Array[Vector2i] = [
 		Vector2i(18, 14), Vector2i(19, 14), Vector2i(20, 14), Vector2i(21, 14),

@@ -1,6 +1,23 @@
-[gd_scene load_steps=2 format=3 uid="uid://bbattle000001"]
+[gd_scene load_steps=6 format=3 uid="uid://bbattle000001"]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_scene.gd" id="1_battle"]
+
+[sub_resource type="StyleBoxFlat" id="win_style"]
+bg_color = Color(0.0196076, 0.0392157, 0.109804, 0.921569)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="hp_fill"]
+bg_color = Color(0.85, 0.25, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="mp_fill"]
+bg_color = Color(0.3, 0.5, 0.95, 1)
+
+[sub_resource type="StyleBoxFlat" id="enemy_fill"]
+bg_color = Color(0.4, 0.85, 0.4, 1)
 
 [node name="Battle" type="Control"]
 layout_mode = 3
@@ -20,108 +37,155 @@ mouse_filter = 2
 
 [node name="BattleLayer" type="Node2D" parent="."]
 [node name="Background" type="ColorRect" parent="BattleLayer"]
-color = Color(0.12, 0.15, 0.2, 1)
-anchor_right = 1.0
-anchor_bottom = 1.0
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0.0196076, 0.0392157, 0.109804, 1)
 
 [node name="EnemySprite" type="Sprite2D" parent="BattleLayer"]
-position = Vector2(850, 240)
+position = Vector2(760, 200)
 scale = Vector2(3, 3)
 
 [node name="HeroSprite" type="Sprite2D" parent="BattleLayer"]
-position = Vector2(280, 360)
+position = Vector2(240, 320)
 scale = Vector2(3, 3)
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="MessageWindow" type="PanelContainer" parent="."]
 layout_mode = 3
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -248.0
-[node name="Margin" type="MarginContainer" parent="Panel"]
-layout_mode = 3
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 12
-[node name="Rows" type="VBoxContainer" parent="Panel/Margin"]
-layout_mode = 3
-
-[node name="InfoLabel" type="Label" parent="Panel/Margin/Rows"]
-layout_mode = 3
-text = "小勇者 HP 60/60  MP 20/20"
-
-[node name="BarsRow" type="HBoxContainer" parent="Panel/Margin/Rows"]
-layout_mode = 3
-[node name="EnemyHpBar" type="ProgressBar" parent="Panel/Margin/Rows/BarsRow"]
-layout_mode = 3
-size_flags_horizontal = 3
-max_value = 140
-value = 140
-show_percentage = false
-
-[node name="HpBar" type="ProgressBar" parent="Panel/Margin/Rows/BarsRow"]
-layout_mode = 3
-size_flags_horizontal = 3
-max_value = 60
-value = 60
-show_percentage = false
-
-[node name="MpBar" type="ProgressBar" parent="Panel/Margin/Rows/BarsRow"]
-layout_mode = 3
-size_flags_horizontal = 3
-max_value = 20
-value = 20
-show_percentage = false
-
-[node name="LogLabel" type="RichTextLabel" parent="Panel/Margin/Rows"]
-layout_mode = 3
-custom_minimum_size = Vector2(0, 64)
+theme_override_styles/panel = SubResource("win_style")
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 640.0
+offset_bottom = 160.0
+[node name="Margin" type="MarginContainer" parent="MessageWindow"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+[node name="LogLabel" type="RichTextLabel" parent="MessageWindow/Margin"]
+layout_mode = 2
 bbcode_enabled = false
 scroll_active = true
 
-[node name="CommandMenu" type="HBoxContainer" parent="Panel/Margin/Rows"]
+[node name="CommandWindow" type="PanelContainer" parent="."]
 layout_mode = 3
-theme_override_constants/separation = 8
-[node name="BtnAttack" type="Button" parent="Panel/Margin/Rows/CommandMenu"]
-layout_mode = 3
-size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("win_style")
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -216.0
+offset_right = 260.0
+offset_bottom = -16.0
+[node name="Margin" type="MarginContainer" parent="CommandWindow"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+[node name="Rows" type="VBoxContainer" parent="CommandWindow/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="CommandMenu" type="VBoxContainer" parent="CommandWindow/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 2
+[node name="BtnAttack" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
 text = "攻击"
 
-[node name="BtnMagic" type="Button" parent="Panel/Margin/Rows/CommandMenu"]
-layout_mode = 3
-size_flags_horizontal = 3
+[node name="BtnMagic" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
 text = "火球术"
 
-[node name="BtnHeal" type="Button" parent="Panel/Margin/Rows/CommandMenu"]
-layout_mode = 3
-size_flags_horizontal = 3
+[node name="BtnHeal" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
 text = "治疗"
 
-[node name="BtnDefend" type="Button" parent="Panel/Margin/Rows/CommandMenu"]
-layout_mode = 3
-size_flags_horizontal = 3
+[node name="BtnDefend" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
 text = "防御"
 
-[node name="BtnItem" type="Button" parent="Panel/Margin/Rows/CommandMenu"]
-layout_mode = 3
-size_flags_horizontal = 3
+[node name="BtnItem" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
 text = "道具"
 
-[node name="BtnRun" type="Button" parent="Panel/Margin/Rows/CommandMenu"]
-layout_mode = 3
-size_flags_horizontal = 3
+[node name="BtnRun" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
 text = "逃跑"
 
-[node name="ItemMenu" type="HBoxContainer" parent="Panel/Margin/Rows"]
+[node name="ItemMenu" type="VBoxContainer" parent="CommandWindow/Margin/Rows"]
 visible = false
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="StatusWindow" type="PanelContainer" parent="."]
 layout_mode = 3
-theme_override_constants/separation = 8
+theme_override_styles/panel = SubResource("win_style")
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -430.0
+offset_top = -216.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+[node name="Margin" type="MarginContainer" parent="StatusWindow"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+[node name="StatusRows" type="VBoxContainer" parent="StatusWindow/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="InfoLabel" type="Label" parent="StatusWindow/Margin/StatusRows"]
+layout_mode = 2
+text = "小勇者 HP 60/60  MP 20/20
+史莱姆 HP 28/28"
+
+[node name="EnemyHpBar" type="ProgressBar" parent="StatusWindow/Margin/StatusRows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 14)
+max_value = 140
+value = 140
+show_percentage = false
+theme_override_styles/fill = SubResource("enemy_fill")
+
+[node name="HpBar" type="ProgressBar" parent="StatusWindow/Margin/StatusRows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 14)
+max_value = 60
+value = 60
+show_percentage = false
+theme_override_styles/fill = SubResource("hp_fill")
+
+[node name="MpBar" type="ProgressBar" parent="StatusWindow/Margin/StatusRows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 14)
+max_value = 20
+value = 20
+show_percentage = false
+theme_override_styles/fill = SubResource("mp_fill")
 
 [node name="ResultPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 3
+theme_override_styles/panel = SubResource("win_style")
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -134,19 +198,19 @@ offset_bottom = 110.0
 grow_horizontal = 2
 grow_vertical = 2
 [node name="Margin" type="MarginContainer" parent="ResultPanel"]
-layout_mode = 3
+layout_mode = 2
 theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 16
 [node name="ResultRows" type="VBoxContainer" parent="ResultPanel/Margin"]
-layout_mode = 3
+layout_mode = 2
 theme_override_constants/separation = 12
 [node name="ResultLabel" type="Label" parent="ResultPanel/Margin/ResultRows"]
-layout_mode = 3
+layout_mode = 2
 text = "战斗胜利！"
 horizontal_alignment = 1
 [node name="BtnContinue" type="Button" parent="ResultPanel/Margin/ResultRows"]
-layout_mode = 3
+layout_mode = 2
 text = "继续"
 size_flags_horizontal = 4

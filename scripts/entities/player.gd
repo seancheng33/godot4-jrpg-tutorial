@@ -19,6 +19,9 @@ enum Facing { DOWN, LEFT, RIGHT, UP }
 
 var facing: Facing = Facing.DOWN
 var _anim_prefix := "down"
+## 站立时的呼吸感：待机动画在两张静止帧之间切换，再叠一点上下浮动。
+## 像素画只浮整像素，避免 NEAREST 缩放下出现半像素糊边。
+const IDLE_FRAME := ["idle_down", "idle_left", "idle_right", "idle_up"]
 
 var pathfinder: Node = null
 var _grid_pos := Vector2i.ZERO       # 当前所在格
@@ -42,12 +45,25 @@ func _ready() -> void:
 	var map := get_parent().get_node_or_null("TileMap") as TileMap
 	if map != null:
 		pathfinder.setup(map)
+		_set_camera_limits(map)
 	else:
 		push_warning("Player: 没找到 TileMap，移动与寻路不可用")
 	# 出生点吸附到格中心
 	global_position = pathfinder.cell_to_world(pathfinder.world_to_cell(global_position))
 	_grid_pos = pathfinder.world_to_cell(global_position)
 	_refresh_occupancy()
+
+
+## 相机范围跟着 TileMap 实际大小走：屋内场景比野外小，写死界限会看到地图外的黑边
+func _set_camera_limits(map: TileMap) -> void:
+	var cam := get_node_or_null("Camera2D") as Camera2D
+	if cam == null:
+		return
+	var rect := map.get_used_rect()
+	cam.limit_left = rect.position.x * int(TILE_SIZE)
+	cam.limit_top = rect.position.y * int(TILE_SIZE)
+	cam.limit_right = rect.end.x * int(TILE_SIZE)
+	cam.limit_bottom = rect.end.y * int(TILE_SIZE)
 
 
 ## 每帧刷新一次动态障碍（NPC/怪物所在格）。实体不多，遍历成本可忽略。
@@ -96,6 +112,7 @@ func _physics_process(delta: float) -> void:
 			# 到达后看这一格是不是传送点（Area2D 会自己发信号）
 		else:
 			global_position = _step_from.lerp(_step_to, _step_t)
+		sprite.position.y = 0.0
 		if not sprite.is_playing() or sprite.animation != _anim_prefix:
 			sprite.play(_anim_prefix)
 		return
@@ -112,9 +129,7 @@ func _physics_process(delta: float) -> void:
 		_try_step(next_cell - _grid_pos)
 
 	if not _moving:
-		if sprite.is_playing():
-			sprite.stop()
-		_set_idle_frame()
+		_play_idle()
 
 
 ## 读四方向输入。同时按多个方向时只取“最后按下的那个”语义由 Input 决定，
@@ -173,14 +188,19 @@ func _build_sprite_frames() -> void:
 		frames.add_animation(anim)
 		frames.set_animation_speed(anim, 10.0)
 		frames.set_animation_loop(anim, true)
-		for col in range(3):
-			var atlas := AtlasTexture.new()
-			atlas.atlas = tex
-			atlas.region = Rect2(Vector2(col, row) * FRAME_SIZE, FRAME_SIZE)
-			frames.add_frame(anim, atlas)
+		# 行走：0→1→2→1，中间帧是抬脚，来回走才不会只有两条腿交替闪
+		for col in [0, 1, 2, 1]:
+			frames.add_frame(anim, _frame_atlas(tex, int(col), row))
+		# 待机：第 0、2 帧都是站立姿势，慢速交替形成轻微呼吸感
+		var idle_name: String = "idle_" + anim
+		frames.add_animation(idle_name)
+		frames.set_animation_speed(idle_name, 2.5)
+		frames.set_animation_loop(idle_name, true)
+		for col in [0, 2]:
+			frames.add_frame(idle_name, _frame_atlas(tex, int(col), row))
 	frames.remove_animation("default")
 	sprite.sprite_frames = frames
-	sprite.play("down")
+	sprite.play("idle_down")
 
 
 func _update_facing(dir: Vector2i) -> void:
@@ -196,8 +216,21 @@ func _update_facing(dir: Vector2i) -> void:
 	_anim_prefix = dirs[facing]
 
 
-func _set_idle_frame() -> void:
-	sprite.frame = 0
+## 单帧取图工具：行走图是 3 列 × 4 行，每格 64×64
+func _frame_atlas(tex: Texture2D, col: int, row: int) -> AtlasTexture:
+	var atlas := AtlasTexture.new()
+	atlas.atlas = tex
+	atlas.region = Rect2(Vector2(col, row) * FRAME_SIZE, FRAME_SIZE)
+	return atlas
+
+
+## 静止也播动画：待机帧 + 两像素呼吸浮动。
+func _play_idle() -> void:
+	var idle_name: String = IDLE_FRAME[facing]
+	if sprite.animation != idle_name:
+		sprite.play(idle_name)
+	var t := Time.get_ticks_msec() * 0.004
+	sprite.position.y = -roundf(absf(sin(t)) * 2.0)
 
 
 ## 供存档落点用：把主角放到指定世界坐标并吸附到格中心、清掉正在走的步子

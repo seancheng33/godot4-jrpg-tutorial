@@ -29,15 +29,22 @@ var _turn := 0
 var _result_victory := false
 var _result_reward: Dictionary = {}
 
+## 战斗特效：运行时生成，避免场景文件里堆一堆只用于一瞬间的节点。
+var _slash: ColorRect = null
+var _projectile: ColorRect = null
+var _hero_origin := Vector2.ZERO
+var _enemy_origin := Vector2.ZERO
+
+@onready var battle_layer: Node2D = $BattleLayer
 @onready var enemy_sprite: Sprite2D = $BattleLayer/EnemySprite
 @onready var hero_sprite: Sprite2D = $BattleLayer/HeroSprite
-@onready var hp_bar: ProgressBar = $Panel/Margin/Rows/BarsRow/HpBar
-@onready var mp_bar: ProgressBar = $Panel/Margin/Rows/BarsRow/MpBar
-@onready var enemy_hp_bar: ProgressBar = $Panel/Margin/Rows/BarsRow/EnemyHpBar
-@onready var info_label: Label = $Panel/Margin/Rows/InfoLabel
-@onready var log_label: RichTextLabel = $Panel/Margin/Rows/LogLabel
-@onready var command_menu: HBoxContainer = $Panel/Margin/Rows/CommandMenu
-@onready var item_menu: HBoxContainer = $Panel/Margin/Rows/ItemMenu
+@onready var hp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/HpBar
+@onready var mp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/MpBar
+@onready var enemy_hp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/EnemyHpBar
+@onready var info_label: Label = $StatusWindow/Margin/StatusRows/InfoLabel
+@onready var log_label: RichTextLabel = $MessageWindow/Margin/LogLabel
+@onready var command_menu: VBoxContainer = $CommandWindow/Margin/Rows/CommandMenu
+@onready var item_menu: VBoxContainer = $CommandWindow/Margin/Rows/ItemMenu
 @onready var result_panel: PanelContainer = $ResultPanel
 @onready var result_label: Label = $ResultPanel/Margin/ResultRows/ResultLabel
 @onready var btn_continue: Button = $ResultPanel/Margin/ResultRows/BtnContinue
@@ -45,6 +52,10 @@ var _result_reward: Dictionary = {}
 
 
 func _ready() -> void:
+	# 战斗场景根节点挂在 SceneHost（Node2D）下，锚点不会自动撑满视口，
+	# 底部锚定的指令窗/状态窗会被算到屏幕外，这里显式对齐并跟随窗口变化。
+	_fit_to_viewport()
+	get_viewport().size_changed.connect(_fit_to_viewport)
 	_monster_id = GameState.current_monster_id
 	if _monster_id.is_empty():
 		_monster_id = "slime"  # 单独测试战斗场景时的兜底
@@ -59,6 +70,14 @@ func _ready() -> void:
 	GameState.set_state(GameState.State.BATTLE)
 	_log("野生的 %s 出现了！" % enemy_data.get("name", "怪物"))
 	_start_turn()
+
+
+func _fit_to_viewport() -> void:
+	# 根节点挂在 Node2D 下时锚点不会被布局系统撑满，改成显式定位：
+	# 锚点归零 + 直接给视口尺寸，窗口变化时由 size_changed 信号重新对齐。
+	anchor_right = 0.0
+	anchor_bottom = 0.0
+	size = get_viewport_rect().size
 
 
 func _setup_units() -> void:
@@ -114,10 +133,114 @@ func _setup_ui() -> void:
 	atlas.atlas = hero_sprite.texture
 	atlas.region = Rect2(0, 0, 64, 64)
 	hero_sprite.texture = atlas
+	_hero_origin = hero_sprite.position
+	_enemy_origin = enemy_sprite.position
+	_setup_effects()
 	result_panel.visible = false
 	item_menu.visible = false
 	_refresh_bars()
 	_update_info()
+
+
+## 两个一次性特效节点：白色斩击光条 + 火球方块
+func _setup_effects() -> void:
+	_slash = ColorRect.new()
+	_slash.size = Vector2(120, 10)
+	_slash.color = Color(1, 1, 1, 0.95)
+	_slash.pivot_offset = _slash.size * 0.5
+	_slash.rotation = -0.55
+	_slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slash.visible = false
+	battle_layer.add_child(_slash)
+
+	_projectile = ColorRect.new()
+	_projectile.size = Vector2(18, 18)
+	_projectile.color = Color(1.0, 0.45, 0.12, 1.0)
+	_projectile.rotation = PI * 0.25
+	_projectile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_projectile.visible = false
+	battle_layer.add_child(_projectile)
+
+
+## 近身攻击：冲上去 → 命中闪光/跳伤害数字 → 退回原位。
+## 整段用 await 串起来，玩家不会在动画没播完时抢到下一条指令。
+func _animate_melee(attacker: Sprite2D, target: Sprite2D, dmg: int, sound: String = "") -> void:
+	var from: Vector2 = attacker.position
+	var delta: Vector2 = target.position - from
+	var lunge: Vector2 = from + delta.normalized() * mini(delta.length() * 0.55, 170.0)
+	var tween := create_tween()
+	tween.tween_property(attacker, "position", lunge, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func():
+		_show_hit(target, dmg)
+		if sound != "":
+			AudioManager.play(sound))
+	tween.tween_interval(0.12)
+	tween.tween_property(attacker, "position", from, 0.18).set_trans(Tween.TRANS_QUAD)
+	await tween.finished
+
+
+## 火球：从施法者飞到目标，落点再走通用命中特效
+func _animate_fireball(target: Sprite2D, dmg: int) -> void:
+	if _projectile == null:
+		return
+	_projectile.position = _hero_origin - Vector2(9, 9)
+	_projectile.modulate.a = 1.0
+	_projectile.visible = true
+	var tween := create_tween()
+	tween.tween_property(_projectile, "position", target.position - Vector2(9, 9), 0.30).set_trans(Tween.TRANS_LINEAR)
+	tween.parallel().tween_property(_projectile, "rotation", PI * 2.25, 0.30)
+	tween.tween_callback(func():
+		_projectile.visible = false
+		_show_hit(target, dmg)
+		AudioManager.play("hit_soft"))
+	await tween.finished
+
+
+## 命中瞬间：斩击白光 + 目标泛红 + 伤害数字上浮
+func _show_hit(target: Sprite2D, dmg: int) -> void:
+	if _slash != null:
+		_slash.global_position = target.position + Vector2(-60, -80)
+		_slash.modulate.a = 1.0
+		_slash.visible = true
+	var tween := create_tween()
+	tween.tween_property(_slash, "modulate:a", 0.0, 0.16)
+	tween.parallel().tween_property(target, "modulate", Color.WHITE, 0.22)
+	tween.tween_callback(func(): _slash.visible = false)
+	target.modulate = Color(1.0, 0.35, 0.35, 1.0)
+	_spawn_float_text(target.position + Vector2(-22, -130), str(dmg), Color(1.0, 0.3, 0.3, 1.0))
+
+
+## 治疗/防御/逃跑失败这类没有位移的动作，用颜色脉冲和飘字给反馈
+func _animate_buff(target: Sprite2D, color: Color, text: String) -> void:
+	target.modulate = color
+	_spawn_float_text(target.position + Vector2(-22, -120), text, color)
+	var tween := create_tween()
+	tween.tween_property(target, "modulate", Color.WHITE, 0.40)
+	await tween.finished
+
+
+func _animate_shake(target: Sprite2D) -> void:
+	var from: Vector2 = target.position
+	var tween := create_tween()
+	tween.tween_property(target, "position", from + Vector2(-14, 0), 0.06)
+	tween.tween_property(target, "position", from + Vector2(14, 0), 0.10)
+	tween.tween_property(target, "position", from, 0.06)
+	await tween.finished
+
+
+## 伤害数字用放大代替改字号：Fusion Pixel 是 12px 点阵，字号调大会渲染成空白
+func _spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
+	var label := Label.new()
+	label.text = text
+	label.position = pos
+	label.scale = Vector2(2.0, 2.0)
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	battle_layer.add_child(label)
+	var tween := create_tween()
+	tween.tween_property(label, "position", pos + Vector2(0, -40), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.55)
+	tween.tween_callback(func(): label.queue_free())
 
 
 ## 回合开始：按速度决定谁先动
@@ -150,10 +273,10 @@ func _open_player_menu() -> void:
 
 
 func _set_menu_enabled(enabled: bool) -> void:
+	if not enabled:
+		_close_item_menu()  # 先收道具子菜单，它会把指令菜单亮回来
 	command_menu.visible = enabled
 	_busy = not enabled
-	if not enabled:
-		_close_item_menu()
 
 
 ## 键盘快捷操作：1–6 选指令，道具菜单里 1–9 选道具、0 返回。
@@ -231,24 +354,32 @@ func _resolve_player_action(skill_id: String, skill: Dictionary) -> void:
 			_show_result(false, {"escaped": true}, ["成功逃走了！", "这次不算数，下次再来。"])
 			return
 		_log("逃跑失败！被挡住了。（成功率 %d%%）" % roundi(chance * 100.0))
+		await _animate_shake(hero_sprite)
 		_after_player_action()
 		return
 	if kind == "defend":
 		_defending = true
 		_log("%s 摆出防御姿态。" % player_unit["name"])
+		await _animate_buff(hero_sprite, Color(0.45, 0.8, 1.0, 1.0), "防御")
 	elif kind == "heal":
 		var heal := int(skill.get("power", 0))
 		var before := int(player_unit["hp"])
 		player_unit["hp"] = mini(before + heal, int(player_unit["max_hp"]))
-		_log("%s 回复了 %d 点 HP。" % [player_unit["name"], int(player_unit["hp"]) - before])
+		var restored := int(player_unit["hp"]) - before
+		_log("%s 回复了 %d 点 HP。" % [player_unit["name"], restored])
 		AudioManager.play("menu_confirm")
+		await _animate_buff(hero_sprite, Color(0.45, 1.0, 0.45, 1.0), "+%d" % restored)
 	else:
-		if String(skill.get("element", "")) == "fire" and String(enemy_unit["name"]).contains("骷髅"):
+		var element := String(skill.get("element", ""))
+		if element == "fire" and String(enemy_unit["name"]).contains("骷髅"):
 			_log("火属性克制骷髅兵！")
 		var dmg := calculate_damage(player_unit, enemy_unit, skill)
 		enemy_unit["hp"] = maxi(int(enemy_unit["hp"]) - dmg, 0)
 		_log("%s 对 %s 造成 %d 点伤害！" % [player_unit["name"], enemy_unit["name"], dmg])
-		AudioManager.play("hit_soft")
+		if element == "fire":
+			await _animate_fireball(enemy_sprite, dmg)
+		else:
+			await _animate_melee(hero_sprite, enemy_sprite, dmg, "hit_soft")
 	_after_player_action()
 
 
@@ -296,8 +427,8 @@ func _enemy_turn() -> void:
 		_defending = false
 	player_unit["hp"] = maxi(int(player_unit["hp"]) - dmg, 0)
 	_log("%s 反击，造成 %d 点伤害！" % [enemy_unit["name"], dmg])
-	AudioManager.play("hit_punch")
 	_flash_hit()
+	await _animate_melee(enemy_sprite, hero_sprite, dmg, "hit_punch")
 	GameState.player["hp"] = player_unit["hp"]
 	GameState.player["mp"] = player_unit["mp"]
 	_refresh_bars()
@@ -376,7 +507,8 @@ func on_result_continue() -> void:
 	EventBus.battle_finished.emit(_result_victory, _result_reward)
 
 
-## 道具子菜单：只列出背包里数量大于 0 的治疗道具，按钮运行时生成
+## 道具子菜单：只列出背包里数量大于 0 的治疗道具，按钮运行时生成。
+## FF 式窗口里它顶替指令列表的位置，而不是挤在旁边。
 func _toggle_item_menu() -> void:
 	if phase != Phase.PLAYER_TURN or _busy:
 		return
@@ -405,13 +537,18 @@ func _toggle_item_menu() -> void:
 		var this_id: String = item_id
 		var btn := Button.new()
 		btn.text = "%s ×%d" % [DataLoader.item_name(this_id), int(GameState.inventory[this_id])]
+		btn.flat = true
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.pressed.connect(func(): on_item_used(this_id))
 		item_menu.add_child(btn)
 	var back := Button.new()
 	back.text = "返回"
+	back.flat = true
+	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	back.pressed.connect(_close_item_menu)
 	item_menu.add_child(back)
 	item_menu.visible = true
+	command_menu.visible = false
 	var first: Button = item_menu.get_child(0) as Button
 	if first != null:
 		first.grab_focus()
@@ -422,6 +559,7 @@ func _close_item_menu() -> void:
 	for child in item_menu.get_children():
 		item_menu.remove_child(child)
 		child.queue_free()
+	command_menu.visible = true
 
 
 func on_item_used(item_id: String) -> void:
@@ -446,6 +584,7 @@ func on_item_used(item_id: String) -> void:
 		restored = int(player_unit["hp"]) - before_hp
 	_log("使用%s，回复 %d 点 %s。" % [DataLoader.item_name(item_id), restored, unit])
 	AudioManager.play("menu_confirm")
+	await _animate_buff(hero_sprite, Color(0.45, 1.0, 0.45, 1.0), "+%d" % restored)
 	_after_player_action()
 
 
