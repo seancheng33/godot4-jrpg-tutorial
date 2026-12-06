@@ -123,9 +123,11 @@ func _instance(path: String, pos: Vector2) -> Node2D:
 	return node
 
 
-func _npc(pos: Vector2, role: String, sprite_path: String) -> Node2D:
+func _npc(pos: Vector2, role: String, sprite_path: String, patrol: Array[Vector2i] = []) -> Node2D:
 	var npc: Node2D = _instance("res://scenes/entities/npc.tscn", pos)
 	npc.set("role", role)
+	if not patrol.is_empty():
+		npc.set("patrol_points", patrol)
 	var sprite: Sprite2D = npc.get_node("Sprite2D")
 	sprite.texture = load(sprite_path)
 	return npc
@@ -211,7 +213,13 @@ func _build_village() -> void:
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
 	root.add_child(_npc(Vector2(7 * TILE + 32, 7 * TILE + 32), "chief", "res://assets/images/characters/npc_chief.png"))
 	root.add_child(_npc(Vector2(23 * TILE + 32, 7 * TILE + 32), "shop", "res://assets/images/characters/npc_shop.png"))
-	root.add_child(_npc(Vector2(18 * TILE + 32, 14 * TILE + 32), "villager", "res://assets/images/characters/npc_villager.png"))
+	# 村民沿横路来回溜达：路线每条都逐格相邻且无障碍，玩家靠近会自动停下
+	var villager_route: Array[Vector2i] = [
+		Vector2i(18, 14), Vector2i(19, 14), Vector2i(20, 14), Vector2i(21, 14),
+		Vector2i(21, 13), Vector2i(20, 13), Vector2i(19, 13), Vector2i(18, 13),
+	]
+	root.add_child(_npc(Vector2(18 * TILE + 32, 14 * TILE + 32), "villager",
+			"res://assets/images/characters/npc_villager.png", villager_route))
 	# 顶部两格洞口都能进洞；触发区覆盖 y=0/1 两行，站洞口格或它下面一格都算
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
 			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32), Vector2i(2, 2)))

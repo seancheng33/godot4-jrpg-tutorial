@@ -13,6 +13,10 @@ extends Control
 
 enum Phase { PLAYER_TURN, RESOLVE, ENEMY_TURN, FINISHED }
 
+## 数字键 1–6 依次对应六个指令，顺序和按钮从左到右一致。
+## 鼠标点按钮是主操作，键盘是给「鼠标事件送不到窗口」的环境兜底。
+const COMMAND_SLOTS: Array[String] = ["attack", "fireball", "heal", "defend", "item", "run"]
+
 var player_unit: Dictionary = {}
 var enemy_unit: Dictionary = {}
 var enemy_data: Dictionary = {}
@@ -37,6 +41,7 @@ var _result_reward: Dictionary = {}
 @onready var result_panel: PanelContainer = $ResultPanel
 @onready var result_label: Label = $ResultPanel/Margin/ResultRows/ResultLabel
 @onready var btn_continue: Button = $ResultPanel/Margin/ResultRows/BtnContinue
+@onready var hit_flash: ColorRect = $HitFlash
 
 
 func _ready() -> void:
@@ -89,6 +94,10 @@ func _connect_commands() -> void:
 			continue
 		var skill_id: String = mapping[btn_name]
 		btn.pressed.connect(func(): on_command(skill_id))
+		# 按钮文字前的数字就是键盘快捷键，玩家不用记对照表
+		var slot := COMMAND_SLOTS.find(skill_id)
+		if slot >= 0:
+			btn.text = "%d %s" % [slot + 1, btn.text]
 	var item_btn: Button = command_menu.get_node_or_null("BtnItem")
 	if item_btn != null:
 		item_btn.pressed.connect(_toggle_item_menu)
@@ -134,6 +143,10 @@ func _open_player_menu() -> void:
 	phase = Phase.PLAYER_TURN
 	_set_menu_enabled(true)
 	_update_info()
+	# 抓焦点给攻击键，纯键盘玩家 Tab/方向键也能操作
+	var btn: Button = command_menu.get_node_or_null("BtnAttack") as Button
+	if btn != null:
+		btn.grab_focus()
 
 
 func _set_menu_enabled(enabled: bool) -> void:
@@ -141,6 +154,48 @@ func _set_menu_enabled(enabled: bool) -> void:
 	_busy = not enabled
 	if not enabled:
 		_close_item_menu()
+
+
+## 键盘快捷操作：1–6 选指令，道具菜单里 1–9 选道具、0 返回。
+## 结算面板留给按钮的 Enter/Space 焦点，不在这里抢。
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if phase != Phase.PLAYER_TURN or _busy:
+		return
+	var keycode: int = (event as InputEventKey).keycode
+	var digit := _key_digit(keycode)
+	if digit < 0:
+		return
+	get_viewport().set_input_as_handled()
+	if item_menu.visible:
+		if digit == 0:
+			_close_item_menu()
+			var attack_btn: Button = command_menu.get_node_or_null("BtnAttack") as Button
+			if attack_btn != null:
+				attack_btn.grab_focus()
+			return
+		var btn := item_menu.get_child(digit - 1) as Button
+		if btn != null:
+			btn.pressed.emit()
+		return
+	if digit >= 1 and digit <= COMMAND_SLOTS.size():
+		var slot: String = COMMAND_SLOTS[digit - 1]
+		if slot == "item":
+			_toggle_item_menu()
+		else:
+			on_command(slot)
+
+
+## 把主键盘和小键盘的数字键都归一成 0–9，其它键返回 -1
+func _key_digit(keycode: int) -> int:
+	if keycode >= KEY_1 and keycode <= KEY_9:
+		return keycode - KEY_1 + 1
+	if keycode == KEY_0 or keycode == KEY_KP_0:
+		return 0
+	if keycode >= KEY_KP_1 and keycode <= KEY_KP_9:
+		return keycode - KEY_KP_1 + 1
+	return -1
 
 
 ## 玩家点了某个指令
@@ -242,6 +297,7 @@ func _enemy_turn() -> void:
 	player_unit["hp"] = maxi(int(player_unit["hp"]) - dmg, 0)
 	_log("%s 反击，造成 %d 点伤害！" % [enemy_unit["name"], dmg])
 	AudioManager.play("hit_punch")
+	_flash_hit()
 	GameState.player["hp"] = player_unit["hp"]
 	GameState.player["mp"] = player_unit["mp"]
 	_refresh_bars()
@@ -391,6 +447,17 @@ func on_item_used(item_id: String) -> void:
 	_log("使用%s，回复 %d 点 %s。" % [DataLoader.item_name(item_id), restored, unit])
 	AudioManager.play("menu_confirm")
 	_after_player_action()
+
+
+## 受击红屏：一闪而过，不挡视线
+func _flash_hit() -> void:
+	if hit_flash == null:
+		return
+	hit_flash.visible = true
+	hit_flash.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_property(hit_flash, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(func(): hit_flash.visible = false)
 
 
 func _refresh_bars() -> void:

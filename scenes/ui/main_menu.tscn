@@ -57,6 +57,9 @@ layout_mode = 3
 [node name="SaveTab" type="VBoxContainer" parent="Panel/Margin/Rows/Tabs"]
 layout_mode = 3
 
+[node name="SettingsTab" type="VBoxContainer" parent="Panel/Margin/Rows/Tabs"]
+layout_mode = 3
+
 [node name="HintLabel" type="Label" parent="Panel/Margin/Rows"]
 layout_mode = 3
 text = "ESC 关闭"

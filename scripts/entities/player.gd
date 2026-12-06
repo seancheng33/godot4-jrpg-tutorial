@@ -92,6 +92,7 @@ func _physics_process(delta: float) -> void:
 			global_position = _step_to
 			_grid_pos = _target_cell
 			_moving = false
+			AudioManager.play("step")
 			# 到达后看这一格是不是传送点（Area2D 会自己发信号）
 		else:
 			global_position = _step_from.lerp(_step_to, _step_t)

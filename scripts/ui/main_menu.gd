@@ -9,8 +9,10 @@ extends CanvasLayer
 @onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/ItemsTab
 @onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/QuestsTab
 @onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SaveTab
+@onready var settings_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SettingsTab
 
 var _gold_label: Label = null
+var _waiting_rebind: String = ""  # 正在等玩家按键的动作名，空串表示没在等
 
 
 func _ready() -> void:
@@ -18,10 +20,28 @@ func _ready() -> void:
 	tabs.set_tab_title(0, "物品")
 	tabs.set_tab_title(1, "任务")
 	tabs.set_tab_title(2, "存档")
+	tabs.set_tab_title(3, "设置")
 	tabs.tab_changed.connect(_on_tab_changed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# 改键模式：吃掉所有按键，ESC 取消，其余键绑到正在等待的动作
+	if _waiting_rebind != "":
+		if not (event is InputEventKey):
+			return
+		get_viewport().set_input_as_handled()
+		var key := event as InputEventKey
+		if not key.pressed or key.echo:
+			return
+		if key.keycode == KEY_ESCAPE:
+			_waiting_rebind = ""
+		else:
+			var code: int = key.physical_keycode
+			if code != 0:
+				Settings.rebind(_waiting_rebind, code)
+			_waiting_rebind = ""
+		_refresh_settings()
+		return
 	var esc: bool = bool(event.is_action_pressed("ui_cancel")) or (event is InputEventKey and event.keycode == KEY_ESCAPE)
 	if not esc:
 		return
@@ -61,6 +81,7 @@ func _refresh_all() -> void:
 	_refresh_items()
 	_refresh_quests()
 	_refresh_save()
+	_refresh_settings()
 
 
 ## 物品页：每个道具一行，治疗类附带「使用」按钮
@@ -185,6 +206,58 @@ func _on_delete_pressed() -> void:
 	SaveSystem.delete_save()
 	AudioManager.play("menu_cancel")
 	_refresh_save()
+
+
+## 设置页：音量滑条、全屏开关、四个方向键重映射、恢复默认
+func _refresh_settings() -> void:
+	_clear(settings_tab)
+	var volume_row := HBoxContainer.new()
+	volume_row.add_child(_hint("主音量"))
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = Settings.master_volume
+	slider.custom_minimum_size = Vector2(260, 0)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.value_changed.connect(func(v: float): Settings.set_volume(v))
+	volume_row.add_child(slider)
+	var vol_label := Label.new()
+	vol_label.text = "%d%%" % roundi(Settings.master_volume * 100.0)
+	vol_label.custom_minimum_size = Vector2(50, 0)
+	volume_row.add_child(vol_label)
+	settings_tab.add_child(volume_row)
+
+	var full_btn := CheckButton.new()
+	full_btn.text = "全屏显示"
+	full_btn.button_pressed = Settings.fullscreen
+	full_btn.toggled.connect(func(on: bool): Settings.set_fullscreen(on))
+	settings_tab.add_child(full_btn)
+
+	settings_tab.add_child(_hint("移动按键（点按钮后按新键，ESC 取消）"))
+	for action in Settings.REBINDABLE_ACTIONS:
+		var row := HBoxContainer.new()
+		row.add_child(_hint(Settings.action_display_name(action)))
+		var btn := Button.new()
+		if _waiting_rebind == action:
+			btn.text = "按新键…"
+			btn.disabled = true
+		else:
+			btn.text = Settings.key_name(int(Settings.key_bindings.get(action, 0)))
+			var this_action: String = action
+			btn.pressed.connect(func(): _start_rebind(this_action))
+		row.add_child(btn)
+		settings_tab.add_child(row)
+
+	var reset_btn := Button.new()
+	reset_btn.text = "恢复默认设置"
+	reset_btn.pressed.connect(func(): Settings.reset_to_defaults())
+	settings_tab.add_child(reset_btn)
+
+
+func _start_rebind(action: String) -> void:
+	_waiting_rebind = action
+	_refresh_settings()
 
 
 func _clear(node: Node) -> void:
