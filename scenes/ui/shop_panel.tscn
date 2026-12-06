@@ -1,0 +1,59 @@
+[gd_scene load_steps=2 format=3 uid="uid://bshoppanel00001"]
+
+[ext_resource type="Script" path="res://scripts/ui/shop_panel.gd" id="1_shop"]
+
+[node name="ShopPanel" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_shop")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.55)
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -260.0
+offset_right = 380.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 3
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Rows" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 3
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Panel/Margin/Rows"]
+layout_mode = 3
+text = "村里的杂货铺"
+horizontal_alignment = 1
+
+[node name="GoldLabel" type="Label" parent="Panel/Margin/Rows"]
+layout_mode = 3
+text = "金币：0"
+horizontal_alignment = 1
+
+[node name="Tabs" type="TabContainer" parent="Panel/Margin/Rows"]
+layout_mode = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 380)
+
+[node name="HintLabel" type="Label" parent="Panel/Margin/Rows"]
+layout_mode = 3
+text = "ESC 离开商店"
+horizontal_alignment = 1

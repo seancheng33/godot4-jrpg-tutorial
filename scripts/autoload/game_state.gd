@@ -105,6 +105,30 @@ func heal_hp(amount: int) -> int:
 	return healed
 
 
+## 回复 MP，不超过上限。返回实际回复量。
+func heal_mp(amount: int) -> int:
+	var before := int(player["mp"])
+	player["mp"] = mini(before + amount, int(player["max_mp"]))
+	var healed := int(player["mp"]) - before
+	if healed > 0:
+		EventBus.player_stats_changed.emit()
+	return healed
+
+
+## 装备道具：直接加永久属性并记旗标，避免重复购买反复叠加
+func equip(item_id: String, stat: String, value: int) -> bool:
+	if has_flag("equipped_" + item_id):
+		return false
+	if stat not in ["atk", "def", "max_hp"]:
+		return false
+	player[stat] = int(player.get(stat, 0)) + value
+	if stat == "max_hp":
+		player["hp"] = int(player["hp"]) + value
+	set_flag("equipped_" + item_id)
+	EventBus.player_stats_changed.emit()
+	return true
+
+
 ## 受到伤害，返回实际扣血量。
 func take_damage(amount: int) -> int:
 	var before := int(player["hp"])
@@ -157,6 +181,35 @@ func set_flag(flag_id: String, value: bool = true) -> void:
 
 func has_flag(flag_id: String) -> bool:
 	return bool(flags.get(flag_id, false))
+
+
+## 读档时一次性恢复全部状态。字典字段逐个赋值而不是替换引用，
+## 避免已经 connect 到 EventBus 的对象持有旧字典。
+func restore_from_save(data: Dictionary) -> void:
+	var p: Dictionary = data.get("player", {})
+	if not p.is_empty():
+		player = p.duplicate(true)
+	inventory = _dict_copy(data.get("inventory", {}))
+	quests = _dict_copy(data.get("quests", {}))
+	flags = _dict_copy(data.get("flags", {}))
+	defeated_monsters = _dict_copy(data.get("defeated_monsters", {}))
+	current_scene = String(data.get("current_scene", "res://scenes/world/village.tscn"))
+	var pos: Variant = data.get("return_position", [0, 0])
+	if pos is Array and (pos as Array).size() >= 2:
+		return_position = Vector2(float(pos[0]), float(pos[1]))
+	current_monster_id = ""
+	current_monster_key = ""
+	pending_spawn = Vector2.ZERO
+	EventBus.player_stats_changed.emit()
+	EventBus.inventory_changed.emit()
+	for quest_id in quests.keys():
+		EventBus.quest_changed.emit(String(quest_id), int(quests[quest_id]))
+
+
+func _dict_copy(value: Variant) -> Dictionary:
+	if value is Dictionary:
+		return (value as Dictionary).duplicate(true)
+	return {}
 
 
 ## 战斗请求进入时切到战斗态。战斗场景切换的实际工作在 Main 里监听。

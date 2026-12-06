@@ -6,6 +6,8 @@ var monsters: Dictionary = {}
 var skills: Dictionary = {}
 var items: Dictionary = {}
 var dialogues: Dictionary = {}
+var quests: Dictionary = {}
+var shops: Dictionary = {}
 
 
 func _ready() -> void:
@@ -13,6 +15,8 @@ func _ready() -> void:
 	skills = _load("res://data/skills.json")
 	items = _load("res://data/items.json")
 	dialogues = _load("res://data/dialogues.json")
+	quests = _load("res://data/quests.json")
+	shops = _load("res://data/shop.json")
 
 
 func _load(path: String) -> Dictionary:
@@ -42,6 +46,14 @@ func get_item(id: String) -> Dictionary:
 
 func get_dialogue(id: String) -> Dictionary:
 	return dialogues.get(id, {})
+
+
+func get_quest(id: String) -> Dictionary:
+	return quests.get(id, {})
+
+
+func get_shop(id: String) -> Dictionary:
+	return shops.get(id, {})
 
 
 func item_name(id: String) -> String:

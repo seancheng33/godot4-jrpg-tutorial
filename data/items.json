@@ -15,6 +15,41 @@
     "price": 10,
     "icon": "res://assets/images/items/herb.png"
   },
+  "ether": {
+    "name": "魔晶石",
+    "description": "回复 15 点魔法值。",
+    "type": "heal_mp",
+    "value": 15,
+    "price": 25,
+    "icon": "res://assets/images/items/coin.png"
+  },
+  "sword": {
+    "name": "铁剑",
+    "description": "装备后攻击力 +3。",
+    "type": "equipment",
+    "stat": "atk",
+    "value": 3,
+    "price": 80,
+    "icon": "res://assets/images/items/sword.png"
+  },
+  "shield": {
+    "name": "木盾",
+    "description": "装备后防御力 +2。",
+    "type": "equipment",
+    "stat": "def",
+    "value": 2,
+    "price": 60,
+    "icon": "res://assets/images/items/shield.png"
+  },
+  "amulet": {
+    "name": "护符",
+    "description": "装备后生命上限 +15。",
+    "type": "equipment",
+    "stat": "max_hp",
+    "value": 15,
+    "price": 100,
+    "icon": "res://assets/images/items/amulet.png"
+  },
   "key": {
     "name": "钥匙",
     "description": "也许能打开某扇门。",

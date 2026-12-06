@@ -22,6 +22,7 @@ EventBus="*res://scripts/autoload/event_bus.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 DataLoader="*res://scripts/systems/data_loader.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+SaveSystem="*res://scripts/autoload/save_system.gd"
 
 [display]
 

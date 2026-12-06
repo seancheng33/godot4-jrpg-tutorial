@@ -330,7 +330,8 @@ func _toggle_item_menu() -> void:
 	var usable: Array[String] = []
 	for item_id in GameState.inventory.keys():
 		var data := DataLoader.get_item(item_id)
-		if String(data.get("type", "")) != "heal":
+		var kind := String(data.get("type", ""))
+		if kind != "heal" and kind != "heal_mp":
 			continue
 		if int(GameState.inventory.get(item_id, 0)) <= 0:
 			continue
@@ -375,10 +376,19 @@ func on_item_used(item_id: String) -> void:
 		return
 	_close_item_menu()
 	_set_menu_enabled(false)
-	var heal := int(item.get("value", 0))
-	var before := int(player_unit["hp"])
-	player_unit["hp"] = mini(before + heal, int(player_unit["max_hp"]))
-	_log("使用%s，回复 %d 点 HP。" % [DataLoader.item_name(item_id), int(player_unit["hp"]) - before])
+	var value := int(item.get("value", 0))
+	var restored := 0
+	var unit := "HP"
+	if String(item.get("type", "")) == "heal_mp":
+		var before_mp := int(player_unit["mp"])
+		player_unit["mp"] = mini(before_mp + value, int(player_unit["max_mp"]))
+		restored = int(player_unit["mp"]) - before_mp
+		unit = "MP"
+	else:
+		var before_hp := int(player_unit["hp"])
+		player_unit["hp"] = mini(before_hp + value, int(player_unit["max_hp"]))
+		restored = int(player_unit["hp"]) - before_hp
+	_log("使用%s，回复 %d 点 %s。" % [DataLoader.item_name(item_id), restored, unit])
 	AudioManager.play("menu_confirm")
 	_after_player_action()
 

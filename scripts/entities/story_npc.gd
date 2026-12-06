@@ -39,7 +39,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.keycode == KEY_SPACE):
 		get_viewport().set_input_as_handled()
-		EventBus.dialogue_requested.emit(_resolve_dialogue_id())
+		if role == "shop":
+			EventBus.shop_requested.emit("village_shop")
+		else:
+			EventBus.dialogue_requested.emit(_resolve_dialogue_id())
 
 
 ## 村长三阶段：没接任务→介绍，接了但没证物→提醒，有证物→交差，交完→感谢

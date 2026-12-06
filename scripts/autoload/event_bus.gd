@@ -10,6 +10,8 @@ signal battle_finished(victory: bool, reward: Dictionary)
 signal dialogue_requested(dialogue_id: String)
 ## 对话关闭
 signal dialogue_closed()
+## 请求打开商店（由商店 NPC 发出）
+signal shop_requested(shop_id: String)
 ## 全局游戏状态切换（探索/对话/战斗/菜单）
 signal state_changed(new_state: int, old_state: int)
 ## 任务状态变更：quest_id, 新状态

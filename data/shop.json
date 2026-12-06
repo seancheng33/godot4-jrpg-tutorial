@@ -1,0 +1,19 @@
+{
+  "village_shop": {
+    "name": "村里的杂货铺",
+    "tabs": [
+      {
+        "name": "道具",
+        "items": ["potion", "herb"]
+      },
+      {
+        "name": "魔法",
+        "items": ["ether"]
+      },
+      {
+        "name": "装备",
+        "items": ["sword", "shield", "amulet"]
+      }
+    ]
+  }
+}
