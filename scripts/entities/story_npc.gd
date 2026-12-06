@@ -136,7 +136,7 @@ func _is_adjacent(player_pos: Vector2) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _player_in_range or not GameState.is_explore():
+	if not _player_in_range or not GameState.is_explore() or not event.is_pressed():
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.keycode == KEY_SPACE):
 		get_viewport().set_input_as_handled()

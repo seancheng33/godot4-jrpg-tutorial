@@ -42,6 +42,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_waiting_rebind = ""
 		_refresh_settings()
 		return
+	# 只认按下沿：InputEventKey 的 released 事件 keycode 相同，不拦会一开一关频闪
+	if not event.is_pressed():
+		return
 	var esc: bool = bool(event.is_action_pressed("ui_cancel")) or (event is InputEventKey and event.keycode == KEY_ESCAPE)
 	if not esc:
 		return

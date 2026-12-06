@@ -189,10 +189,12 @@ func _build_village() -> void:
 	# 两栋房子
 	_house(tm, 5, 4)
 	_house(tm, 21, 4)
-	# 水池与桥
+	# 水池与桥：水放物体层（带碰撞、挡人），桥格只铺地面层，保持可通行
 	for y in range(15, 17):
 		for x in range(3, 6):
-			_ground(tm, x, y, "water")
+			_ground(tm, x, y, "grass")
+			if not (x == 4):
+				_object(tm, x, y, "water")
 	_ground(tm, 4, 15, "bridge")
 	_ground(tm, 4, 16, "bridge")
 	# 树木边界（顶部中间留通往山洞的口子）
@@ -220,9 +222,9 @@ func _build_village() -> void:
 	]
 	root.add_child(_npc(Vector2(18 * TILE + 32, 14 * TILE + 32), "villager",
 			"res://assets/images/characters/npc_villager.png", villager_route))
-	# 顶部两格洞口都能进洞；触发区覆盖 y=0/1 两行，站洞口格或它下面一格都算
+	# 顶部两格洞口都能进洞；触发区只覆盖洞口那一行(y=0)，别往下扩到路牌所在行
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
-			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32), Vector2i(2, 2)))
+			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32), Vector2i(2, 1)))
 
 	_save_scene(root, "res://scenes/world/village.tscn")
 

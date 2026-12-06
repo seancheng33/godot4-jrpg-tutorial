@@ -41,7 +41,7 @@ func _show_current() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or not event.is_pressed():
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.keycode == KEY_SPACE):
 		get_viewport().set_input_as_handled()
