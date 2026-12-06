@@ -14,9 +14,53 @@ enum Facing { DOWN, LEFT, RIGHT, UP }
 var facing: Facing = Facing.DOWN
 var _anim_prefix := "down"
 
+## 鼠标点击自动寻路
+const PATH_ARRIVE_DIST := 6.0
+var pathfinder: Node = null
+var _path: Array[Vector2] = []
+
 
 func _ready() -> void:
 	_build_sprite_frames()
+	# 寻路器作为主角子节点，随主角一起被场景释放，不用手动清理
+	pathfinder = Node.new()
+	pathfinder.set_script(load("res://scripts/systems/grid_pathfinder.gd"))
+	add_child(pathfinder)
+	# 地图的 TileMap 是主角的兄弟节点
+	var map := get_parent().get_node_or_null("TileMap") as TileMap
+	if map != null:
+		pathfinder.setup(map)
+	else:
+		push_warning("Player: 没找到 TileMap，鼠标寻路不可用")
+
+
+## 鼠标左键点地面 → 自动走到那里。点 UI 时事件被 Control 吃掉，这里收不到。
+func _unhandled_input(event: InputEvent) -> void:
+	if not GameState.is_explore() or pathfinder == null:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			var target := get_global_mouse_position()
+			var path: Array[Vector2] = pathfinder.find_path(global_position, target)
+			if not path.is_empty():
+				_path = path
+				get_viewport().set_input_as_handled()
+
+
+## 沿路径点走，返回本帧速度。到达最后一个点后清空路径。
+func _follow_path() -> Vector2:
+	if _path.is_empty():
+		return Vector2.ZERO
+	var target: Vector2 = _path[0]
+	var delta := target - global_position
+	if delta.length() <= PATH_ARRIVE_DIST:
+		_path.remove_at(0)
+		if _path.is_empty():
+			return Vector2.ZERO
+		target = _path[0]
+		delta = target - global_position
+	return delta.normalized() * SPEED
 
 
 ## 从整张行走图裁出 3×4=12 帧，建成动画资源。
@@ -49,16 +93,20 @@ func _physics_process(_delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
-	var input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	if input == Vector2.ZERO:
-		velocity = Vector2.ZERO
+	# 手动按键优先，按下就打断自动寻路
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if input != Vector2.ZERO:
+		_path.clear()
+	velocity = input * SPEED
+	if input == Vector2.ZERO and not _path.is_empty():
+		velocity = _follow_path()
+	if velocity == Vector2.ZERO:
 		if sprite.is_playing():
 			sprite.stop()
 		_set_idle_frame()
 		return
 
-	velocity = input * SPEED
-	_update_facing(input)
+	_update_facing(velocity)
 	if not sprite.is_playing() or sprite.animation != _anim_prefix:
 		sprite.play(_anim_prefix)
 	move_and_slide()
