@@ -11,9 +11,12 @@ var _cooldown := false
 
 
 func _ready() -> void:
+	add_to_group("monster_overworld")
 	if instance_key != "" and GameState.is_monster_defeated(instance_key):
 		queue_free()
 		return
+	# 格子移动下主角不会进入怪物格，战斗统一由主角“撞格”时发起。
+	# 这里仍保留 Area2D 感应作为兜底，并用 current_monster_key 防止重复触发。
 	body_entered.connect(_on_body_entered)
 
 
@@ -21,6 +24,8 @@ func _on_body_entered(body: Node2D) -> void:
 	if _cooldown or not body.is_in_group("player"):
 		return
 	if not GameState.is_explore():
+		return
+	if GameState.current_monster_key != "":
 		return
 	_cooldown = true
 	GameState.current_monster_key = instance_key

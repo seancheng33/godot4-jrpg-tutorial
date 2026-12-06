@@ -65,7 +65,11 @@ func _swap_scene(path: String, spawn: Vector2 = Vector2.ZERO) -> void:
 	if spawn != Vector2.ZERO:
 		var player := _find_player()
 		if player != null:
-			player.global_position = spawn
+			# 用 teleport 而不是直接赋值：格子移动下必须吸附到格中心
+			if player.has_method("teleport"):
+				player.call("teleport", spawn)
+			else:
+				player.global_position = spawn
 			# 相机立刻跟上，避免从旧位置平滑飞过来
 			var cam := player.get_node_or_null("Camera2D") as Camera2D
 			if cam != null:

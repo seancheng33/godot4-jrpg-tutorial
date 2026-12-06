@@ -1,24 +1,25 @@
 extends Node
-## 网格 A* 寻路器。
+## 网格四方向 A* 寻路器（FC 风格）。
 ##
 ## 障碍格来自 TileMap 物体层的图块碰撞信息：有碰撞多边形的格子不可走。
-## 这样地图美术改了、树挪了，寻路会自动跟着变，不用维护第二份数据。
-##
-## 返回的路径是世界坐标点列表，主角沿点走即可。最后做一次视线平滑，
-## 把能直线连上的中间点删掉，避免走出台阶状的锯齿路线。
+## 另外维护一份“动态障碍”（NPC、怪物所在格），由外部在每次寻路前刷新。
+## 只走上下左右，不走斜线；返回的路径是世界坐标的格中心点列表。
 
 const TILE_SIZE := 64.0
 const MAX_STEPS := 2000  # 防止极端情况死循环
 
-var tile_map: TileMap = null
-var _blocked: Dictionary = {}  # Vector2i -> true
-var _map_origin: Vector2 = Vector2.ZERO
-
-## 四方向 + 斜向；斜向要求两个相邻正交格都可走，防止贴角穿墙
+## 只走上下左右：这是本作移动手感的关键，和 FC 时代日式 RPG 一致
 const DIRS := [
 	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
-	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
 ]
+
+var tile_map: TileMap = null
+var _blocked: Dictionary = {}       # Vector2i -> true，静态障碍（地图图块）
+var _dynamic_blocked: Dictionary = {}  # Vector2i -> true，动态障碍（NPC/怪物）
+
+## 地图尺寸（用于边界判定，越界格视为不可走）
+var map_width: int = 30
+var map_height: int = 18
 
 
 func setup(map: TileMap) -> void:
@@ -47,7 +48,27 @@ func _rebuild_blocked() -> void:
 			_blocked[cell] = true
 
 
+## 外部（主角）在每次寻路前刷新动态障碍：NPC、怪物所在的格
+func set_dynamic_blocked(cells: Array[Vector2i]) -> void:
+	_dynamic_blocked.clear()
+	for cell in cells:
+		_dynamic_blocked[cell] = true
+
+
+func clear_dynamic_blocked() -> void:
+	_dynamic_blocked.clear()
+
+
 func is_blocked(cell: Vector2i) -> bool:
+	if cell.x < 0 or cell.y < 0 or cell.x >= map_width or cell.y >= map_height:
+		return true
+	return bool(_blocked.get(cell, false)) or bool(_dynamic_blocked.get(cell, false))
+
+
+## 只查静态障碍（地图图块），忽略动态实体——供主角判断能否落脚
+func is_tile_blocked(cell: Vector2i) -> bool:
+	if cell.x < 0 or cell.y < 0 or cell.x >= map_width or cell.y >= map_height:
+		return true
 	return bool(_blocked.get(cell, false))
 
 
@@ -59,8 +80,8 @@ func cell_to_world(cell: Vector2i) -> Vector2:
 	return Vector2(cell.x * TILE_SIZE + TILE_SIZE * 0.5, cell.y * TILE_SIZE + TILE_SIZE * 0.5)
 
 
-## 主入口：给起点和终点的世界坐标，返回平滑后的世界坐标路径点。
-## 终点落在障碍里（点到墙上）时向外找最近可走格。
+## 主入口：给起点和终点的世界坐标，返回格中心点列表（不含起点）。
+## 终点落在障碍里时向外找最近可走格；找不到就返回空路径。
 func find_path(from: Vector2, to: Vector2) -> Array[Vector2]:
 	var result: Array[Vector2] = []
 	if tile_map == null:
@@ -87,7 +108,7 @@ func find_path(from: Vector2, to: Vector2) -> Array[Vector2]:
 		steps += 1
 		# 取 f = g + h 最小的节点（网格小，线性扫描足够）
 		var best_index := 0
-		var best_f := _heuristic(frontier[0], goal)
+		var best_f := _heuristic(frontier[0], goal) + float(cost.get(frontier[0], 0.0))
 		for i in range(1, frontier.size()):
 			var f := _heuristic(frontier[i], goal) + float(cost.get(frontier[i], 0.0))
 			if f < best_f:
@@ -101,12 +122,7 @@ func find_path(from: Vector2, to: Vector2) -> Array[Vector2]:
 			var next_cell: Vector2i = current + dir
 			if is_blocked(next_cell):
 				continue
-			if dir.x != 0 and dir.y != 0:
-				# 斜穿墙角：两侧正交格至少一个被挡就跳过
-				if is_blocked(current + Vector2i(dir.x, 0)) or is_blocked(current + Vector2i(0, dir.y)):
-					continue
-			var step_cost := 1.0 if (dir.x == 0 or dir.y == 0) else 1.4142
-			var new_cost := float(cost.get(current, 0.0)) + step_cost
+			var new_cost := float(cost.get(current, 0.0)) + 1.0
 			if new_cost < float(cost.get(next_cell, 999999.0)):
 				cost[next_cell] = new_cost
 				came_from[next_cell] = current
@@ -128,16 +144,12 @@ func find_path(from: Vector2, to: Vector2) -> Array[Vector2]:
 
 	for cell in cells:
 		result.append(cell_to_world(cell))
-	# 终点是玩家实际点的位置（同一格内更精确），但必须在可走格中心附近
-	if not is_blocked(world_to_cell(to)):
-		result[result.size() - 1] = to
-	return _smooth(from, result)
+	return result
 
 
+## 曼哈顿距离：四方向网格的标准启发函数
 func _heuristic(a: Vector2i, b: Vector2i) -> float:
-	var dx := absi(a.x - b.x)
-	var dy := absi(a.y - b.y)
-	return float(maxi(dx, dy)) + 0.4142 * float(mini(dx, dy))
+	return float(absi(a.x - b.x) + absi(a.y - b.y))
 
 
 ## 障碍格附近找最近可走格，按半径一圈圈扩大搜索
@@ -151,34 +163,3 @@ func _nearest_open(origin: Vector2i) -> Variant:
 				if not is_blocked(c):
 					return c
 	return null
-
-
-## 视线平滑：从当前点往后找最远的、中间没有障碍的点，直接连过去
-func _smooth(from: Vector2, points: Array[Vector2]) -> Array[Vector2]:
-	if points.is_empty():
-		return points
-	var result: Array[Vector2] = []
-	var anchor := from
-	var i := 0
-	while i < points.size():
-		var farthest := i
-		for j in range(points.size() - 1, i, -1):
-			if _clear_line(anchor, points[j]):
-				farthest = j
-				break
-		result.append(points[farthest])
-		anchor = points[farthest]
-		i = farthest + 1
-	return result
-
-
-## 采样直线上的格子，全是可走格才算通视
-func _clear_line(a: Vector2, b: Vector2) -> bool:
-	var dist := a.distance_to(b)
-	var samples := int(dist / (TILE_SIZE * 0.4)) + 1
-	for i in range(samples + 1):
-		var t := float(i) / float(samples)
-		var p := a.lerp(b, t)
-		if is_blocked(world_to_cell(p)):
-			return false
-	return true
