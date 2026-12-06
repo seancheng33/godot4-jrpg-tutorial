@@ -141,12 +141,14 @@ func _monster(pos: Vector2, monster_id: String, key: String) -> Node2D:
 	return m
 
 
-func _transition(pos: Vector2, target: String, spawn: Vector2) -> Node2D:
+func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = Vector2i(1, 1)) -> Node2D:
 	var packed: PackedScene = load("res://scenes/entities/transition_point.tscn")
 	var t: Node2D = packed.instantiate()
 	t.position = pos
 	t.set("target_scene", target)
 	t.set("spawn_position", spawn)
+	# 洞口画了几格，触发区就覆盖几格，避免只认其中一格
+	t.set("trigger_size", size)
 	return t
 
 
@@ -210,8 +212,9 @@ func _build_village() -> void:
 	root.add_child(_npc(Vector2(7 * TILE + 32, 7 * TILE + 32), "chief", "res://assets/images/characters/npc_chief.png"))
 	root.add_child(_npc(Vector2(23 * TILE + 32, 7 * TILE + 32), "shop", "res://assets/images/characters/npc_shop.png"))
 	root.add_child(_npc(Vector2(18 * TILE + 32, 14 * TILE + 32), "villager", "res://assets/images/characters/npc_villager.png"))
-	root.add_child(_transition(Vector2(14 * TILE + 32, 1 * TILE + 32),
-			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
+	# 顶部两格洞口都能进洞；触发区覆盖 y=0/1 两行，站洞口格或它下面一格都算
+	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
+			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32), Vector2i(2, 2)))
 
 	_save_scene(root, "res://scenes/world/village.tscn")
 
@@ -248,7 +251,8 @@ func _build_cave() -> void:
 	root.add_child(_monster(Vector2(16 * TILE + 32, 7 * TILE + 32), "bat", "cave_bat_2"))
 	root.add_child(_monster(Vector2(11 * TILE + 32, 13 * TILE + 32), "skeleton", "cave_skeleton_1"))
 	root.add_child(_monster(Vector2(24 * TILE + 32, 13 * TILE + 32), "stone_guardian", "cave_boss"))
+	# 洞底出口同样覆盖两格，走到 (14,16) 或 (15,16) 都能回村
 	root.add_child(_transition(Vector2(14 * TILE + 32, 16 * TILE + 32),
-			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32)))
+			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1)))
 
 	_save_scene(root, "res://scenes/world/cave.tscn")

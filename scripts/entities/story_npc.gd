@@ -17,8 +17,25 @@ var _player_in_range := false
 
 func _ready() -> void:
 	add_to_group("npc")
+	_setup_sprite()
 	if prompt_label != null:
 		prompt_label.visible = false
+
+
+## 行走图是 3×4 帧整图（192×256），NPC 站着不动，只取「下」方向第 0 帧。
+## 不裁的话整张表会直接贴在地图上，看起来像一大块图片而不是一个人。
+func _setup_sprite() -> void:
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	if sprite == null or sprite.texture == null:
+		return
+	var tex: Texture2D = sprite.texture
+	var size: Vector2 = tex.get_size()
+	if size.x <= TILE_SIZE or size.y <= TILE_SIZE:
+		return  # 已经是单张图，不用裁
+	var atlas := AtlasTexture.new()
+	atlas.atlas = tex
+	atlas.region = Rect2(Vector2.ZERO, Vector2(TILE_SIZE, TILE_SIZE))
+	sprite.texture = atlas
 
 
 func _process(_delta: float) -> void:

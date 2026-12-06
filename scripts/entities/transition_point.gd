@@ -1,24 +1,41 @@
-extends Area2D
-## 传送点：踩上去切到另一张地图。
-## 只发信号，不认识 Main——场景切换由常驻的 Main 统一处理。
+extends Node2D
+## 传送点：踩到洞口格就切到另一张地图。
+##
+## 用格子判定而不是 Area2D 物理感应：格子移动下角色永远停在格中心，
+## 一个感应圈只罩得住一格；洞口画了两格就必须两个入口都能进。
+## 判定区是以自身所在格为左上角的矩形，trigger_size 可指定宽高。
 
 @export_file("*.tscn") var target_scene: String = ""
 ## 进入目标地图后主角站的位置（世界坐标）
 @export var spawn_position: Vector2 = Vector2.ZERO
 ## 提示文字，靠近时可显示在 HUD
 @export var hint: String = "前往下一张地图"
+## 触发区大小（宽×高格数），默认 1 格；两格宽的洞口设为 (2, 1) 或 (2, 2)
+@export var trigger_size: Vector2i = Vector2i(1, 1)
+
+const TILE_SIZE := 64.0
+
+var _cells: Array[Vector2i] = []
+var _fired := false
 
 
 func _ready() -> void:
-	body_entered.connect(_on_body_entered)
+	var origin := Vector2i(floor(global_position.x / TILE_SIZE), floor(global_position.y / TILE_SIZE))
+	for dy in range(maxi(trigger_size.y, 1)):
+		for dx in range(maxi(trigger_size.x, 1)):
+			_cells.append(origin + Vector2i(dx, dy))
 
 
-func _on_body_entered(body: Node2D) -> void:
-	if not body.is_in_group("player"):
+func _process(_delta: float) -> void:
+	if _fired or not GameState.is_explore() or target_scene.is_empty():
 		return
-	if not GameState.is_explore():
+	var players := get_tree().get_nodes_in_group("player")
+	if players.is_empty():
 		return
-	if target_scene.is_empty():
-		push_warning("TransitionPoint: 没设置 target_scene")
+	var player := players[0] as Node2D
+	if player == null:
 		return
-	EventBus.scene_change_requested.emit(target_scene, spawn_position)
+	var cell := Vector2i(floor(player.global_position.x / TILE_SIZE), floor(player.global_position.y / TILE_SIZE))
+	if _cells.has(cell):
+		_fired = true
+		EventBus.scene_change_requested.emit(target_scene, spawn_position)
