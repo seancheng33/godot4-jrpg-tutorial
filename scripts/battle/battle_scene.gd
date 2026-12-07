@@ -38,10 +38,13 @@ var _enemy_origin := Vector2.ZERO
 @onready var battle_layer: Node2D = $BattleLayer
 @onready var enemy_sprite: Sprite2D = $BattleLayer/EnemySprite
 @onready var hero_sprite: Sprite2D = $BattleLayer/HeroSprite
-@onready var hp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/HpBar
-@onready var mp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/MpBar
-@onready var enemy_hp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/EnemyHpBar
-@onready var info_label: Label = $StatusWindow/Margin/StatusRows/InfoLabel
+@onready var hp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/HpRow/HpBar
+@onready var mp_bar: ProgressBar = $StatusWindow/Margin/StatusRows/MpRow/MpBar
+@onready var hp_num: Label = $StatusWindow/Margin/StatusRows/HpRow/HpNum
+@onready var mp_num: Label = $StatusWindow/Margin/StatusRows/MpRow/MpNum
+@onready var player_label: Label = $StatusWindow/Margin/StatusRows/PlayerLabel
+@onready var enemy_label: Label = $EnemyWindow/Margin/EnemyRows/EnemyLabel
+@onready var enemy_hp_bar: ProgressBar = $EnemyWindow/Margin/EnemyRows/EnemyHpBar
 @onready var log_label: RichTextLabel = $MessageWindow/Margin/LogLabel
 @onready var command_menu: VBoxContainer = $CommandWindow/Margin/Rows/CommandMenu
 @onready var item_menu: VBoxContainer = $CommandWindow/Margin/Rows/ItemMenu
@@ -287,6 +290,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if phase != Phase.PLAYER_TURN or _busy:
 		return
 	var keycode: int = (event as InputEventKey).keycode
+	# WASD 操纵菜单焦点：W/S 等价方向键上下（方向键由 Godot 焦点系统自动处理）
+	if keycode == KEY_W or keycode == KEY_S:
+		get_viewport().set_input_as_handled()
+		_move_menu_focus(-1 if keycode == KEY_W else 1)
+		return
 	var digit := _key_digit(keycode)
 	if digit < 0:
 		return
@@ -319,6 +327,29 @@ func _key_digit(keycode: int) -> int:
 	if keycode >= KEY_KP_1 and keycode <= KEY_KP_9:
 		return keycode - KEY_KP_1 + 1
 	return -1
+
+
+## W/S 上下移动菜单焦点。作用范围取决于当前显示的是指令菜单还是道具菜单；
+## 没有焦点（鼠标党）就抓第一项。确认交给 Enter/Space 的默认焦点行为。
+func _move_menu_focus(dir: int) -> void:
+	var container: VBoxContainer = item_menu if item_menu.visible else command_menu
+	if not container.visible:
+		return
+	var buttons: Array[Button] = []
+	for child in container.get_children():
+		var btn := child as Button
+		if btn != null and not btn.disabled:
+			buttons.append(btn)
+	if buttons.is_empty():
+		return
+	var owner_btn := get_viewport().gui_get_focus_owner() as Button
+	var idx := buttons.find(owner_btn)
+	if idx < 0:
+		idx = 0
+	else:
+		idx = clampi(idx + dir, 0, buttons.size() - 1)
+	buttons[idx].grab_focus()
+	AudioManager.play("menu_click")
 
 
 ## 玩家点了某个指令
@@ -608,12 +639,23 @@ func _refresh_bars() -> void:
 	enemy_hp_bar.value = int(enemy_unit.get("hp", 0))
 
 
+## 敌我状态分区显示：右上角是敌人窗，右下角是主角窗。
+## 精英怪和 Boss 在名字前带徽标，普通怪不带。
 func _update_info() -> void:
-	info_label.text = "%s  HP %d/%d  MP %d/%d\n%s  HP %d/%d" % [
-		player_unit["name"], int(player_unit["hp"]), int(player_unit["max_hp"]),
-		int(player_unit["mp"]), int(player_unit["max_mp"]),
-		enemy_unit["name"], int(enemy_unit["hp"]), int(enemy_unit["max_hp"]),
-	]
+	player_label.text = "%s  Lv.%d" % [player_unit["name"], int(GameState.player.get("level", 1))]
+	hp_num.text = "%d/%d" % [int(player_unit["hp"]), int(player_unit["max_hp"])]
+	mp_num.text = "%d/%d" % [int(player_unit["mp"]), int(player_unit["max_mp"])]
+	enemy_label.text = "%s  HP %d/%d" % [_enemy_display_name(), int(enemy_unit["hp"]), int(enemy_unit["max_hp"])]
+
+
+## 敌人名字按 rank 加前缀徽标：boss > elite > 普通
+func _enemy_display_name() -> String:
+	var rank := String(enemy_data.get("rank", "boss" if bool(enemy_data.get("is_boss", false)) else "normal"))
+	if rank == "boss":
+		return "[BOSS] " + String(enemy_unit["name"])
+	if rank == "elite":
+		return "[精英] " + String(enemy_unit["name"])
+	return String(enemy_unit["name"])
 
 
 func _log(text: String) -> void:

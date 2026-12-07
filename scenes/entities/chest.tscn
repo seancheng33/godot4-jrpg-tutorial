@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/chest.gd" id="1_chest"]
+[ext_resource type="Texture2D" path="res://assets/images/tiles/chest.png" id="2_sprite"]
+
+[sub_resource type="RectangleShape2D" id="shape_chest"]
+extents = Vector2(28, 28)
+
+[node name="Chest" type="Area2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_chest")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_sprite")
+
+[node name="Prompt" type="Label" parent="."]
+offset_left = -46.0
+offset_top = -84.0
+offset_right = 46.0
+offset_bottom = -60.0
+text = "空格 开箱"
+horizontal_alignment = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("shape_chest")

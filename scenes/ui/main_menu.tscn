@@ -67,3 +67,8 @@ layout_mode = 3
 layout_mode = 3
 text = "ESC 关闭"
 horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="Panel/Margin/Rows"]
+layout_mode = 3
+size_flags_horizontal = 4
+text = "关闭菜单"

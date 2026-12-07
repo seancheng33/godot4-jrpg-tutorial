@@ -1,27 +1,169 @@
 extends Area2D
 ## 地图上的显式怪物：玩家碰到就发战斗请求。
 ## 自己不认识战斗场景，只认识 EventBus——这就是信号总线解耦的好处。
-## 打赢后按 instance_key 记进 GameState，重进地图不会再刷出来。
+##
+## 行为：
+## - 沿 patrol_points 逐格巡逻（留空则站着不动）
+## - 打赢后按 instance_key 记进 GameState，respawn_sec 秒后在出生点刷新（0=永不刷新）
+## - 精英怪头顶金色光环，Boss 额外放大一圈，和普通怪一眼分开
 
 @export var monster_id: String = "slime"
 ## 同一张地图里每只怪的唯一标识，例如 "cave_slime_1"
 @export var instance_key: String = ""
+## 地图形象贴图。用根节点导出属性而不是直接改子节点，
+## 这样 PackedScene.pack 才能把覆盖保存进生成的 .tscn。
+@export var sprite_texture: Texture2D = null
+## 巡逻路线（格坐标，逐格相邻）。留空则不巡逻。
+@export var patrol_points: Array[Vector2i] = []
+## 被击败后多少秒在出生点重生；0 表示打完就不再出现（剧情怪/Boss 用 0）。
+@export var respawn_sec: float = 30.0
+
+const TILE_SIZE := 64.0
+const STEP_TIME := 0.32  # 走一格用时，比主角和村民都慢一点
+
+@onready var sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
 
 var _cooldown := false
+var _spawn_cell: Vector2i = Vector2i.ZERO
+var _respawn_left := -1.0     # >0 正在倒计时；<0 不需要刷新
+var _hidden_by_defeat := false
+var _base_texture: Texture2D = null
+
+# 巡逻状态
+var _patrol_idx := 0
+var _moving := false
+var _step_t := 0.0
+var _step_from := Vector2.ZERO
+var _step_to := Vector2.ZERO
 
 
 func _ready() -> void:
 	add_to_group("monster_overworld")
+	_spawn_cell = _world_to_cell(global_position)
+	if sprite_texture != null:
+		_base_texture = _crop_first_frame(sprite_texture)
+		if sprite != null:
+			sprite.texture = _base_texture
+	_apply_rank_style()
+	# 已击败且不再刷新的怪直接移除；可刷新的隐藏起来等倒计时
 	if instance_key != "" and GameState.is_monster_defeated(instance_key):
-		queue_free()
+		if respawn_sec <= 0.0:
+			queue_free()
+			return
+		_hide_for_respawn(respawn_sec)
 		return
 	# 格子移动下主角不会进入怪物格，战斗统一由主角“撞格”时发起。
 	# 这里仍保留 Area2D 感应作为兜底，并用 current_monster_key 防止重复触发。
 	body_entered.connect(_on_body_entered)
 
 
+func _process(delta: float) -> void:
+	if _respawn_left > 0.0:
+		_respawn_left -= delta
+		if _respawn_left <= 0.0:
+			_do_respawn()
+		return
+	if _hidden_by_defeat:
+		return
+	_advance_patrol(delta)
+
+
+## 行走图是 3×4 帧（192×256）整图，地图上只显示「下」方向第 0 帧。
+func _crop_first_frame(tex: Texture2D) -> Texture2D:
+	if tex.get_size().x <= 64 or tex.get_size().y <= 64:
+		return tex
+	var atlas := AtlasTexture.new()
+	atlas.atlas = tex
+	atlas.region = Rect2(0, 0, 64, 64)
+	return atlas
+
+
+## 精英怪：头顶金色光环；Boss：更深红光环 + 放大 1.25 倍。
+## 光环用一个子 Sprite2D 画纯色圆角块，不依赖额外素材。
+func _apply_rank_style() -> void:
+	var data := DataLoader.get_monster(monster_id)
+	var rank := String(data.get("rank", "normal"))
+	if rank == "normal" or rank == "":
+		return
+	if sprite == null:
+		return
+	if rank == "boss":
+		sprite.scale = Vector2(1.25, 1.25)
+	_make_aura(Color(1.0, 0.78, 0.22, 0.9) if rank == "elite" else Color(1.0, 0.32, 0.32, 0.95))
+
+
+func _make_aura(color: Color) -> void:
+	var aura := Sprite2D.new()
+	aura.name = "RankAura"
+	var img := Image.create(48, 12, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for x in range(48):
+		for y in range(12):
+			var edge := x < 3 or x >= 45 or y < 2 or y >= 10
+			img.set_pixel(x, y, color if edge else Color(color.r, color.g, color.b, 0.18))
+	var tex := ImageTexture.create_from_image(img)
+	aura.texture = tex
+	aura.position = Vector2(0, -34)
+	add_child(aura)
+
+
+## 逐格巡逻：一次只走一格，走完停在格中心。玩家在旁边就停下来。
+func _advance_patrol(delta: float) -> void:
+	if patrol_points.is_empty() or not GameState.is_explore():
+		return
+	var player := _get_player()
+	if player != null and _is_adjacent(player.global_position):
+		return
+	if _moving:
+		_step_t += delta / STEP_TIME
+		if _step_t >= 1.0:
+			global_position = _step_to
+			_moving = false
+		else:
+			global_position = _step_from.lerp(_step_to, _step_t)
+		return
+	var next_cell: Vector2i = patrol_points[_patrol_idx]
+	_patrol_idx = (_patrol_idx + 1) % patrol_points.size()
+	if player != null and _world_to_cell(player.global_position) == next_cell:
+		return
+	var target := _cell_to_world(next_cell)
+	if target.distance_to(global_position) < 1.0:
+		return
+	_step_from = global_position
+	_step_to = target
+	_step_t = 0.0
+	_moving = true
+
+
+## 战斗胜利后由 main 通过 GameState 记录 instance_key；这里在重进地图时读它。
+## 同一场内被打死的怪：main 换回地图时会重建场景，所以走 _ready 的分支即可。
+func _hide_for_respawn(sec: float) -> void:
+	_hidden_by_defeat = true
+	_respawn_left = sec
+	visible = false
+	monitoring = false
+	var aura := get_node_or_null("RankAura")
+	if aura != null:
+		aura.visible = false
+
+
+func _do_respawn() -> void:
+	_hidden_by_defeat = false
+	_respawn_left = -1.0
+	global_position = _cell_to_world(_spawn_cell)
+	_moving = false
+	visible = true
+	monitoring = true
+	var aura := get_node_or_null("RankAura")
+	if aura != null:
+		aura.visible = true
+	# 已打过的实例重新计为未击败，允许再次挑战
+	if instance_key != "":
+		GameState.unmark_monster_defeated(instance_key)
+
+
 func _on_body_entered(body: Node2D) -> void:
-	if _cooldown or not body.is_in_group("player"):
+	if _cooldown or _hidden_by_defeat or not body.is_in_group("player"):
 		return
 	if not GameState.is_explore():
 		return
@@ -30,3 +172,23 @@ func _on_body_entered(body: Node2D) -> void:
 	_cooldown = true
 	GameState.current_monster_key = instance_key
 	EventBus.battle_requested.emit(monster_id)
+
+
+func _get_player() -> Node2D:
+	var nodes := get_tree().get_nodes_in_group("player")
+	return null if nodes.is_empty() else nodes[0] as Node2D
+
+
+func _is_adjacent(player_pos: Vector2) -> bool:
+	var a := _world_to_cell(global_position)
+	var b := _world_to_cell(player_pos)
+	var d := a - b
+	return absi(d.x) + absi(d.y) <= 1
+
+
+func _world_to_cell(world: Vector2) -> Vector2i:
+	return Vector2i(floor(world.x / TILE_SIZE), floor(world.y / TILE_SIZE))
+
+
+func _cell_to_world(cell: Vector2i) -> Vector2:
+	return Vector2(cell.x * TILE_SIZE + TILE_SIZE * 0.5, cell.y * TILE_SIZE + TILE_SIZE * 0.5)

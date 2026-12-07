@@ -65,5 +65,13 @@
     "value": 0,
     "price": 0,
     "icon": "res://assets/images/items/key.png"
+  },
+  "ancient_relic": {
+    "name": "古老的遗物",
+    "description": "山洞二层宝箱里的物品，交给村长可完成任务。",
+    "type": "quest",
+    "value": 0,
+    "price": 0,
+    "icon": "res://assets/images/items/key.png"
   }
 }

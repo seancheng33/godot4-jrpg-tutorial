@@ -24,6 +24,9 @@ func _ready() -> void:
 	tabs.set_tab_title(3, "存档")
 	tabs.set_tab_title(4, "设置")
 	tabs.tab_changed.connect(_on_tab_changed)
+	var close_btn := get_node_or_null("Panel/Margin/Rows/CloseButton") as Button
+	if close_btn != null:
+		close_btn.pressed.connect(close)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -100,7 +103,6 @@ func _refresh_status() -> void:
 	var info := VBoxContainer.new()
 	var name_label := Label.new()
 	name_label.text = "%s　Lv.%d" % [String(p.get("name", "小勇者")), int(p.get("level", 1))]
-	name_label.add_theme_font_size_override("font_size", 12)
 	info.add_child(name_label)
 	var exp_label := Label.new()
 	exp_label.text = "经验 %d/%d" % [int(p.get("exp", 0)), GameState.exp_to_next_level()]
@@ -242,52 +244,68 @@ func _refresh_quests() -> void:
 		quests_tab.add_child(_hint("目前没有任务。"))
 
 
-## 存档页：存档/读档/删档，显示档位摘要
+## 存档页：三个存档槽各自一行，显示摘要与保存/读取/删除按钮
 func _refresh_save() -> void:
 	_clear(save_tab)
-	if SaveSystem.has_save():
-		var info := SaveSystem.peek()
-		save_tab.add_child(_hint("已有存档：Lv.%d　金币 %d" % [int(info.get("level", 0)), int(info.get("gold", 0))]))
+	for slot in range(1, SaveSystem.SLOT_COUNT + 1):
+		save_tab.add_child(_save_slot_row(slot))
+
+
+func _save_slot_row(slot: int) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	var exists := SaveSystem.has_save_slot(slot)
+	if exists:
+		var info := SaveSystem.peek_slot(slot)
+		var saved_at := String(info.get("saved_at", ""))
+		# ISO 时间串取 "MM-DD HH:MM" 段，短一点好读
+		var short_time := ""
+		if saved_at.length() >= 16:
+			short_time = saved_at.substr(5, 11).replace("T", " ")
+		box.add_child(_hint("存档%d：Lv.%d　金币 %d　%s　%s" % [
+			slot, int(info.get("level", 0)), int(info.get("gold", 0)),
+			SaveSystem.scene_display_name(String(info.get("scene", ""))), short_time,
+		]))
 	else:
-		save_tab.add_child(_hint("还没有存档。"))
+		box.add_child(_hint("存档%d：空" % slot))
 	var btns := HBoxContainer.new()
 	var save_btn := Button.new()
-	save_btn.text = "保存进度"
-	save_btn.pressed.connect(_on_save_pressed)
+	save_btn.text = "保存"
+	save_btn.pressed.connect(func(): _on_save_pressed(slot))
 	btns.add_child(save_btn)
 	var load_btn := Button.new()
-	load_btn.text = "读取进度"
-	load_btn.disabled = not SaveSystem.has_save()
-	load_btn.pressed.connect(_on_load_pressed)
+	load_btn.text = "读取"
+	load_btn.disabled = not exists
+	load_btn.pressed.connect(func(): _on_load_pressed(slot))
 	btns.add_child(load_btn)
 	var del_btn := Button.new()
-	del_btn.text = "删除存档"
-	del_btn.disabled = not SaveSystem.has_save()
-	del_btn.pressed.connect(_on_delete_pressed)
+	del_btn.text = "删除"
+	del_btn.disabled = not exists
+	del_btn.pressed.connect(func(): _on_delete_pressed(slot))
 	btns.add_child(del_btn)
-	save_tab.add_child(btns)
+	box.add_child(btns)
+	return box
 
 
-func _on_save_pressed() -> void:
-	if SaveSystem.save_game():
+func _on_save_pressed(slot: int) -> void:
+	if SaveSystem.save_game(slot):
 		AudioManager.play("menu_confirm")
-		EventBus.toast.emit("进度已保存")
+		EventBus.toast.emit("进度已保存到存档%d" % slot)
 	_refresh_save()
 
 
-func _on_load_pressed() -> void:
-	if not SaveSystem.load_game():
+func _on_load_pressed(slot: int) -> void:
+	if not SaveSystem.load_game(slot):
 		return
 	AudioManager.play("menu_confirm")
-	EventBus.toast.emit("进度已读取")
+	EventBus.toast.emit("已读取存档%d" % slot)
 	# 读档后回到存档时的地图；用传送信号走现成的淡入淡出流程
 	var target := GameState.current_scene
 	close()
 	EventBus.scene_change_requested.emit(target, GameState.return_position)
 
 
-func _on_delete_pressed() -> void:
-	SaveSystem.delete_save()
+func _on_delete_pressed(slot: int) -> void:
+	SaveSystem.delete_slot(slot)
 	AudioManager.play("menu_cancel")
 	_refresh_save()
 

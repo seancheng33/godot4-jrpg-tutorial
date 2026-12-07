@@ -13,6 +13,9 @@ extends Area2D
 @export var dialogue_id: String = "villager_chat"
 ## 巡逻路线（格坐标，逐格相邻）。留空则不巡逻。
 @export var patrol_points: Array[Vector2i] = []
+## 形象贴图。用根节点导出属性而不是直接改子节点，
+## 这样 PackedScene.pack 才能把覆盖保存进生成的 .tscn。
+@export var sprite_texture: Texture2D = null
 
 @onready var prompt_label: Label = get_node_or_null("Prompt")
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
@@ -31,6 +34,8 @@ var _step_to := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("npc")
+	if sprite_texture != null:
+		sprite.texture = sprite_texture
 	_setup_sprite()
 	if prompt_label != null:
 		prompt_label.visible = false
@@ -146,7 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			EventBus.dialogue_requested.emit(_resolve_dialogue_id())
 
 
-## 村长三阶段：没接任务→介绍，接了但没证物→提醒，有证物→交差，交完→感谢
+## 村长三阶段：没接任务→介绍，接了但没遗物→提醒，有遗物→交差，交完→感谢
 func _resolve_dialogue_id() -> String:
 	if role != "chief":
 		return dialogue_id
@@ -155,6 +160,6 @@ func _resolve_dialogue_id() -> String:
 		return "chief_intro"
 	if quest_state >= 2:
 		return "chief_done"
-	if GameState.has_item("monster_horn"):
+	if GameState.has_item("ancient_relic"):
 		return "chief_turnin"
 	return "chief_accepted"

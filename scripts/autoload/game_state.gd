@@ -53,6 +53,12 @@ func mark_monster_defeated(key: String) -> void:
 	defeated_monsters[key] = true
 
 
+## 怪物刷新用：池塘怪重生后清除击败标记，允许再次挑战
+func unmark_monster_defeated(key: String) -> void:
+	if key != "":
+		defeated_monsters.erase(key)
+
+
 func _ready() -> void:
 	EventBus.battle_requested.connect(_on_battle_requested)
 

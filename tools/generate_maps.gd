@@ -7,15 +7,18 @@ const WIDTH := 30
 const HEIGHT := 18
 const TILE := 64
 
-## 会挡路的图块（物体层），碰撞多边形向内缩 6 像素，避免贴边卡住
-const SOLID := ["tree", "wall", "wall_door", "wall_window", "roof", "roof_alt",
-		"cave_wall", "cave_wall_crack", "water", "sign"]
+## 会挡路的图块（物体层），碰撞多边形向内缩 6 像素，避免贴边卡住。
+## wall_door 不挡：门格要走上去触发进屋传送点。
+const SOLID := ["tree", "wall", "wall_window", "roof", "roof_alt",
+		"cave_wall", "cave_wall_crack", "water", "sign",
+		"table", "chair", "shelf", "barrel", "pot"]
 ## 图块名 -> 图片路径（顺序即 source_id）
 const TILE_FILES := [
 	"grass", "grass_flower", "grass_tuft", "path", "path_alt",
 	"tree", "wall", "wall_door", "wall_window", "roof", "roof_alt",
 	"sign", "water", "bridge", "cave_entrance",
 	"cave_floor", "cave_floor_alt", "cave_wall", "cave_wall_crack",
+	"table", "chair", "shelf", "barrel", "pot",
 ]
 
 var _ids: Dictionary = {}
@@ -29,6 +32,7 @@ func _ready() -> void:
 	_tile_set = load("res://assets/tilesets/world.tres")
 	_build_village()
 	_build_cave()
+	_build_cave_b2()
 	_build_interiors()
 	print("MAPGEN DONE")
 	get_tree().quit()
@@ -127,20 +131,23 @@ func _instance(path: String, pos: Vector2) -> Node2D:
 func _npc(pos: Vector2, role: String, sprite_path: String, patrol: Array[Vector2i] = []) -> Node2D:
 	var npc: Node2D = _instance("res://scenes/entities/npc.tscn", pos)
 	npc.set("role", role)
+	npc.set("sprite_texture", load(sprite_path))
 	if not patrol.is_empty():
 		npc.set("patrol_points", patrol)
-	var sprite: Sprite2D = npc.get_node("Sprite2D")
-	sprite.texture = load(sprite_path)
 	return npc
 
 
-func _monster(pos: Vector2, monster_id: String, key: String) -> Node2D:
+func _monster(pos: Vector2, monster_id: String, key: String, patrol: Array[Vector2i] = [], respawn: float = -1.0) -> Node2D:
 	var m: Node2D = _instance("res://scenes/entities/monster.tscn", pos)
 	m.set("monster_id", monster_id)
 	m.set("instance_key", key)
+	# 贴图走根节点导出属性，pack 才能把覆盖写进生成的 .tscn
 	var data: Dictionary = DataLoader.get_monster(monster_id)
-	var sprite: Sprite2D = m.get_node("Sprite2D")
-	sprite.texture = load(String(data.get("overworld_sprite", "")))
+	m.set("sprite_texture", load(String(data.get("overworld_sprite", ""))))
+	if not patrol.is_empty():
+		m.set("patrol_points", patrol)
+	if respawn >= 0.0:
+		m.set("respawn_sec", respawn)
 	return m
 
 
@@ -166,12 +173,23 @@ func _build_interiors() -> void:
 		{
 			"file": "house_chief", "role": "chief",
 			"sprite": "res://assets/images/characters/npc_chief.png",
-			"return_spawn": Vector2(7 * TILE + 32, 8 * TILE + 32),
+			"return_spawn": Vector2(7 * TILE + 32, 7 * TILE + 32),
+			"furniture": [
+				["shelf", 3, 1], ["shelf", 4, 1], ["barrel", 14, 1], ["barrel", 15, 1],
+				["table", 6, 4], ["chair", 5, 4], ["chair", 7, 4],
+				["pot", 2, 8], ["pot", 15, 8],
+			],
 		},
 		{
 			"file": "house_shop", "role": "shop",
 			"sprite": "res://assets/images/characters/npc_shop.png",
-			"return_spawn": Vector2(23 * TILE + 32, 8 * TILE + 32),
+			"return_spawn": Vector2(23 * TILE + 32, 7 * TILE + 32),
+			"furniture": [
+				["table", 6, 4], ["table", 7, 4], ["table", 8, 4], ["table", 9, 4],
+				["chair", 7, 5], ["chair", 9, 5],
+				["shelf", 13, 1], ["shelf", 14, 1], ["barrel", 2, 1],
+				["pot", 15, 8], ["barrel", 15, 6],
+			],
 		},
 	]
 	for cfg in configs:
@@ -189,10 +207,12 @@ func _build_interiors() -> void:
 			_object(tm, iw - 1, y, "wall")
 		for x in range(iw):
 			_object(tm, x, ih - 1, "wall_door" if x == 8 or x == 9 else "wall")
+		for f in cfg["furniture"]:
+			_object(tm, int(f[1]), int(f[2]), String(f[0]))
 		root.add_child(_npc(Vector2(8 * TILE + 32, 3 * TILE + 32), String(cfg["role"]), String(cfg["sprite"])))
 		root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32)))
-		# 门前一行（两格宽）踩上去就回村
-		root.add_child(_transition(Vector2(8 * TILE + 32, (ih - 2) * TILE + 32),
+		# 传送点就在门上：踩到门格（两格宽）触发回村
+		root.add_child(_transition(Vector2(8 * TILE + 32, (ih - 1) * TILE + 32),
 				"res://scenes/world/village.tscn", cfg["return_spawn"], Vector2i(2, 1), "回到村里"))
 		_save_scene(root, "res://scenes/world/%s.tscn" % cfg["file"])
 
@@ -240,27 +260,30 @@ func _build_village() -> void:
 				_object(tm, x, y, "water")
 	_ground(tm, 4, 15, "bridge")
 	_ground(tm, 4, 16, "bridge")
-	# 树木边界（顶部中间留通往山洞的口子）
+	# 树木边界：顶部中间留通往山洞的口子，底部一整行围栏补全
 	for x in range(WIDTH):
 		if x != 14 and x != 15:
 			_object(tm, x, 0, "tree")
 	for y in range(1, HEIGHT):
 		_object(tm, 0, y, "tree")
 		_object(tm, 29, y, "tree")
+	for x in range(1, WIDTH - 1):
+		_object(tm, x, HEIGHT - 1, "tree")
 	# 散树
 	for p in [[9, 9], [10, 9], [18, 9], [19, 9], [8, 16], [24, 16], [26, 10]]:
 		_object(tm, p[0], p[1], "tree")
-	# 山洞入口 + 路牌
+	# 山洞入口 + 路牌；商店门口立招牌当标识
 	_ground(tm, 14, 0, "cave_entrance")
 	_ground(tm, 15, 0, "cave_entrance")
 	_object(tm, 13, 1, "sign")
+	_object(tm, 24, 7, "sign")
 
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
-	# 村长和商店老板都待在屋里：门口一格就是传送点，走进门前的格子就进屋
-	root.add_child(_transition(Vector2(7 * TILE + 32, 7 * TILE + 32),
+	# 传送点在门上：村长家门格 (7,6)，商店门格 (23,6)，踩上门格才进屋
+	root.add_child(_transition(Vector2(7 * TILE + 32, 6 * TILE + 32),
 			"res://scenes/world/house_chief.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
 			Vector2i(1, 1), "进入村长家"))
-	root.add_child(_transition(Vector2(23 * TILE + 32, 7 * TILE + 32),
+	root.add_child(_transition(Vector2(23 * TILE + 32, 6 * TILE + 32),
 			"res://scenes/world/house_shop.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
 			Vector2i(1, 1), "进入商店"))
 	# 村民沿横路来回溜达：路线每条都逐格相邻且无障碍，玩家靠近会自动停下
@@ -285,11 +308,12 @@ func _build_cave() -> void:
 	root.add_child(tm)
 
 	_fill_ground(tm, "cave_floor", "cave_floor_alt", "cave_floor")
-	# 洞壁边界，底部中间留出口
+	# 洞壁边界，顶部中间留出口；底部整行补全（原来下面能走出地图）
 	for x in range(WIDTH):
 		if x != 14 and x != 15:
 			_object(tm, x, 0, "cave_wall")
-	for y in range(1, HEIGHT):
+		_object(tm, x, HEIGHT - 1, "cave_wall")
+	for y in range(1, HEIGHT - 1):
 		_object(tm, 0, y, "cave_wall")
 		_object(tm, 29, y, "cave_wall")
 	# 内部隔断，形成一条弯弯绕绕的通道
@@ -303,14 +327,79 @@ func _build_cave() -> void:
 		_object(tm, x, 10, "cave_wall_crack")
 
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
-	root.add_child(_monster(Vector2(9 * TILE + 32, 3 * TILE + 32), "slime", "cave_slime_1"))
-	root.add_child(_monster(Vector2(23 * TILE + 32, 3 * TILE + 32), "bat", "cave_bat_1"))
-	root.add_child(_monster(Vector2(8 * TILE + 32, 8 * TILE + 32), "slime", "cave_slime_2"))
-	root.add_child(_monster(Vector2(16 * TILE + 32, 7 * TILE + 32), "bat", "cave_bat_2"))
-	root.add_child(_monster(Vector2(11 * TILE + 32, 13 * TILE + 32), "skeleton", "cave_skeleton_1"))
-	root.add_child(_monster(Vector2(24 * TILE + 32, 13 * TILE + 32), "stone_guardian", "cave_boss"))
+	# 巡逻路线都挑过：同一行/列逐格相邻，且不踩隔断墙（y=5、y=10、x=20）
+	root.add_child(_monster(Vector2(9 * TILE + 32, 3 * TILE + 32), "slime", "cave_slime_1",
+			[Vector2i(9, 3), Vector2i(10, 3), Vector2i(11, 3)], 30.0))
+	root.add_child(_monster(Vector2(23 * TILE + 32, 3 * TILE + 32), "bat", "cave_bat_1",
+			[Vector2i(23, 3), Vector2i(24, 3), Vector2i(25, 3)], 30.0))
+	root.add_child(_monster(Vector2(8 * TILE + 32, 8 * TILE + 32), "slime", "cave_slime_2",
+			[Vector2i(8, 8), Vector2i(8, 7), Vector2i(8, 6)], 30.0))
+	root.add_child(_monster(Vector2(16 * TILE + 32, 7 * TILE + 32), "bat", "cave_bat_2",
+			[Vector2i(16, 7), Vector2i(16, 6), Vector2i(15, 6)], 30.0))
+	# 骷髅精英怪：不巡逻守路口，30 秒刷新；Boss 由宝箱封印控制，不刷新
+	root.add_child(_monster(Vector2(11 * TILE + 32, 13 * TILE + 32), "skeleton", "cave_skeleton_1",
+			[], 30.0))
+	# 下行楼梯（右下角）：踩上去去第二层
+	_ground(tm, 26, 16, "cave_entrance")
+	_ground(tm, 27, 16, "cave_entrance")
+	root.add_child(_transition(Vector2(26 * TILE + 32, 16 * TILE + 32),
+			"res://scenes/world/cave_b2.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1), "下到山洞二层"))
 	# 洞底出口同样覆盖两格，走到 (14,16) 或 (15,16) 都能回村
 	root.add_child(_transition(Vector2(14 * TILE + 32, 16 * TILE + 32),
 			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1)))
 
 	_save_scene(root, "res://scenes/world/cave.tscn")
+
+
+## 山洞第二层：更暗一层，深处是骷髅王守着的宝箱。
+## 楼梯口在顶部中间，宝箱房在右上，房间入口留一格缺口。
+func _build_cave_b2() -> void:
+	var root := Node2D.new()
+	root.name = "CaveB2"
+	var tm := _new_tilemap()
+	tm.name = "TileMap"
+	root.add_child(tm)
+
+	_fill_ground(tm, "cave_floor", "cave_floor_alt", "cave_floor")
+	# 四周边界全封闭
+	for x in range(WIDTH):
+		_object(tm, x, 0, "cave_wall")
+		_object(tm, x, HEIGHT - 1, "cave_wall")
+	for y in range(1, HEIGHT - 1):
+		_object(tm, 0, y, "cave_wall")
+		_object(tm, 29, y, "cave_wall")
+	# 宝箱房：右上角围一圈，底部留 (24,8) 一格缺口进出
+	for y in range(1, 8):
+		_object(tm, 20, y, "cave_wall")
+	for x in range(20, 28):
+		if x != 24:
+			_object(tm, x, 8, "cave_wall")
+	# 零散隔断制造绕路感
+	for x in range(4, 12):
+		_object(tm, x, 8, "cave_wall_crack")
+	for x in range(6, 14):
+		_object(tm, x, 13, "cave_wall")
+	for y in range(10, 15):
+		_object(tm, 16, y, "cave_wall")
+	# 二层比一层暗一档
+	var shade := CanvasModulate.new()
+	shade.name = "Shade"
+	shade.color = Color(0.72, 0.72, 0.84)
+	root.add_child(shade)
+
+	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32)))
+	# 顶部楼梯口回第一层（落在 b1 楼梯左边一格，不会落地就传回去）
+	_ground(tm, 14, 1, "cave_entrance")
+	_ground(tm, 15, 1, "cave_entrance")
+	root.add_child(_transition(Vector2(14 * TILE + 32, 1 * TILE + 32),
+			"res://scenes/world/cave.tscn", Vector2(25 * TILE + 32, 16 * TILE + 32), Vector2i(2, 1), "回到山洞一层"))
+	# 守关 Boss + 宝箱：打倒骷髅王才能开箱
+	root.add_child(_monster(Vector2(24 * TILE + 32, 5 * TILE + 32), "skeleton_king", "cave_b2_boss"))
+	var chest: Node2D = _instance("res://scenes/entities/chest.tscn", Vector2(25 * TILE + 32, 3 * TILE + 32))
+	chest.set("item_id", "ancient_relic")
+	chest.set("boss_key", "cave_b2_boss")
+	chest.set("flag_key", "b2_chest_opened")
+	chest.set("open_text", "获得了古老的遗物！快回村告诉村长。")
+	root.add_child(chest)
+
+	_save_scene(root, "res://scenes/world/cave_b2.tscn")

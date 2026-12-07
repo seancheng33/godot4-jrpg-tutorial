@@ -36,20 +36,22 @@
     "drop": "key",
     "drop_rate": 0.2,
     "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
-    "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png"
+    "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png",
+    "rank": "elite"
   },
-  "stone_guardian": {
-    "name": "石像守卫",
-    "hp": 140,
-    "atk": 20,
-    "def": 12,
-    "speed": 5,
-    "exp": 80,
-    "gold": 60,
-    "drop": "monster_horn",
+  "skeleton_king": {
+    "name": "骷髅王",
+    "rank": "boss",
+    "hp": 180,
+    "atk": 24,
+    "def": 14,
+    "speed": 7,
+    "exp": 120,
+    "gold": 100,
+    "drop": "amulet",
     "drop_rate": 1.0,
-    "battle_sprite": "res://assets/images/monsters/boss_battle.png",
-    "overworld_sprite": "res://assets/images/monsters/boss_sheet.png",
+    "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png",
     "is_boss": true
   }
 }
