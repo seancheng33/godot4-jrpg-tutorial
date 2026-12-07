@@ -19,6 +19,7 @@ const TILE_FILES := [
 	"sign", "water", "bridge", "cave_entrance",
 	"cave_floor", "cave_floor_alt", "cave_wall", "cave_wall_crack",
 	"table", "chair", "shelf", "barrel", "pot",
+	"stairs_down", "stairs_up",
 ]
 
 var _ids: Dictionary = {}
@@ -163,6 +164,21 @@ func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = 
 	return t
 
 
+## 传送点上方挂一块中文路牌：洞口太多，光靠图块新手仍可能分不清去哪。
+## below=true 时挂在格子下方，给贴着地图上边缘的出口用。
+func _sign(root: Node2D, cell: Vector2i, text: String, color: Color, below: bool = false) -> void:
+	var label := Label.new()
+	label.text = text
+	label.position = Vector2(cell.x * TILE + 32 - 120, cell.y * TILE + (72 if below else -30))
+	label.custom_minimum_size = Vector2(240, 28)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.z_index = 10
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	label.add_theme_constant_override("outline_size", 4)
+	root.add_child(label)
+
+
 ## 屋内场景：18×11 格，正好比一屏略高一点，相机限制由 TileMap 实际范围决定。
 ## 左下角门两格（wall_door 带碰撞），门前一行是回村传送点；
 ## 主角出生在传送点上方一格，避免落地立刻又被传回去。
@@ -295,7 +311,9 @@ func _build_village() -> void:
 			"res://assets/images/characters/npc_villager.png", villager_route))
 	# 顶部两格洞口都能进洞；触发区只覆盖洞口那一行(y=0)，别往下扩到路牌所在行
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
-			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32), Vector2i(2, 1)))
+			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
+			Vector2i(2, 1), "进入山洞"))
+	_sign(root, Vector2i(14, 1), "山洞入口", Color(0.85, 0.92, 1.0), true)
 
 	_save_scene(root, "res://scenes/world/village.tscn")
 
@@ -316,6 +334,13 @@ func _build_cave() -> void:
 	for y in range(1, HEIGHT - 1):
 		_object(tm, 0, y, "cave_wall")
 		_object(tm, 29, y, "cave_wall")
+	# 三种出口用三种图块：黑色洞口=回村，青色下楼梯=下一层（二层再换白色上楼梯）
+	_ground(tm, 14, 0, "cave_entrance")
+	_ground(tm, 15, 0, "cave_entrance")
+	_ground(tm, 14, 16, "cave_entrance")
+	_ground(tm, 15, 16, "cave_entrance")
+	_ground(tm, 26, 16, "stairs_down")
+	_ground(tm, 27, 16, "stairs_down")
 	# 内部隔断，形成一条弯弯绕绕的通道
 	for x in range(4, 12):
 		_object(tm, x, 5, "cave_wall_crack")
@@ -340,13 +365,18 @@ func _build_cave() -> void:
 	root.add_child(_monster(Vector2(11 * TILE + 32, 13 * TILE + 32), "skeleton", "cave_skeleton_1",
 			[], 30.0))
 	# 下行楼梯（右下角）：踩上去去第二层
-	_ground(tm, 26, 16, "cave_entrance")
-	_ground(tm, 27, 16, "cave_entrance")
 	root.add_child(_transition(Vector2(26 * TILE + 32, 16 * TILE + 32),
 			"res://scenes/world/cave_b2.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1), "下到山洞二层"))
-	# 洞底出口同样覆盖两格，走到 (14,16) 或 (15,16) 都能回村
+	_sign(root, Vector2i(26, 16), "下一层 ↓", Color(0.45, 0.9, 1.0))
+	# 两个回村出口都画成黑色洞口并挂路牌，走到任一格都能回村
 	root.add_child(_transition(Vector2(14 * TILE + 32, 16 * TILE + 32),
-			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1)))
+			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
+			Vector2i(2, 1), "回村庄"))
+	_sign(root, Vector2i(14, 16), "出口 · 回村", Color(1.0, 0.93, 0.93))
+	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
+			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
+			Vector2i(2, 1), "回村庄"))
+	_sign(root, Vector2i(14, 0), "出口 · 回村", Color(1.0, 0.93, 0.93), true)
 
 	_save_scene(root, "res://scenes/world/cave.tscn")
 
@@ -388,11 +418,13 @@ func _build_cave_b2() -> void:
 	root.add_child(shade)
 
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32)))
-	# 顶部楼梯口回第一层（落在 b1 楼梯左边一格，不会落地就传回去）
-	_ground(tm, 14, 1, "cave_entrance")
-	_ground(tm, 15, 1, "cave_entrance")
+	# 顶部白色上楼梯回第一层（落在 b1 楼梯左边一格，不会落地就传回去）
+	_ground(tm, 14, 1, "stairs_up")
+	_ground(tm, 15, 1, "stairs_up")
 	root.add_child(_transition(Vector2(14 * TILE + 32, 1 * TILE + 32),
-			"res://scenes/world/cave.tscn", Vector2(25 * TILE + 32, 16 * TILE + 32), Vector2i(2, 1), "回到山洞一层"))
+			"res://scenes/world/cave.tscn", Vector2(25 * TILE + 32, 16 * TILE + 32),
+			Vector2i(2, 1), "回到山洞一层"))
+	_sign(root, Vector2i(14, 1), "↑ 上一层 · 回山洞", Color(0.93, 0.78, 0.92))
 	# 守关 Boss + 宝箱：打倒骷髅王才能开箱
 	root.add_child(_monster(Vector2(24 * TILE + 32, 5 * TILE + 32), "skeleton_king", "cave_b2_boss"))
 	var chest: Node2D = _instance("res://scenes/entities/chest.tscn", Vector2(25 * TILE + 32, 3 * TILE + 32))

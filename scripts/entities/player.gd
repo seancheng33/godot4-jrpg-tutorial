@@ -160,12 +160,9 @@ func _try_step(dir: Vector2i) -> void:
 		return  # 屋顶、树、墙、水、边界：挡住
 	if _occupancy.has(next_cell):
 		var node: Node2D = _occupancy[next_cell]
-		if node != null and node.is_in_group("monster_overworld") and GameState.is_explore():
-			# 撞怪 → 请求战斗，怪物脚本自己会设置 instance_key
-			var monster_id: String = String(node.get("monster_id"))
-			var key: String = String(node.get("instance_key"))
-			GameState.current_monster_key = key
-			EventBus.battle_requested.emit(monster_id)
+		if node != null and node.is_in_group("monster_overworld") and GameState.is_explore() and node.has_method("request_battle"):
+			# 撞怪 → 交给怪物自己的开战入口，顺带记下它是否可刷新
+			node.call("request_battle")
 		return  # NPC 或怪物格：不可进入
 
 	_step_from = global_position

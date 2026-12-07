@@ -35,9 +35,10 @@ func _on_battle_requested(monster_id: String) -> void:
 func _on_battle_finished(victory: bool, _reward: Dictionary) -> void:
 	GameState.current_monster_id = ""
 	if victory and GameState.current_monster_key != "":
-		GameState.mark_monster_defeated(GameState.current_monster_key)
+		GameState.mark_monster_defeated(GameState.current_monster_key, GameState.current_monster_respawnable)
 	var died := not victory and int(GameState.player["hp"]) <= 0
 	GameState.current_monster_key = ""
+	GameState.current_monster_respawnable = true
 	GameState.set_state(GameState.State.EXPLORE)
 	if died:
 		# 战败：回村复活。这里再兜底恢复一次 HP/MP，

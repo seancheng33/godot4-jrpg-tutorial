@@ -39,24 +39,38 @@ var pending_spawn: Vector2 = Vector2.ZERO
 var current_monster_id: String = ""
 ## 刚触发战斗的那只怪在地图上的唯一标识，打赢后置为已击败
 var current_monster_key: String = ""
-## 已击败的地图怪物标识集合：重进地图时这些怪不再出现
+## 这只怪打倒后会不会刷新，由地图怪物在开战时写入
+var current_monster_respawnable: bool = true
+## 已击败的普通怪：原地倒计时重生，或切换地图时整批重置
 var defeated_monsters: Dictionary = {}
+## 已击败的剧情怪/Boss：永久保留，切地图也不会复活（宝箱封印靠它）
+var permanent_defeated: Dictionary = {}
 
 
 func is_monster_defeated(key: String) -> bool:
-	return key != "" and bool(defeated_monsters.get(key, false))
+	return key != "" and (defeated_monsters.has(key) or permanent_defeated.has(key))
 
 
-func mark_monster_defeated(key: String) -> void:
+## respawnable=true 的怪进「可刷新」名单，false 的怪（Boss）进永久名单
+func mark_monster_defeated(key: String, respawnable: bool = true) -> void:
 	if key == "":
 		return
-	defeated_monsters[key] = true
+	if respawnable:
+		defeated_monsters[key] = true
+	else:
+		permanent_defeated[key] = true
 
 
-## 怪物刷新用：池塘怪重生后清除击败标记，允许再次挑战
+## 怪物原地倒计时重生后清除击败标记，允许再次挑战
 func unmark_monster_defeated(key: String) -> void:
 	if key != "":
 		defeated_monsters.erase(key)
+		permanent_defeated.erase(key)
+
+
+## 切到另一张地图时调用：普通怪全部复活，Boss/剧情怪维持原状
+func respawn_field_monsters() -> void:
+	defeated_monsters.clear()
 
 
 func _ready() -> void:
@@ -199,6 +213,12 @@ func restore_from_save(data: Dictionary) -> void:
 	quests = _dict_copy(data.get("quests", {}))
 	flags = _dict_copy(data.get("flags", {}))
 	defeated_monsters = _dict_copy(data.get("defeated_monsters", {}))
+	permanent_defeated = _dict_copy(data.get("permanent_defeated", {}))
+	# 兼容旧存档：那时 Boss 也记在 defeated_monsters，切图后会被误刷新
+	for key in defeated_monsters.keys():
+		if String(key).ends_with("_boss"):
+			permanent_defeated[key] = true
+			defeated_monsters.erase(key)
 	current_scene = String(data.get("current_scene", "res://scenes/world/village.tscn"))
 	var pos: Variant = data.get("return_position", [0, 0])
 	if pos is Array and (pos as Array).size() >= 2:

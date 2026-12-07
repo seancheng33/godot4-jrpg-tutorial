@@ -11,7 +11,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0, 0, 0, 0.55)
-mouse_filter = 2
+mouse_filter = 0
 
 [node name="Panel" type="PanelContainer" parent="."]
 layout_mode = 3
@@ -55,5 +55,10 @@ custom_minimum_size = Vector2(0, 380)
 
 [node name="HintLabel" type="Label" parent="Panel/Margin/Rows"]
 layout_mode = 3
-text = "ESC 离开商店"
+text = "点击「关闭商店」或按 ESC 离开"
 horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="Panel/Margin/Rows"]
+layout_mode = 3
+text = "关闭商店（X）"
+custom_minimum_size = Vector2(0, 36)

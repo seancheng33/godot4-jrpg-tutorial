@@ -163,14 +163,21 @@ func _do_respawn() -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if _cooldown or _hidden_by_defeat or not body.is_in_group("player"):
+	if not body.is_in_group("player"):
 		return
-	if not GameState.is_explore():
+	request_battle()
+
+
+## 开战统一入口：玩家撞格和 Area2D 兜底都走这里。
+## 把「这只怪能不能刷新」交给 GameState，战斗结算才知道该写哪份名单。
+func request_battle() -> void:
+	if _cooldown or _hidden_by_defeat or not GameState.is_explore():
 		return
 	if GameState.current_monster_key != "":
 		return
 	_cooldown = true
 	GameState.current_monster_key = instance_key
+	GameState.current_monster_respawnable = respawn_sec > 0.0
 	EventBus.battle_requested.emit(monster_id)
 
 

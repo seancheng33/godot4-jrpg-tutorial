@@ -7,6 +7,7 @@ extends CanvasLayer
 @onready var title_label: Label = $Panel/Margin/Rows/TitleLabel
 @onready var gold_label: Label = $Panel/Margin/Rows/GoldLabel
 @onready var tabs: TabContainer = $Panel/Margin/Rows/Tabs
+@onready var shade: ColorRect = $Shade
 
 var _shop_id: String = ""
 var _item_ids: Array = []
@@ -15,6 +16,18 @@ var _item_ids: Array = []
 func _ready() -> void:
 	visible = false
 	EventBus.shop_requested.connect(_on_shop_requested)
+	var close_btn := get_node_or_null("Panel/Margin/Rows/CloseButton") as Button
+	if close_btn != null:
+		close_btn.pressed.connect(close)
+	# 点面板外的暗色遮罩也算退出，跟点关闭按钮等价
+	shade.gui_input.connect(_on_shade_input)
+
+
+func _on_shade_input(event: InputEvent) -> void:
+	if not visible or not event.is_pressed():
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		close()
 
 
 func _unhandled_input(event: InputEvent) -> void:
