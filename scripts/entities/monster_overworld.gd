@@ -1,9 +1,11 @@
 extends Area2D
-## 地图上的显式怪物：玩家碰到就发战斗请求。
+## 地图上的敌对怪物 NPC：进入感知范围会主动追击，追上/贴身就发战斗请求。
 ## 自己不认识战斗场景，只认识 EventBus——这就是信号总线解耦的好处。
 ##
 ## 行为：
 ## - 沿 patrol_points 逐格巡逻（留空则站着不动）
+## - 主角进入 chase_radius 格后用 A* 绕障追击；相邻或踩上主角格即主动开战
+## - 主角主动撞怪也走同一个 request_battle 入口
 ## - 打赢后按 instance_key 记进 GameState，respawn_sec 秒后在出生点刷新（0=永不刷新）
 ## - 精英怪头顶金色光环，Boss 额外放大一圈，和普通怪一眼分开
 
@@ -17,6 +19,8 @@ extends Area2D
 @export var patrol_points: Array[Vector2i] = []
 ## 被击败后多少秒在出生点重生；0 表示打完就不再出现（剧情怪/Boss 用 0）。
 @export var respawn_sec: float = 30.0
+## 感知半径（曼哈顿距离）：主角进圈后怪物会绕障追上来主动开战；0=不追击
+@export var chase_radius: int = 4
 
 const TILE_SIZE := 64.0
 const STEP_TIME := 0.32  # 走一格用时，比主角和村民都慢一点
@@ -28,8 +32,9 @@ var _spawn_cell: Vector2i = Vector2i.ZERO
 var _respawn_left := -1.0     # >0 正在倒计时；<0 不需要刷新
 var _hidden_by_defeat := false
 var _base_texture: Texture2D = null
+var pathfinder: Node = null
 
-# 巡逻状态
+# 巡逻/追击状态（两者共用同一套逐格插值）
 var _patrol_idx := 0
 var _moving := false
 var _step_t := 0.0
@@ -39,6 +44,13 @@ var _step_to := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("monster_overworld")
+	# 追击用同一套四方向 A*：地图物块当静态障碍，其他 NPC/怪当动态障碍
+	var map := get_parent().get_node_or_null("TileMap") as TileMap
+	if map != null:
+		pathfinder = Node.new()
+		pathfinder.set_script(load("res://scripts/systems/grid_pathfinder.gd"))
+		add_child(pathfinder)
+		pathfinder.setup(map)
 	_spawn_cell = _world_to_cell(global_position)
 	if sprite_texture != null:
 		_base_texture = _crop_first_frame(sprite_texture)
@@ -52,8 +64,8 @@ func _ready() -> void:
 			return
 		_hide_for_respawn(respawn_sec)
 		return
-	# 格子移动下主角不会进入怪物格，战斗统一由主角“撞格”时发起。
-	# 这里仍保留 Area2D 感应作为兜底，并用 current_monster_key 防止重复触发。
+	# 主角撞格由 player 调用 request_battle；怪物主动追上由 _advance_patrol 调用。
+	# Area2D 感应再留一道兜底，current_monster_key 防止同一次战斗重复触发。
 	body_entered.connect(_on_body_entered)
 
 
@@ -65,7 +77,7 @@ func _process(delta: float) -> void:
 		return
 	if _hidden_by_defeat:
 		return
-	_advance_patrol(delta)
+	_advance_step(delta)
 
 
 ## 行走图是 3×4 帧（192×256）整图，地图上只显示「下」方向第 0 帧。
@@ -107,12 +119,19 @@ func _make_aura(color: Color) -> void:
 	add_child(aura)
 
 
-## 逐格巡逻：一次只走一格，走完停在格中心。玩家在旁边就停下来。
-func _advance_patrol(delta: float) -> void:
-	if patrol_points.is_empty() or not GameState.is_explore():
+## 逐格移动：贴身/追上就主动开战，其余时间巡逻；一次只走一格，走完停格中心。
+func _advance_step(delta: float) -> void:
+	if not GameState.is_explore():
 		return
 	var player := _get_player()
-	if player != null and _is_adjacent(player.global_position):
+	if player == null:
+		return
+	var my_cell := _world_to_cell(global_position)
+	var player_cell := _world_to_cell(player.global_position)
+	var dist := absi(my_cell.x - player_cell.x) + absi(my_cell.y - player_cell.y)
+	if dist <= 1:
+		# 贴身就算撞上，不等主角先来撞
+		request_battle()
 		return
 	if _moving:
 		_step_t += delta / STEP_TIME
@@ -122,17 +141,49 @@ func _advance_patrol(delta: float) -> void:
 		else:
 			global_position = _step_from.lerp(_step_to, _step_t)
 		return
-	var next_cell: Vector2i = patrol_points[_patrol_idx]
-	_patrol_idx = (_patrol_idx + 1) % patrol_points.size()
-	if player != null and _world_to_cell(player.global_position) == next_cell:
-		return
-	var target := _cell_to_world(next_cell)
+	var target := Vector2.ZERO
+	var chasing := false
+	if pathfinder != null and chase_radius > 0 and dist <= chase_radius:
+		_set_dynamic_blocked()
+		var route: Array[Vector2] = pathfinder.find_path(global_position, player.global_position)
+		if not route.is_empty() and route.size() <= chase_radius:
+			target = route[0]
+			chasing = true
+			# 下一步就踩到主角所在格：开战，不真的站上去
+			if pathfinder.world_to_cell(target) == player_cell:
+				request_battle()
+				return
+	if not chasing:
+		if patrol_points.is_empty():
+			return
+		var next_cell: Vector2i = patrol_points[_patrol_idx]
+		_patrol_idx = (_patrol_idx + 1) % patrol_points.size()
+		if next_cell == player_cell:
+			request_battle()
+			return
+		target = _cell_to_world(next_cell)
 	if target.distance_to(global_position) < 1.0:
 		return
 	_step_from = global_position
 	_step_to = target
 	_step_t = 0.0
 	_moving = true
+
+
+## A* 动态障碍：其他 NPC/怪挡路，自己和主角不挡（主角格是追击终点）
+func _set_dynamic_blocked() -> void:
+	if pathfinder == null:
+		return
+	var cells: Array[Vector2i] = []
+	for group_name in ["npc", "monster_overworld"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			if node == self or not is_instance_valid(node):
+				continue
+			var other := node as Node2D
+			if other == null or other.is_in_group("player"):
+				continue
+			cells.append(_world_to_cell(other.global_position))
+	pathfinder.set_dynamic_blocked(cells)
 
 
 ## 战斗胜利后由 main 通过 GameState 记录 instance_key；这里在重进地图时读它。

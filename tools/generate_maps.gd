@@ -426,7 +426,8 @@ func _build_cave_b2() -> void:
 			Vector2i(2, 1), "回到山洞一层"))
 	_sign(root, Vector2i(14, 1), "↑ 上一层 · 回山洞", Color(0.93, 0.78, 0.92))
 	# 守关 Boss + 宝箱：打倒骷髅王才能开箱
-	root.add_child(_monster(Vector2(24 * TILE + 32, 5 * TILE + 32), "skeleton_king", "cave_b2_boss"))
+	# Boss 永不刷新：respawn_sec=0，切图重置普通怪时也不会把它放回来
+	root.add_child(_monster(Vector2(24 * TILE + 32, 5 * TILE + 32), "skeleton_king", "cave_b2_boss", [], 0.0))
 	var chest: Node2D = _instance("res://scenes/entities/chest.tscn", Vector2(25 * TILE + 32, 3 * TILE + 32))
 	chest.set("item_id", "ancient_relic")
 	chest.set("boss_key", "cave_b2_boss")
