@@ -1,0 +1,20 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/toast_layer.gd" id="1_toast"]
+
+[node name="ToastLayer" type="CanvasLayer"]
+script = ExtResource("1_toast")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 180.0
+offset_top = 18.0
+offset_right = -180.0
+offset_bottom = 66.0
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="Panel"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1

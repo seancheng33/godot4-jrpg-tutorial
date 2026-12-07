@@ -7,8 +7,9 @@ extends Node2D
 
 const VILLAGE_SCENE := "res://scenes/world/village.tscn"
 const BATTLE_SCENE := "res://scenes/battle/battle.tscn"
-## 死亡复活点：村口出生点
-const RESPAWN_POSITION := Vector2(14 * 64 + 32, 15 * 64 + 32)
+## 死亡复活点：村里旅馆的床边，醒来就能找老板休息
+const RESPAWN_SCENE := "res://scenes/world/house_inn.tscn"
+const RESPAWN_POSITION := Vector2(3 * 64 + 32, 5 * 64 + 32)
 
 @onready var scene_host: Node2D = $SceneHost
 
@@ -45,11 +46,12 @@ func _on_battle_finished(victory: bool, _reward: Dictionary) -> void:
 		# 不依赖战斗场景是否写过结算，金币不扣（新手友好）。
 		GameState.player["hp"] = int(GameState.player["max_hp"])
 		GameState.player["mp"] = int(GameState.player["max_mp"])
+		GameState.flags["inn_checkpoint"] = true
 		EventBus.transition_fade.emit(true)
 		await get_tree().create_timer(0.35).timeout
-		_swap_scene(VILLAGE_SCENE, RESPAWN_POSITION)
+		_swap_scene(RESPAWN_SCENE, RESPAWN_POSITION)
 		EventBus.transition_fade.emit(false)
-		EventBus.toast.emit("眼前一黑……醒来时已躺在村口。")
+		EventBus.toast.emit("眼前一黑……醒来时已躺在村里的旅馆。")
 		return
 	# 不要用 GameState.current_scene：换进战斗时它已被改成战斗场景路径。
 	# 用进战斗前记下的 _current_field。

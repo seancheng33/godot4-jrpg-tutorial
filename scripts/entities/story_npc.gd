@@ -8,8 +8,8 @@ extends Area2D
 ## 村民会沿 preset 路线逐格巡逻（村长/商店老板站着不动）。
 ## 玩家走近就停下，方便对话；巡逻路线只走已确认无障碍的格子。
 
-## 角色类型：chief 村长 / shop 商店老板 / villager 村民 / companion 可招募同伴
-@export_enum("chief", "shop", "villager", "companion") var role: String = "villager"
+## 角色类型：chief 村长 / shop 商店老板 / villager 村民 / companion 可招募同伴 / inn 旅馆老板
+@export_enum("chief", "shop", "villager", "companion", "inn") var role: String = "villager"
 @export var dialogue_id: String = "villager_chat"
 ## 巡逻路线（格坐标，逐格相邻）。留空则不巡逻。
 @export var patrol_points: Array[Vector2i] = []
@@ -155,6 +155,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _resolve_dialogue_id() -> String:
 	if role == "companion" and GameState.has_companion("xiaoling"):
 		return "companion_joined"
+	if role == "inn":
+		return "inn_rest"
 	if role != "chief":
 		return dialogue_id
 	var quest_state := int(GameState.quests.get("cave_investigation", 0))

@@ -11,7 +11,7 @@ const TILE := 64
 ## wall_door 不挡：门格要走上去触发进屋传送点。
 const SOLID := ["tree", "wall", "wall_window", "roof", "roof_alt",
 		"cave_wall", "cave_wall_crack", "water", "sign",
-		"table", "chair", "shelf", "barrel", "pot"]
+		"table", "chair", "shelf", "barrel", "pot", "bed"]
 ## 图块名 -> 图片路径（顺序即 source_id）
 const TILE_FILES := [
 	"grass", "grass_flower", "grass_tuft", "path", "path_alt",
@@ -20,6 +20,7 @@ const TILE_FILES := [
 	"cave_floor", "cave_floor_alt", "cave_wall", "cave_wall_crack",
 	"table", "chair", "shelf", "barrel", "pot",
 	"stairs_down", "stairs_up",
+	"bed",
 ]
 
 var _ids: Dictionary = {}
@@ -207,6 +208,17 @@ func _build_interiors() -> void:
 				["pot", 15, 8], ["barrel", 15, 6],
 			],
 		},
+		{
+			"file": "house_inn", "role": "inn",
+			"sprite": "res://assets/images/characters/npc_innkeeper.png",
+			"return_spawn": Vector2(7 * TILE + 32, 12 * TILE + 32),
+			"npc_pos": Vector2(12 * TILE + 32, 3 * TILE + 32),
+			"furniture": [
+				["bed", 3, 2], ["bed", 5, 2], ["bed", 7, 2],
+				["shelf", 14, 1], ["barrel", 15, 5], ["pot", 2, 8],
+				["table", 14, 7], ["chair", 13, 7], ["chair", 15, 7],
+			],
+		},
 	]
 	for cfg in configs:
 		var root := Node2D.new()
@@ -225,7 +237,10 @@ func _build_interiors() -> void:
 			_object(tm, x, ih - 1, "wall_door" if x == 8 or x == 9 else "wall")
 		for f in cfg["furniture"]:
 			_object(tm, int(f[1]), int(f[2]), String(f[0]))
-		root.add_child(_npc(Vector2(8 * TILE + 32, 3 * TILE + 32), String(cfg["role"]), String(cfg["sprite"])))
+		var npc_pos: Vector2 = cfg.get("npc_pos", Vector2(8 * TILE + 32, 3 * TILE + 32))
+		root.add_child(_npc(npc_pos, String(cfg["role"]), String(cfg["sprite"])))
+		if String(cfg["role"]) == "inn":
+			_sign(root, Vector2i(5, 4), "旅馆 · 休息 / 复活点", Color(1.0, 0.88, 0.93))
 		root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32)))
 		# 传送点就在门上：踩到门格（两格宽）触发回村
 		root.add_child(_transition(Vector2(8 * TILE + 32, (ih - 1) * TILE + 32),
@@ -265,9 +280,10 @@ func _build_village() -> void:
 	for x in range(3, 27):
 		_ground(tm, x, 12, "path")
 		_ground(tm, x, 13, "path_alt")
-	# 两栋房子
+	# 三栋房子：村长家、商店、旅馆（旅馆在左下，门对着村道）
 	_house(tm, 5, 4)
 	_house(tm, 21, 4)
+	_house(tm, 5, 9)
 	# 水池与桥：水放物体层（带碰撞、挡人），桥格只铺地面层，保持可通行
 	for y in range(15, 17):
 		for x in range(3, 6):
@@ -302,6 +318,10 @@ func _build_village() -> void:
 	root.add_child(_transition(Vector2(23 * TILE + 32, 6 * TILE + 32),
 			"res://scenes/world/house_shop.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
 			Vector2i(1, 1), "进入商店"))
+	root.add_child(_transition(Vector2(7 * TILE + 32, 11 * TILE + 32),
+			"res://scenes/world/house_inn.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
+			Vector2i(1, 1), "进入旅馆"))
+	_sign(root, Vector2i(7, 11), "旅馆 · 休息 / 复活点", Color(1.0, 0.88, 0.93))
 	# 村民沿横路来回溜达：路线每条都逐格相邻且无障碍，玩家靠近会自动停下
 	var villager_route: Array[Vector2i] = [
 		Vector2i(18, 14), Vector2i(19, 14), Vector2i(20, 14), Vector2i(21, 14),

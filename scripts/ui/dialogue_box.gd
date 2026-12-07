@@ -81,4 +81,7 @@ func _apply_effect() -> void:
 		GameState.add_gold(gold)
 		if gold > 0:
 			EventBus.toast.emit("任务奖励：金币 ×%d" % gold)
+	# 旅馆对话：关窗时一次性回满，和任务奖励同一套结算时机
+	if bool(_effect.get("heal_full", false)):
+		GameState.rest_at_inn()
 	_effect = {}

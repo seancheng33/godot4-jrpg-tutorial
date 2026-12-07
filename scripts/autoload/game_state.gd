@@ -146,6 +146,23 @@ func heal_mp(amount: int) -> int:
 	return healed
 
 
+## 旅馆休息：HP/MP 全恢复，并登记旅馆为复活点。
+## 恢复量直接写进 player 字典，只广播一次状态变化，避免 UI 连刷两遍。
+func rest_at_inn() -> void:
+	var hp_before := int(player.get("hp", 0))
+	var mp_before := int(player.get("mp", 0))
+	player["hp"] = int(player.get("max_hp", 0))
+	player["mp"] = int(player.get("max_mp", 0))
+	flags["inn_checkpoint"] = true
+	EventBus.player_stats_changed.emit()
+	var hp_gain := int(player["hp"]) - hp_before
+	var mp_gain := int(player["mp"]) - mp_before
+	if hp_gain > 0 or mp_gain > 0:
+		EventBus.toast.emit("旅馆休息：HP +%d，MP +%d" % [hp_gain, mp_gain])
+	else:
+		EventBus.toast.emit("旅馆休息：状态已经满满了")
+
+
 ## 这件装备属于哪个槽位；非装备或没配 slot 的返回空串。
 func equipment_slot_of(item_id: String) -> String:
 	var item := DataLoader.get_item(item_id)
