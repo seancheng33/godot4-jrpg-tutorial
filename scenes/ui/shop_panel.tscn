@@ -55,7 +55,7 @@ custom_minimum_size = Vector2(0, 380)
 
 [node name="HintLabel" type="Label" parent="Panel/Margin/Rows"]
 layout_mode = 3
-text = "点击「关闭商店」或按 ESC 离开"
+text = "装备在菜单→状态里更换；点「关闭商店」或按 ESC 离开"
 horizontal_alignment = 1
 
 [node name="CloseButton" type="Button" parent="Panel/Margin/Rows"]

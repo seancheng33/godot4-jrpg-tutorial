@@ -29,6 +29,14 @@ var inventory: Dictionary = {"potion": 3}
 var quests: Dictionary = {"cave_investigation": 0}
 ## 剧情旗标：供分支对话判断
 var flags: Dictionary = {}
+## 装备槽：武器 / 盾牌（防具位） / 饰品，值是 items.json 里的物品 id
+const EQUIPMENT_SLOTS: Array[String] = ["weapon", "shield", "accessory"]
+const SLOT_NAMES: Dictionary = {
+	"weapon": "武器",
+	"shield": "盾牌",
+	"accessory": "饰品",
+}
+var equipment: Dictionary = {"weapon": "", "shield": "", "accessory": ""}
 ## 当前所在场景，供存档和战斗回程使用
 var current_scene: String = "res://scenes/world/village.tscn"
 ## 战斗前的落点：战斗结束回地图时把主角放回这里
@@ -135,18 +143,71 @@ func heal_mp(amount: int) -> int:
 	return healed
 
 
-## 装备道具：直接加永久属性并记旗标，避免重复购买反复叠加
-func equip(item_id: String, stat: String, value: int) -> bool:
-	if has_flag("equipped_" + item_id):
+## 这件装备属于哪个槽位；非装备或没配 slot 的返回空串。
+func equipment_slot_of(item_id: String) -> String:
+	var item := DataLoader.get_item(item_id)
+	if String(item.get("type", "")) != "equipment":
+		return ""
+	var slot := String(item.get("slot", ""))
+	return slot if EQUIPMENT_SLOTS.has(slot) else ""
+
+
+func is_item_equipped(item_id: String) -> bool:
+	return item_id != "" and String(equipment.get(equipment_slot_of(item_id), "")) == item_id
+
+
+## 穿上背包里的装备。同槽位已有装备会先脱下，属性一减一增，不会叠加。
+func equip_item(item_id: String) -> bool:
+	var slot := equipment_slot_of(item_id)
+	if slot == "" or not has_item(item_id, 1):
 		return false
-	if stat not in ["atk", "def", "max_hp"]:
+	var old_id := String(equipment.get(slot, ""))
+	if old_id == item_id:
 		return false
-	player[stat] = int(player.get(stat, 0)) + value
-	if stat == "max_hp":
-		player["hp"] = int(player["hp"]) + value
-	set_flag("equipped_" + item_id)
+	if old_id != "":
+		_apply_equipment_stat(old_id, -1)
+		flags.erase("equipped_" + old_id)
+	equipment[slot] = item_id
+	_apply_equipment_stat(item_id, 1)
+	flags["equipped_" + item_id] = true
 	EventBus.player_stats_changed.emit()
+	EventBus.inventory_changed.emit()
+	EventBus.toast.emit("装备了%s" % DataLoader.item_name(item_id))
 	return true
+
+
+## 卸下指定装备，只处理真正穿在身上的那件。
+func unequip_item(item_id: String) -> bool:
+	var slot := equipment_slot_of(item_id)
+	if slot == "" or String(equipment.get(slot, "")) != item_id:
+		return false
+	equipment[slot] = ""
+	flags.erase("equipped_" + item_id)
+	_apply_equipment_stat(item_id, -1)
+	EventBus.player_stats_changed.emit()
+	EventBus.inventory_changed.emit()
+	EventBus.toast.emit("卸下了%s" % DataLoader.item_name(item_id))
+	return true
+
+
+## 旧接口保留：现在装备先进入背包，再由菜单选择穿上。
+func equip(item_id: String, _stat: String, _value: int) -> bool:
+	return equip_item(item_id)
+
+
+## sign=1 穿上，sign=-1 脱下。生命上限变化时同步调整当前 HP。
+func _apply_equipment_stat(item_id: String, sign: int) -> void:
+	var item := DataLoader.get_item(item_id)
+	var stat := String(item.get("stat", ""))
+	var value := int(item.get("value", 0)) * sign
+	if stat not in ["atk", "def", "max_hp"] or value == 0:
+		return
+	player[stat] = maxi(0, int(player.get(stat, 0)) + value)
+	if stat == "max_hp":
+		if sign > 0:
+			player["hp"] = int(player.get("hp", 0)) + value
+		else:
+			player["hp"] = mini(int(player.get("hp", 0)), int(player["max_hp"]))
 
 
 ## 受到伤害，返回实际扣血量。
@@ -219,6 +280,7 @@ func restore_from_save(data: Dictionary) -> void:
 		if String(key).ends_with("_boss"):
 			permanent_defeated[key] = true
 			defeated_monsters.erase(key)
+	_restore_equipment(_dict_copy(data.get("equipment", {})))
 	current_scene = String(data.get("current_scene", "res://scenes/world/village.tscn"))
 	var pos: Variant = data.get("return_position", [0, 0])
 	if pos is Array and (pos as Array).size() >= 2:
@@ -230,6 +292,36 @@ func restore_from_save(data: Dictionary) -> void:
 	EventBus.inventory_changed.emit()
 	for quest_id in quests.keys():
 		EventBus.quest_changed.emit(String(quest_id), int(quests[quest_id]))
+
+
+## 读档时重建装备槽。旧存档没有 equipment 字段，只有 equipped_xxx 旗标，
+## 这里顺手迁移；属性值已经在存档的 player 里，绝不能再加一次。
+func _restore_equipment(saved: Dictionary) -> void:
+	equipment = {"weapon": "", "shield": "", "accessory": ""}
+	for slot in EQUIPMENT_SLOTS:
+		var item_id := String(saved.get(slot, ""))
+		if equipment_slot_of(item_id) == slot:
+			equipment[slot] = item_id
+	for key in flags.keys():
+		var flag := String(key)
+		if not flag.begins_with("equipped_"):
+			continue
+		var old_id := flag.trim_prefix("equipped_")
+		var old_slot := equipment_slot_of(old_id)
+		if old_slot != "" and String(equipment.get(old_slot, "")) == "":
+			equipment[old_slot] = old_id
+	# 装备必须留在背包里，否则卸下来就凭空消失
+	for slot in EQUIPMENT_SLOTS:
+		var equipped_id := String(equipment.get(slot, ""))
+		if equipped_id != "" and not has_item(equipped_id, 1):
+			inventory[equipped_id] = maxi(1, int(inventory.get(equipped_id, 0)))
+	for key in flags.keys():
+		if String(key).begins_with("equipped_"):
+			flags.erase(key)
+	for slot in EQUIPMENT_SLOTS:
+		var final_id := String(equipment.get(slot, ""))
+		if final_id != "":
+			flags["equipped_" + final_id] = true
 
 
 func _dict_copy(value: Variant) -> Dictionary:

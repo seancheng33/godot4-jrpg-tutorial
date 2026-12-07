@@ -25,8 +25,9 @@
   },
   "sword": {
     "name": "铁剑",
-    "description": "装备后攻击力 +3。",
+    "description": "武器，攻击力 +3。",
     "type": "equipment",
+    "slot": "weapon",
     "stat": "atk",
     "value": 3,
     "price": 80,
@@ -34,8 +35,9 @@
   },
   "shield": {
     "name": "木盾",
-    "description": "装备后防御力 +2。",
+    "description": "盾牌，防御力 +2。",
     "type": "equipment",
+    "slot": "shield",
     "stat": "def",
     "value": 2,
     "price": 60,
@@ -43,11 +45,82 @@
   },
   "amulet": {
     "name": "护符",
-    "description": "装备后生命上限 +15。",
+    "description": "饰品，生命上限 +15。",
     "type": "equipment",
+    "slot": "accessory",
     "stat": "max_hp",
     "value": 15,
     "price": 100,
+    "icon": "res://assets/images/items/amulet.png"
+  },
+  "bronze_sword": {
+    "name": "铜剑",
+    "description": "武器，攻击力 +1。便宜实用。",
+    "type": "equipment",
+    "slot": "weapon",
+    "stat": "atk",
+    "value": 1,
+    "price": 40,
+    "icon": "res://assets/images/items/sword.png"
+  },
+  "steel_sword": {
+    "name": "钢剑",
+    "description": "武器，攻击力 +6。山洞里砍怪更顺手。",
+    "type": "equipment",
+    "slot": "weapon",
+    "stat": "atk",
+    "value": 6,
+    "price": 220,
+    "icon": "res://assets/images/items/sword.png"
+  },
+  "cloth_armor": {
+    "name": "布衣",
+    "description": "盾牌位防具，防御力 +1。",
+    "type": "equipment",
+    "slot": "shield",
+    "stat": "def",
+    "value": 1,
+    "price": 30,
+    "icon": "res://assets/images/items/shield.png"
+  },
+  "leather_armor": {
+    "name": "皮甲",
+    "description": "盾牌位防具，防御力 +4。",
+    "type": "equipment",
+    "slot": "shield",
+    "stat": "def",
+    "value": 4,
+    "price": 140,
+    "icon": "res://assets/images/items/shield.png"
+  },
+  "iron_shield": {
+    "name": "铁盾",
+    "description": "盾牌，防御力 +6。沉，但挡得住。",
+    "type": "equipment",
+    "slot": "shield",
+    "stat": "def",
+    "value": 6,
+    "price": 260,
+    "icon": "res://assets/images/items/shield.png"
+  },
+  "silver_amulet": {
+    "name": "银护符",
+    "description": "饰品，生命上限 +30。",
+    "type": "equipment",
+    "slot": "accessory",
+    "stat": "max_hp",
+    "value": 30,
+    "price": 220,
+    "icon": "res://assets/images/items/amulet.png"
+  },
+  "power_ring": {
+    "name": "力量戒指",
+    "description": "饰品，攻击力 +2。",
+    "type": "equipment",
+    "slot": "accessory",
+    "stat": "atk",
+    "value": 2,
+    "price": 160,
     "icon": "res://assets/images/items/amulet.png"
   },
   "key": {

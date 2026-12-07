@@ -6,7 +6,7 @@ extends CanvasLayer
 ## process_mode=1 表示菜单打开、游戏暂停时它自己仍然能响应输入。
 
 @onready var tabs: TabContainer = $Panel/Margin/Rows/Tabs
-@onready var status_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/StatusTab
+@onready var status_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/StatusScroll/StatusTab
 @onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/ItemsTab
 @onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/QuestsTab
 @onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SaveTab
@@ -122,18 +122,63 @@ func _refresh_status() -> void:
 		stats.add_child(label)
 	status_tab.add_child(stats)
 
-	status_tab.add_child(_hint("已装备："))
-	var equipped: Array[String] = []
-	for key in GameState.flags.keys():
-		var flag := String(key)
-		if flag.begins_with("equipped_"):
-			equipped.append(DataLoader.item_name(flag.trim_prefix("equipped_")))
-	equipped.sort()
-	if equipped.is_empty():
-		status_tab.add_child(_hint("　无。去商店看看？"))
+	status_tab.add_child(_hint("装备（同槽位换装会自动替换）："))
+	for slot in GameState.EQUIPMENT_SLOTS:
+		var eq_id := String(GameState.equipment.get(slot, ""))
+		var slot_label := Label.new()
+		slot_label.text = "　%s：%s" % [
+			String(GameState.SLOT_NAMES.get(slot, slot)),
+			DataLoader.item_name(eq_id) if eq_id != "" else "空",
+		]
+		status_tab.add_child(slot_label)
+
+	status_tab.add_child(_hint("背包里的装备："))
+	var owned: Array[String] = []
+	for key in GameState.inventory.keys():
+		var this_id := String(key)
+		if int(GameState.inventory[key]) > 0 and GameState.equipment_slot_of(this_id) != "":
+			owned.append(this_id)
+	# 正在穿的排前面，剩下按名字排，打开状态页就能看到当前装备
+	owned.sort_custom(func(a: String, b: String) -> bool:
+		var a_wearing := GameState.is_item_equipped(a)
+		var b_wearing := GameState.is_item_equipped(b)
+		if a_wearing != b_wearing:
+			return a_wearing
+		return a < b
+	)
+	if owned.is_empty():
+		status_tab.add_child(_hint("　暂时没有装备。去村里杂货铺看看。"))
 	else:
-		for item_name in equipped:
-			status_tab.add_child(_hint("　· " + item_name))
+		for this_id in owned:
+			status_tab.add_child(_equipment_row(this_id))
+
+
+## 每件背包装备一行：没穿就给「装备」，穿着就给「卸下」。
+## 同槽位已有别的装备时，GameState.equip_item 会自动换下来。
+func _equipment_row(item_id: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var item := DataLoader.get_item(item_id)
+	var slot := String(GameState.SLOT_NAMES.get(GameState.equipment_slot_of(item_id), ""))
+	var label := Label.new()
+	label.text = "　· %s（%s）%s" % [
+		DataLoader.item_name(item_id), slot, String(item.get("description", "")),
+	]
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var btn := Button.new()
+	var wearing := GameState.is_item_equipped(item_id)
+	btn.text = "卸下" if wearing else "装备"
+	btn.pressed.connect(func(): _on_equipment_pressed(item_id, wearing))
+	row.add_child(btn)
+	return row
+
+
+func _on_equipment_pressed(item_id: String, wearing: bool) -> void:
+	var ok: bool = GameState.unequip_item(item_id) if wearing else GameState.equip_item(item_id)
+	if not ok:
+		return
+	AudioManager.play("menu_confirm")
+	_refresh_all()
 
 
 ## 状态页头像：行走图朝下的第 0 帧，和地图上看到的形象一致
@@ -188,7 +233,8 @@ func _refresh_items() -> void:
 		var this_id: String = id
 		var row := HBoxContainer.new()
 		var name_label := Label.new()
-		name_label.text = "%s ×%d" % [DataLoader.item_name(this_id), int(GameState.inventory[this_id])]
+		var equipped_tag := "［已装备］" if GameState.is_item_equipped(this_id) else ""
+		name_label.text = "%s ×%d%s" % [DataLoader.item_name(this_id), int(GameState.inventory[this_id]), equipped_tag]
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
 		var item := DataLoader.get_item(this_id)

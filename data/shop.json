@@ -11,8 +11,16 @@
         "items": ["ether"]
       },
       {
-        "name": "装备",
-        "items": ["sword", "shield", "amulet"]
+        "name": "武器",
+        "items": ["bronze_sword", "sword", "steel_sword"]
+      },
+      {
+        "name": "防具",
+        "items": ["cloth_armor", "shield", "leather_armor", "iron_shield"]
+      },
+      {
+        "name": "饰品",
+        "items": ["amulet", "power_ring", "silver_amulet"]
       }
     ]
   }
