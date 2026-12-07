@@ -84,6 +84,17 @@ func _make_row(item_id: String) -> HBoxContainer:
 	var gold := int(GameState.player.get("gold", 0))
 	var row := HBoxContainer.new()
 	row.name = "Item_" + item_id
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	var icon_path := String(item.get("icon", ""))
+	if icon_path != "":
+		var tex := load(icon_path) as Texture2D
+		if tex != null:
+			icon.texture = tex
+	icon.custom_minimum_size = Vector2(32, 32)
+	icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
 	var name_label := Label.new()
 	name_label.name = "NameLabel"
 	name_label.text = "%s　单价 %d G　%s" % [

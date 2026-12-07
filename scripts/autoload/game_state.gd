@@ -37,6 +37,9 @@ const SLOT_NAMES: Dictionary = {
 	"accessory": "饰品",
 }
 var equipment: Dictionary = {"weapon": "", "shield": "", "accessory": ""}
+## 队伍：主角永远在 0 号位，同伴按加入顺序填满四个横向位置
+const PARTY_SLOTS: int = 4
+var party: Array[String] = ["hero"]
 ## 当前所在场景，供存档和战斗回程使用
 var current_scene: String = "res://scenes/world/village.tscn"
 ## 战斗前的落点：战斗结束回地图时把主角放回这里
@@ -210,6 +213,22 @@ func _apply_equipment_stat(item_id: String, sign: int) -> void:
 			player["hp"] = mini(int(player.get("hp", 0)), int(player["max_hp"]))
 
 
+## 队伍里是否已有某个同伴
+func has_companion(companion_id: String) -> bool:
+	return companion_id != "" and party.has(companion_id)
+
+
+## 加入同伴。队伍满四人后不再加，重复加入也不会占位。
+func add_companion(companion_id: String) -> bool:
+	if companion_id == "" or companion_id == "hero" or has_companion(companion_id):
+		return false
+	if party.size() >= PARTY_SLOTS:
+		return false
+	party.append(companion_id)
+	EventBus.toast.emit("%s加入了队伍" % DataLoader.companion_name(companion_id))
+	return true
+
+
 ## 受到伤害，返回实际扣血量。
 func take_damage(amount: int) -> int:
 	var before := int(player["hp"])
@@ -226,11 +245,12 @@ func add_gold(amount: int) -> void:
 	EventBus.player_stats_changed.emit()
 
 
-## 加物品，数量叠加
-func add_item(item_id: String, count: int = 1) -> void:
+## 加物品，数量叠加。silent 用于宝箱/任务自己拼更具体的提示。
+func add_item(item_id: String, count: int = 1, silent: bool = false) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + count
 	EventBus.inventory_changed.emit()
-	EventBus.toast.emit("获得 %s ×%d" % [item_id, count])
+	if not silent:
+		EventBus.toast.emit("获得 %s ×%d" % [DataLoader.item_name(item_id), count])
 
 
 ## 背包里有没有某物品
@@ -280,6 +300,13 @@ func restore_from_save(data: Dictionary) -> void:
 		if String(key).ends_with("_boss"):
 			permanent_defeated[key] = true
 			defeated_monsters.erase(key)
+	party = ["hero"]
+	var saved_party: Variant = data.get("party", [])
+	if saved_party is Array:
+		for entry in saved_party:
+			var member := String(entry)
+			if member != "hero" and not party.has(member) and party.size() < PARTY_SLOTS:
+				party.append(member)
 	_restore_equipment(_dict_copy(data.get("equipment", {})))
 	current_scene = String(data.get("current_scene", "res://scenes/world/village.tscn"))
 	var pos: Variant = data.get("return_position", [0, 0])

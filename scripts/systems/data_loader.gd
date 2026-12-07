@@ -8,6 +8,7 @@ var items: Dictionary = {}
 var dialogues: Dictionary = {}
 var quests: Dictionary = {}
 var shops: Dictionary = {}
+var companions: Dictionary = {}
 
 
 func _ready() -> void:
@@ -17,6 +18,7 @@ func _ready() -> void:
 	dialogues = _load("res://data/dialogues.json")
 	quests = _load("res://data/quests.json")
 	shops = _load("res://data/shop.json")
+	companions = _load("res://data/companions.json")
 
 
 func _load(path: String) -> Dictionary:
@@ -54,6 +56,16 @@ func get_quest(id: String) -> Dictionary:
 
 func get_shop(id: String) -> Dictionary:
 	return shops.get(id, {})
+
+
+func get_companion(id: String) -> Dictionary:
+	return companions.get(id, {})
+
+
+func companion_name(id: String) -> String:
+	if id == "hero":
+		return "小勇者"
+	return String(get_companion(id).get("name", id))
 
 
 func item_name(id: String) -> String:

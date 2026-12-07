@@ -67,6 +67,9 @@ func _apply_effect() -> void:
 	var flag_id := String(_effect.get("flag", ""))
 	if flag_id != "":
 		GameState.set_flag(flag_id)
+	var companion := String(_effect.get("join_companion", ""))
+	if companion != "":
+		GameState.add_companion(companion)
 	var consume := String(_effect.get("consume_item", ""))
 	if consume != "":
 		GameState.consume_item(consume)
@@ -76,4 +79,6 @@ func _apply_effect() -> void:
 	var gold := int(_effect.get("gold", 0))
 	if gold != 0:
 		GameState.add_gold(gold)
+		if gold > 0:
+			EventBus.toast.emit("任务奖励：金币 ×%d" % gold)
 	_effect = {}

@@ -11,8 +11,8 @@ extends Area2D
 @export var boss_key: String = "cave_b2_boss"
 ## 开箱标记（存进 GameState.flags 的键名）
 @export var flag_key: String = "b2_chest_opened"
-## 开箱提示语
-@export var open_text: String = "获得了古老的遗物！"
+## 开箱提示前缀，后面会自动拼「物品名 ×数量」
+@export var open_text: String = "宝箱获得"
 
 const TILE_SIZE := 64.0
 
@@ -61,11 +61,12 @@ func _try_open() -> void:
 		return
 	_opened = true
 	GameState.flags[flag_key] = true
-	for i in range(item_count):
-		GameState.add_item(item_id)
+	GameState.add_item(item_id, item_count, true)
 	_refresh_texture()
 	AudioManager.play("menu_confirm")
-	EventBus.toast.emit(open_text)
+	EventBus.toast.emit("%s：%s ×%d" % [
+		open_text, DataLoader.item_name(item_id), item_count,
+	])
 
 
 func _world_to_cell(world: Vector2) -> Vector2i:

@@ -26,6 +26,7 @@ func save_game(slot: int) -> bool:
 		"inventory": GameState.inventory.duplicate(true),
 		"quests": GameState.quests.duplicate(true),
 		"flags": GameState.flags.duplicate(true),
+		"party": GameState.party.duplicate(true),
 		"equipment": GameState.equipment.duplicate(true),
 		"defeated_monsters": GameState.defeated_monsters.duplicate(true),
 		"permanent_defeated": GameState.permanent_defeated.duplicate(true),

@@ -28,6 +28,8 @@
       "quest": "cave_investigation",
       "quest_state": 2,
       "flag": "quest_done",
+      "give_item": "potion",
+      "give_count": 3,
       "gold": 100
     }
   },
@@ -43,6 +45,22 @@
     "lines": [
       "山洞二层黑漆漆的，我可不敢下去。",
       "听说宝箱边上有只骷髅王，一击就能把人打趴下。"
+    ]
+  },
+  "companion_join": {
+    "speaker": "小玲",
+    "lines": [
+      "你就是村长说的那个勇者吧？",
+      "山洞的事我也听说了。我懂一点草药，也认得路。",
+      "带我一起走吧，两个人总比一个人强。"
+    ],
+    "effect": { "join_companion": "xiaoling", "flag": "xiaoling_joined" }
+  },
+  "companion_joined": {
+    "speaker": "小玲",
+    "lines": [
+      "宝箱那边小心点，骷髅王守得可紧了。",
+      "要是我能帮上忙，尽管说。"
     ]
   },
   "shop_greeting": {

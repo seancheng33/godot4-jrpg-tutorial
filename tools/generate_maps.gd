@@ -309,6 +309,11 @@ func _build_village() -> void:
 	]
 	root.add_child(_npc(Vector2(18 * TILE + 32, 14 * TILE + 32), "villager",
 			"res://assets/images/characters/npc_villager.png", villager_route))
+	# 可招募同伴：站在村道下方草地，对话后加入队伍
+	var companion := _npc(Vector2(11 * TILE + 32, 14 * TILE + 32), "companion",
+			"res://assets/images/characters/companion_ling.png")
+	companion.set("dialogue_id", "companion_join")
+	root.add_child(companion)
 	# 顶部两格洞口都能进洞；触发区只覆盖洞口那一行(y=0)，别往下扩到路牌所在行
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
 			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
@@ -425,14 +430,25 @@ func _build_cave_b2() -> void:
 			"res://scenes/world/cave.tscn", Vector2(25 * TILE + 32, 16 * TILE + 32),
 			Vector2i(2, 1), "回到山洞一层"))
 	_sign(root, Vector2i(14, 1), "↑ 上一层 · 回山洞", Color(0.93, 0.78, 0.92))
-	# 守关 Boss + 宝箱：打倒骷髅王才能开箱
-	# Boss 永不刷新：respawn_sec=0，切图重置普通怪时也不会把它放回来
-	root.add_child(_monster(Vector2(24 * TILE + 32, 5 * TILE + 32), "skeleton_king", "cave_b2_boss", [], 0.0))
+	# 二层普通怪：把守三条主路，踩传送点切图会整批重置
+	root.add_child(_monster(Vector2(8 * TILE + 32, 5 * TILE + 32), "skeleton", "cave_b2_skeleton_1", [
+		Vector2i(8, 5), Vector2i(9, 5), Vector2i(10, 5), Vector2i(9, 5),
+	]))
+	root.add_child(_monster(Vector2(18 * TILE + 32, 5 * TILE + 32), "bat", "cave_b2_bat_1", [
+		Vector2i(18, 5), Vector2i(19, 5), Vector2i(19, 4), Vector2i(18, 4),
+	]))
+	root.add_child(_monster(Vector2(12 * TILE + 32, 16 * TILE + 32), "slime", "cave_b2_slime_1", [
+		Vector2i(12, 16), Vector2i(13, 16), Vector2i(14, 16), Vector2i(13, 16),
+	]))
+	# 守关 Boss + 宝箱：Boss 站在宝箱房唯一入口 (24,7)。
+	# 房间下沿只有 (24,8) 一个缺口，左右都是墙，玩家不打败它就进不去，绕行漏洞封死。
+	# Boss 永不刷新：respawn_sec=0，切图重置普通怪时也不会把它放回来。
+	root.add_child(_monster(Vector2(24 * TILE + 32, 7 * TILE + 32), "skeleton_king", "cave_b2_boss", [], 0.0))
 	var chest: Node2D = _instance("res://scenes/entities/chest.tscn", Vector2(25 * TILE + 32, 3 * TILE + 32))
 	chest.set("item_id", "ancient_relic")
 	chest.set("boss_key", "cave_b2_boss")
 	chest.set("flag_key", "b2_chest_opened")
-	chest.set("open_text", "获得了古老的遗物！快回村告诉村长。")
+	chest.set("open_text", "宝箱获得")
 	root.add_child(chest)
 
 	_save_scene(root, "res://scenes/world/cave_b2.tscn")

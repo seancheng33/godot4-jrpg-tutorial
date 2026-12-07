@@ -19,7 +19,7 @@ var _waiting_rebind: String = ""  # 正在等玩家按键的动作名，空串�
 func _ready() -> void:
 	visible = false
 	tabs.set_tab_title(0, "状态")
-	tabs.set_tab_title(1, "物品")
+	tabs.set_tab_title(1, "包裹")
 	tabs.set_tab_title(2, "任务")
 	tabs.set_tab_title(3, "存档")
 	tabs.set_tab_title(4, "设置")
@@ -93,23 +93,24 @@ func _refresh_all() -> void:
 	_refresh_settings()
 
 
-## 状态页：等级、经验、HP/MP 条、三维属性和已装备物品。
+## 状态页：顶部四个角色横向站位，下面是主角详情和装备。
 ## 数值全从 GameState 读，战斗升级后会同步刷新。
 func _refresh_status() -> void:
 	_clear(status_tab)
 	var p: Dictionary = GameState.player
-	var top := HBoxContainer.new()
-	top.add_child(_portrait())
-	var info := VBoxContainer.new()
-	var name_label := Label.new()
-	name_label.text = "%s　Lv.%d" % [String(p.get("name", "小勇者")), int(p.get("level", 1))]
-	info.add_child(name_label)
-	var exp_label := Label.new()
-	exp_label.text = "经验 %d/%d" % [int(p.get("exp", 0)), GameState.exp_to_next_level()]
-	info.add_child(exp_label)
+	status_tab.add_child(_hint("队伍（四人横排）："))
+	var party_row := HBoxContainer.new()
+	party_row.name = "PartyRow"
+	party_row.add_theme_constant_override("separation", 6)
+	for i in range(GameState.PARTY_SLOTS):
+		var member := GameState.party[i] if i < GameState.party.size() else ""
+		party_row.add_child(_party_card(member))
+	status_tab.add_child(party_row)
+
+	var info := HBoxContainer.new()
+	info.add_child(_hint("经验 %d/%d" % [int(p.get("exp", 0)), GameState.exp_to_next_level()]))
 	info.add_child(_hint("金币：%d" % int(p.get("gold", 0))))
-	top.add_child(info)
-	status_tab.add_child(top)
+	status_tab.add_child(info)
 
 	status_tab.add_child(_stat_bar("HP", int(p.get("hp", 0)), int(p.get("max_hp", 1)), Color(0.85, 0.25, 0.25)))
 	status_tab.add_child(_stat_bar("MP", int(p.get("mp", 0)), int(p.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
@@ -159,6 +160,7 @@ func _equipment_row(item_id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var item := DataLoader.get_item(item_id)
 	var slot := String(GameState.SLOT_NAMES.get(GameState.equipment_slot_of(item_id), ""))
+	row.add_child(_item_icon(item_id, 28))
 	var label := Label.new()
 	label.text = "　· %s（%s）%s" % [
 		DataLoader.item_name(item_id), slot, String(item.get("description", "")),
@@ -181,10 +183,66 @@ func _on_equipment_pressed(item_id: String, wearing: bool) -> void:
 	_refresh_all()
 
 
-## 状态页头像：行走图朝下的第 0 帧，和地图上看到的形象一致
-func _portrait() -> TextureRect:
+## 四人横排中的一张角色卡：头像、名字、等级和简要 HP/MP。
+## 空位也给固定宽度，保证队伍位置一眼看得出。
+func _party_card(member_id: String) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = "PartySlot_" + (member_id if member_id != "" else "empty")
+	card.custom_minimum_size = Vector2(154, 148)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.11, 0.15, 0.94) if member_id != "" else Color(0.08, 0.08, 0.10, 0.8)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(6)
+	card.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 2)
+	card.add_child(box)
+	if member_id == "":
+		var empty := Label.new()
+		empty.text = "空位"
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(empty)
+		return card
+
+	var portrait := _portrait(member_id)
+	portrait.custom_minimum_size = Vector2(48, 48)
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	box.add_child(portrait)
+	var name_label := Label.new()
+	name_label.text = DataLoader.companion_name(member_id)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(name_label)
+	var hp_text := ""
+	var mp_text := ""
+	var lv := 1
+	if member_id == "hero":
+		hp_text = "%d/%d" % [int(GameState.player.get("hp", 0)), int(GameState.player.get("max_hp", 1))]
+		mp_text = "%d/%d" % [int(GameState.player.get("mp", 0)), int(GameState.player.get("max_mp", 1))]
+		lv = int(GameState.player.get("level", 1))
+	else:
+		var data := DataLoader.get_companion(member_id)
+		hp_text = "%d/%d" % [int(data.get("max_hp", 0)), int(data.get("max_hp", 1))]
+		mp_text = "%d/%d" % [int(data.get("max_mp", 0)), int(data.get("max_mp", 1))]
+		lv = int(data.get("level", 1))
+	var lv_label := Label.new()
+	lv_label.text = "Lv.%d　HP %s" % [lv, hp_text]
+	lv_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(lv_label)
+	var mp_label := Label.new()
+	mp_label.text = "MP %s" % mp_text
+	mp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(mp_label)
+	return card
+
+
+## 角色头像：行走图朝下的第 0 帧，和地图上看到的形象一致。
+func _portrait(member_id: String = "hero") -> TextureRect:
 	var rect := TextureRect.new()
-	var tex: Texture2D = load("res://assets/images/characters/hero.png") as Texture2D
+	var path := "res://assets/images/characters/hero.png"
+	if member_id != "hero":
+		path = String(DataLoader.get_companion(member_id).get("portrait", path))
+	var tex: Texture2D = load(path) as Texture2D
 	if tex != null:
 		var atlas := AtlasTexture.new()
 		atlas.atlas = tex
@@ -215,7 +273,7 @@ func _stat_bar(title: String, value: int, maximum: int, color: Color) -> HBoxCon
 	return row
 
 
-## 物品页：每个道具一行，治疗类附带「使用」按钮
+## 包裹页：传统 JRPG 的图标格子，道具和装备都带图标。
 func _refresh_items() -> void:
 	_clear(items_tab)
 	_gold_label = Label.new()
@@ -227,24 +285,76 @@ func _refresh_items() -> void:
 			ids.append(String(id))
 	ids.sort()
 	if ids.is_empty():
-		items_tab.add_child(_hint("背包是空的。出去逛逛吧。"))
+		items_tab.add_child(_hint("包裹是空的。出去逛逛吧。"))
 		return
-	for id in ids:
-		var this_id: String = id
-		var row := HBoxContainer.new()
-		var name_label := Label.new()
-		var equipped_tag := "［已装备］" if GameState.is_item_equipped(this_id) else ""
-		name_label.text = "%s ×%d%s" % [DataLoader.item_name(this_id), int(GameState.inventory[this_id]), equipped_tag]
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name_label)
-		var item := DataLoader.get_item(this_id)
-		var kind := String(item.get("type", ""))
-		if kind == "heal" or kind == "heal_mp":
-			var btn := Button.new()
-			btn.text = "使用"
-			btn.pressed.connect(func(): _use_item(this_id))
-			row.add_child(btn)
-		items_tab.add_child(row)
+	var grid := GridContainer.new()
+	grid.name = "ItemGrid"
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	items_tab.add_child(grid)
+	for this_id in ids:
+		grid.add_child(_item_slot(this_id))
+
+
+## 包裹里的一格：图标 + 名称数量 + 操作按钮。
+func _item_slot(item_id: String) -> PanelContainer:
+	var slot := PanelContainer.new()
+	slot.name = "Slot_" + item_id
+	slot.custom_minimum_size = Vector2(140, 136)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.10, 0.11, 0.15, 0.92)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(6)
+	slot.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 4)
+	slot.add_child(box)
+
+	var item := DataLoader.get_item(item_id)
+	box.add_child(_item_icon(item_id, 48))
+	var name_label := Label.new()
+	var equipped_tag := "［已装备］" if GameState.is_item_equipped(item_id) else ""
+	name_label.text = "%s ×%d%s" % [
+		DataLoader.item_name(item_id), int(GameState.inventory[item_id]), equipped_tag,
+	]
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.clip_text = true
+	box.add_child(name_label)
+
+	var kind := String(item.get("type", ""))
+	if kind == "heal" or kind == "heal_mp":
+		var use_btn := Button.new()
+		use_btn.name = "UseButton"
+		use_btn.text = "使用"
+		use_btn.pressed.connect(func(): _use_item(item_id))
+		box.add_child(use_btn)
+	elif kind == "equipment":
+		var wearing := GameState.is_item_equipped(item_id)
+		var equip_btn := Button.new()
+		equip_btn.name = "EquipButton"
+		equip_btn.text = "卸下" if wearing else "装备"
+		equip_btn.pressed.connect(func(): _on_equipment_pressed(item_id, wearing))
+		box.add_child(equip_btn)
+	return slot
+
+
+## 统一生成物品图标，商店/包裹/装备列表共用。
+func _item_icon(item_id: String, size: int) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.name = "Icon"
+	var path := String(DataLoader.get_item(item_id).get("icon", ""))
+	var tex: Texture2D = null
+	if path != "":
+		tex = load(path) as Texture2D
+	if tex != null:
+		rect.texture = tex
+	rect.custom_minimum_size = Vector2(size, size)
+	rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return rect
 
 
 func _use_item(item_id: String) -> void:
