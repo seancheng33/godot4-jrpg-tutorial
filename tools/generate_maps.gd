@@ -10,8 +10,8 @@ const TILE := 64
 ## 会挡路的图块（物体层），碰撞多边形向内缩 6 像素，避免贴边卡住。
 ## wall_door 不挡：门格要走上去触发进屋传送点。
 const SOLID := ["tree", "wall", "wall_window", "roof", "roof_alt",
-		"cave_wall", "cave_wall_crack", "water", "sign",
-		"table", "chair", "shelf", "barrel", "pot", "bed"]
+		"cave_wall", "cave_wall_crack", "cave_wall_b2", "cave_wall_b2_crack",
+		"water", "sign", "table", "chair", "shelf", "barrel", "pot", "bed"]
 ## 图块名 -> 图片路径（顺序即 source_id）
 const TILE_FILES := [
 	"grass", "grass_flower", "grass_tuft", "path", "path_alt",
@@ -21,6 +21,8 @@ const TILE_FILES := [
 	"table", "chair", "shelf", "barrel", "pot",
 	"stairs_down", "stairs_up",
 	"bed",
+	# 追加图块：二层专用橙棕岩壁与深绿石板，放末尾保证已有 source_id 不变
+	"cave_wall_b2", "cave_wall_b2_crack", "cave_floor_b2",
 ]
 
 var _ids: Dictionary = {}
@@ -403,29 +405,29 @@ func _build_cave_b2() -> void:
 	tm.name = "TileMap"
 	root.add_child(tm)
 
-	_fill_ground(tm, "cave_floor", "cave_floor_alt", "cave_floor")
-	# 四周边界全封闭
+	_fill_ground(tm, "cave_floor_b2", "cave_floor_b2", "cave_floor_alt")
+	# 四周边界全封闭：二层用橙棕岩壁，和一层紫砖区分开
 	for x in range(WIDTH):
-		_object(tm, x, 0, "cave_wall")
-		_object(tm, x, HEIGHT - 1, "cave_wall")
+		_object(tm, x, 0, "cave_wall_b2")
+		_object(tm, x, HEIGHT - 1, "cave_wall_b2")
 	for y in range(1, HEIGHT - 1):
-		_object(tm, 0, y, "cave_wall")
-		_object(tm, 29, y, "cave_wall")
+		_object(tm, 0, y, "cave_wall_b2")
+		_object(tm, 29, y, "cave_wall_b2")
 	# 宝箱房：右上角围一圈，底部只留 (24,8) 一格缺口进出。
 	# 下沿必须一路铺到 (28,8) 接上地图右边界(x=29)——原来只铺到 x=27，
 	# (28,8) 那格空着，玩家能从右边绕进房间，把守关 Boss 彻底绕过去。
 	for y in range(1, 8):
-		_object(tm, 20, y, "cave_wall")
+		_object(tm, 20, y, "cave_wall_b2")
 	for x in range(20, 29):
 		if x != 24:
-			_object(tm, x, 8, "cave_wall")
+			_object(tm, x, 8, "cave_wall_b2")
 	# 零散隔断制造绕路感
 	for x in range(4, 12):
-		_object(tm, x, 8, "cave_wall_crack")
+		_object(tm, x, 8, "cave_wall_b2_crack")
 	for x in range(6, 14):
-		_object(tm, x, 13, "cave_wall")
+		_object(tm, x, 13, "cave_wall_b2")
 	for y in range(10, 15):
-		_object(tm, 16, y, "cave_wall")
+		_object(tm, 16, y, "cave_wall_b2")
 	# 二层比一层暗一档
 	var shade := CanvasModulate.new()
 	shade.name = "Shade"

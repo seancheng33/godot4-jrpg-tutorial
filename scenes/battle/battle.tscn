@@ -72,7 +72,7 @@ theme_override_styles/panel = SubResource("panel_blue")
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -188.0
+offset_top = -208.0
 offset_right = 260.0
 offset_bottom = -16.0
 [node name="Margin" type="MarginContainer" parent="CommandWindow"]
@@ -98,36 +98,42 @@ flat = true
 alignment = 0
 text = "攻击"
 
+custom_minimum_size = Vector2(0, 24)
 [node name="BtnMagic" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "法术"
 
+custom_minimum_size = Vector2(0, 24)
 [node name="BtnHeal" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "治疗"
 
+custom_minimum_size = Vector2(0, 24)
 [node name="BtnDefend" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "防御"
 
+custom_minimum_size = Vector2(0, 24)
 [node name="BtnItem" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "道具"
 
+custom_minimum_size = Vector2(0, 24)
 [node name="BtnRun" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "逃跑"
 
+custom_minimum_size = Vector2(0, 24)
 [node name="ItemMenu" type="VBoxContainer" parent="CommandWindow/Margin/Rows"]
 visible = false
 layout_mode = 2
@@ -139,7 +145,7 @@ theme_override_styles/panel = SubResource("panel_blue")
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 280.0
-offset_top = -188.0
+offset_top = -208.0
 offset_right = 560.0
 offset_bottom = -16.0
 [node name="Margin" type="MarginContainer" parent="TargetWindow"]
@@ -180,7 +186,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -592.0
-offset_top = -188.0
+offset_top = -208.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0

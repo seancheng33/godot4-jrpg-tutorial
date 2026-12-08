@@ -28,7 +28,7 @@ scenes/world/               村庄、山洞等场景（标准 TileMap，可在�
 scenes/entities/            主角、NPC、怪物、传送点等可复用实体场景
 scenes/battle/              战斗场景
 scenes/ui/                  各类 UI 场景
-assets/tilesets/            TileSet 资源（19 种 64×64 图块，物块带碰撞）
+assets/tilesets/            TileSet 资源（30 种 64×64 图块，物块带碰撞；末尾三种为二层专用岩壁与石板）
 tools/                      地图生成器（开发期一次性脚本，非正式教程内容）
 scripts/entities/           玩家、NPC、怪物
 scripts/systems/            战斗、任务、背包、存档系统
