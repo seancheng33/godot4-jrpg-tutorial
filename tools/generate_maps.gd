@@ -93,6 +93,16 @@ func _object(tm: TileMap, x: int, y: int, name: String) -> void:
 	tm.set_cell(1, Vector2i(x, y), int(_ids[name]), Vector2i.ZERO)
 
 
+## 外墙装饰图标（不占碰撞，叠在墙格上）：给建筑一眼可辨的用途标识。
+func _decal(root: Node2D, cell: Vector2i, tex_path: String) -> void:
+	var s := Sprite2D.new()
+	s.name = "Decal_%d_%d" % [cell.x, cell.y]
+	s.texture = load(tex_path)
+	s.position = Vector2(cell.x * TILE + 32, cell.y * TILE + 32)
+	s.z_index = 2
+	root.add_child(s)
+
+
 ## 固定“伪随机”花纹，保证每次生成地图一致
 func _noise(x: int, y: int) -> int:
 	return (x * 37 + y * 91 + x * y * 7) % 17
@@ -299,6 +309,9 @@ func _build_village() -> void:
 	_ground(tm, 15, 0, "cave_entrance")
 	_object(tm, 13, 1, "sign")
 	_object(tm, 24, 7, "sign")
+	# 外墙用途图标：旅馆挂 INN 木牌（门右侧），商店挂道具袋（门右侧）
+	_decal(root, Vector2i(8, 11), "res://assets/images/ui/sign_inn.png")
+	_decal(root, Vector2i(24, 6), "res://assets/images/ui/sign_item.png")
 
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
 	# 传送点在门上：村长家门格 (7,6)，商店门格 (23,6)，踩上门格才进屋

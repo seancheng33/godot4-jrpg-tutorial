@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3 uid="uid://bbattle000001"]
+[gd_scene load_steps=4 format=3 uid="uid://bbattle000001"]
 
 [ext_resource type="Script" path="res://scripts/battle/battle_scene.gd" id="1_battle"]
 
@@ -41,28 +41,37 @@ offset_bottom = 648.0
 stretch_mode = 5
 
 [node name="EnemySprite" type="Sprite2D" parent="BattleLayer"]
-position = Vector2(720, 36)
+position = Vector2(980, 36)
 scale = Vector2(1.5, 1.5)
 
 [node name="HeroSprite" type="Sprite2D" parent="BattleLayer"]
-position = Vector2(180, 36)
+position = Vector2(90, 36)
 scale = Vector2(1.5, 1.5)
 
-[node name="MessageWindow" type="PanelContainer" parent="."]
+[node name="EnemyWindow" type="PanelContainer" parent="."]
 layout_mode = 3
 theme_override_styles/panel = SubResource("win_style")
-offset_left = 270.0
-offset_top = 140.0
-offset_right = 660.0
-offset_bottom = 238.0
-[node name="Margin" type="MarginContainer" parent="MessageWindow"]
+offset_left = 268.0
+offset_top = 16.0
+offset_right = 736.0
+offset_bottom = 384.0
+[node name="Margin" type="MarginContainer" parent="EnemyWindow"]
 layout_mode = 2
 theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
+theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
-[node name="LogLabel" type="RichTextLabel" parent="MessageWindow/Margin"]
+theme_override_constants/margin_bottom = 8
+[node name="EnemyBox" type="VBoxContainer" parent="EnemyWindow/Margin"]
 layout_mode = 2
+theme_override_constants/separation = 4
+[node name="EnemyRows" type="VBoxContainer" parent="EnemyWindow/Margin/EnemyBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+[node name="LogSep" type="HSeparator" parent="EnemyWindow/Margin/EnemyBox"]
+layout_mode = 2
+[node name="LogLabel" type="RichTextLabel" parent="EnemyWindow/Margin/EnemyBox"]
+layout_mode = 2
+size_flags_vertical = 3
 bbcode_enabled = false
 scroll_active = true
 
@@ -72,8 +81,8 @@ theme_override_styles/panel = SubResource("panel_blue")
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -208.0
-offset_right = 260.0
+offset_top = -240.0
+offset_right = 300.0
 offset_bottom = -16.0
 [node name="Margin" type="MarginContainer" parent="CommandWindow"]
 layout_mode = 2
@@ -97,86 +106,47 @@ layout_mode = 2
 flat = true
 alignment = 0
 text = "攻击"
-
 custom_minimum_size = Vector2(0, 24)
 [node name="BtnMagic" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "法术"
-
 custom_minimum_size = Vector2(0, 24)
 [node name="BtnHeal" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "治疗"
-
 custom_minimum_size = Vector2(0, 24)
 [node name="BtnDefend" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "防御"
-
 custom_minimum_size = Vector2(0, 24)
 [node name="BtnItem" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "道具"
-
 custom_minimum_size = Vector2(0, 24)
 [node name="BtnRun" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true
 alignment = 0
 text = "逃跑"
-
+custom_minimum_size = Vector2(0, 24)
+[node name="BtnAuto" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
+text = "7 自动战斗"
 custom_minimum_size = Vector2(0, 24)
 [node name="ItemMenu" type="VBoxContainer" parent="CommandWindow/Margin/Rows"]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 2
-
-[node name="TargetWindow" type="PanelContainer" parent="."]
-layout_mode = 3
-theme_override_styles/panel = SubResource("panel_blue")
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 280.0
-offset_top = -208.0
-offset_right = 560.0
-offset_bottom = -16.0
-[node name="Margin" type="MarginContainer" parent="TargetWindow"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
-[node name="TargetLabel" type="Label" parent="TargetWindow/Margin"]
-layout_mode = 2
-text = "目标"
-
-[node name="EnemyWindow" type="PanelContainer" parent="."]
-layout_mode = 3
-theme_override_styles/panel = SubResource("win_style")
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -360.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = 200.0
-grow_horizontal = 0
-[node name="Margin" type="MarginContainer" parent="EnemyWindow"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 8
-[node name="EnemyRows" type="VBoxContainer" parent="EnemyWindow/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 3
 
 [node name="StatusWindow" type="PanelContainer" parent="."]
 layout_mode = 3
@@ -185,8 +155,8 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -592.0
-offset_top = -208.0
+offset_left = -652.0
+offset_top = -240.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0
@@ -203,6 +173,10 @@ theme_override_constants/separation = 4
 [node name="AllyRows" type="VBoxContainer" parent="StatusWindow/Margin/StatusRows"]
 layout_mode = 2
 theme_override_constants/separation = 2
+[node name="DetailLabel" type="Label" parent="StatusWindow/Margin/StatusRows"]
+visible = false
+layout_mode = 2
+text = ""
 
 [node name="ResultPanel" type="PanelContainer" parent="."]
 visible = false
