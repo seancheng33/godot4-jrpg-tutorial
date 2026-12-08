@@ -300,7 +300,12 @@ func _build_village() -> void:
 		_object(tm, 0, y, "tree")
 		_object(tm, 29, y, "tree")
 	for x in range(1, WIDTH - 1):
-		_object(tm, x, HEIGHT - 1, "tree")
+		# 底部留 (21,17) 一格当大地图出口（暂由守卫把守，不放传送点）
+		if x != 21:
+			_object(tm, x, HEIGHT - 1, "tree")
+	# 出口小路：从村道往下一路通到树线缺口，让"这是出口"一眼可见
+	for y in range(13, HEIGHT):
+		_ground(tm, 21, y, "path" if y % 2 == 0 else "path_alt")
 	# 散树
 	for p in [[9, 9], [10, 9], [18, 9], [19, 9], [8, 16], [24, 16], [26, 10]]:
 		_object(tm, p[0], p[1], "tree")
@@ -329,6 +334,12 @@ func _build_village() -> void:
 	]
 	root.add_child(_npc(Vector2(18 * TILE + 32, 14 * TILE + 32), "villager",
 			"res://assets/images/characters/npc_villager.png", villager_route))
+	# 大地图出口守卫：站在树线缺口内侧一格，物理上堵死唯一通道，
+	# 对话时说明"当前危险，暂不能出村"；等后续章节开放大地图再撤掉他即可。
+	root.add_child(_npc(Vector2(21 * TILE + 32, 16 * TILE + 32), "guard",
+			"res://assets/images/characters/npc_guard.png"))
+	_object(tm, 22, 15, "sign")
+	_sign(root, Vector2i(21, 15), "出口 · 大地图（暂不开放）", Color(1.0, 0.86, 0.86))
 	# 可招募同伴：站在村道下方草地，对话后加入队伍
 	var companion := _npc(Vector2(11 * TILE + 32, 14 * TILE + 32), "companion",
 			"res://assets/images/characters/companion_ling.png")
@@ -423,10 +434,12 @@ func _build_cave_b2() -> void:
 	for y in range(1, HEIGHT - 1):
 		_object(tm, 0, y, "cave_wall")
 		_object(tm, 29, y, "cave_wall")
-	# 宝箱房：右上角围一圈，底部留 (24,8) 一格缺口进出
+	# 宝箱房：右上角围一圈，底部只留 (24,8) 一格缺口进出。
+	# 下沿必须一路铺到 (28,8) 接上地图右边界(x=29)——原来只铺到 x=27，
+	# (28,8) 那格空着，玩家能从右边绕进房间，把守关 Boss 彻底绕过去。
 	for y in range(1, 8):
 		_object(tm, 20, y, "cave_wall")
-	for x in range(20, 28):
+	for x in range(20, 29):
 		if x != 24:
 			_object(tm, x, 8, "cave_wall")
 	# 零散隔断制造绕路感

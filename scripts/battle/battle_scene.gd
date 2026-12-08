@@ -514,7 +514,9 @@ func _lose() -> void:
 	_log("小勇者倒下了……")
 	GameState.player["hp"] = int(GameState.player["max_hp"])
 	GameState.player["mp"] = int(GameState.player["max_mp"])
-	_show_result(false, {}, ["小勇者倒下了……", "醒来时已在村口，体力恢复如初。"])
+	# 必须显式告诉 main「这是战败」：逃跑/未知怪物也会发 victory=false，
+	# 而这里提前把 HP 回满了，main 靠 hp<=0 判断会漏掉真正的战败。
+	_show_result(false, {"defeat": true}, ["小勇者倒下了……", "醒来时已在村里的旅馆，体力恢复如初。"])
 
 
 ## 显示结算面板，等玩家点「继续」再发战斗结束信号
