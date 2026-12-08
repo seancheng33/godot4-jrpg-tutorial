@@ -10,12 +10,6 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(1, 1, 1, 1)
 
-[sub_resource type="StyleBoxFlat" id="hp_fill"]
-bg_color = Color(0.85, 0.25, 0.25, 1)
-
-[sub_resource type="StyleBoxFlat" id="mp_fill"]
-bg_color = Color(0.3, 0.5, 0.95, 1)
-
 [sub_resource type="StyleBoxFlat" id="enemy_fill"]
 bg_color = Color(0.4, 0.85, 0.4, 1)
 
@@ -86,6 +80,10 @@ theme_override_constants/margin_bottom = 10
 layout_mode = 2
 theme_override_constants/separation = 2
 
+[node name="ActorLabel" type="Label" parent="CommandWindow/Margin/Rows"]
+layout_mode = 2
+text = ""
+
 [node name="CommandMenu" type="VBoxContainer" parent="CommandWindow/Margin/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 2
@@ -99,7 +97,7 @@ text = "攻击"
 layout_mode = 2
 flat = true
 alignment = 0
-text = "火球术"
+text = "法术"
 
 [node name="BtnHeal" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
@@ -168,7 +166,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -430.0
-offset_top = -238.0
+offset_top = -304.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0
@@ -181,49 +179,10 @@ theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 10
 [node name="StatusRows" type="VBoxContainer" parent="StatusWindow/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="PlayerLabel" type="Label" parent="StatusWindow/Margin/StatusRows"]
+theme_override_constants/separation = 4
+[node name="AllyRows" type="VBoxContainer" parent="StatusWindow/Margin/StatusRows"]
 layout_mode = 2
-text = "小勇者  Lv.1"
-
-[node name="HpRow" type="HBoxContainer" parent="StatusWindow/Margin/StatusRows"]
-layout_mode = 2
-theme_override_constants/separation = 8
-[node name="HpTitle" type="Label" parent="StatusWindow/Margin/StatusRows/HpRow"]
-layout_mode = 2
-text = "HP"
-[node name="HpBar" type="ProgressBar" parent="StatusWindow/Margin/StatusRows/HpRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 2.2
-custom_minimum_size = Vector2(0, 16)
-max_value = 60
-value = 60
-show_percentage = false
-theme_override_styles/fill = SubResource("hp_fill")
-[node name="HpNum" type="Label" parent="StatusWindow/Margin/StatusRows/HpRow"]
-layout_mode = 2
-text = "60/60"
-
-[node name="MpRow" type="HBoxContainer" parent="StatusWindow/Margin/StatusRows"]
-layout_mode = 2
-theme_override_constants/separation = 8
-[node name="MpTitle" type="Label" parent="StatusWindow/Margin/StatusRows/MpRow"]
-layout_mode = 2
-text = "MP"
-[node name="MpBar" type="ProgressBar" parent="StatusWindow/Margin/StatusRows/MpRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 2.2
-custom_minimum_size = Vector2(0, 16)
-max_value = 20
-value = 20
-show_percentage = false
-theme_override_styles/fill = SubResource("mp_fill")
-[node name="MpNum" type="Label" parent="StatusWindow/Margin/StatusRows/MpRow"]
-layout_mode = 2
-text = "20/20"
+theme_override_constants/separation = 2
 
 [node name="ResultPanel" type="PanelContainer" parent="."]
 visible = false

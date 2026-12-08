@@ -40,6 +40,14 @@ var equipment: Dictionary = {"weapon": "", "shield": "", "accessory": ""}
 ## 队伍：主角永远在 0 号位，同伴按加入顺序填满四个横向位置
 const PARTY_SLOTS: int = 4
 var party: Array[String] = ["hero"]
+## 职业定位：主角是战士，同伴由 companions.json 的 role 决定。
+## 战士走物理路线（攻击/重击），魔法师走法术路线（火球/治疗）。
+const HERO_ROLE := "warrior"
+const HERO_SKILLS: Array[String] = ["attack", "power_attack", "defend", "item", "run"]
+const ROLE_NAMES: Dictionary = {"warrior": "战士", "mage": "魔法师"}
+## 同伴在战斗中的实时数值。地图/菜单/存档都读这里，
+## 不能每次进战斗都从 companions.json 重造，否则受伤和 MP 消耗会丢失。
+var companion_stats: Dictionary = {}
 ## 当前所在场景，供存档和战斗回程使用
 var current_scene: String = "res://scenes/world/village.tscn"
 ## 战斗前的落点：战斗结束回地图时把主角放回这里
@@ -149,18 +157,41 @@ func heal_mp(amount: int) -> int:
 ## 旅馆休息：HP/MP 全恢复，并登记旅馆为复活点。
 ## 恢复量直接写进 player 字典，只广播一次状态变化，避免 UI 连刷两遍。
 func rest_at_inn() -> void:
-	var hp_before := int(player.get("hp", 0))
-	var mp_before := int(player.get("mp", 0))
-	player["hp"] = int(player.get("max_hp", 0))
-	player["mp"] = int(player.get("max_mp", 0))
+	var hp_before := _party_hp_total()
+	var mp_before := _party_mp_total()
+	restore_party_full()
 	flags["inn_checkpoint"] = true
 	EventBus.player_stats_changed.emit()
-	var hp_gain := int(player["hp"]) - hp_before
-	var mp_gain := int(player["mp"]) - mp_before
+	var hp_gain := _party_hp_total() - hp_before
+	var mp_gain := _party_mp_total() - mp_before
 	if hp_gain > 0 or mp_gain > 0:
-		EventBus.toast.emit("旅馆休息：HP +%d，MP +%d" % [hp_gain, mp_gain])
+		EventBus.toast.emit("旅馆休息：全队 HP +%d，MP +%d" % [hp_gain, mp_gain])
 	else:
 		EventBus.toast.emit("旅馆休息：状态已经满满了")
+
+
+## 战败/旅馆共用的全队恢复。主角和所有已入队同伴一次回满。
+func restore_party_full() -> void:
+	player["hp"] = int(player.get("max_hp", 0))
+	player["mp"] = int(player.get("max_mp", 0))
+	for id in companion_stats.keys():
+		var st: Dictionary = companion_stats[id]
+		st["hp"] = int(st.get("max_hp", 0))
+		st["mp"] = int(st.get("max_mp", 0))
+
+
+func _party_hp_total() -> int:
+	var total := int(player.get("hp", 0))
+	for st in companion_stats.values():
+		total += int((st as Dictionary).get("hp", 0))
+	return total
+
+
+func _party_mp_total() -> int:
+	var total := int(player.get("mp", 0))
+	for st in companion_stats.values():
+		total += int((st as Dictionary).get("mp", 0))
+	return total
 
 
 ## 这件装备属于哪个槽位；非装备或没配 slot 的返回空串。
@@ -230,6 +261,76 @@ func _apply_equipment_stat(item_id: String, sign: int) -> void:
 			player["hp"] = mini(int(player.get("hp", 0)), int(player["max_hp"]))
 
 
+## 队员职业：主角固定战士，同伴看 companions.json 的 role 字段
+func role_of(member_id: String) -> String:
+	if member_id == "hero":
+		return HERO_ROLE
+	return String(DataLoader.get_companion(member_id).get("role", "warrior"))
+
+
+func role_name_of(member_id: String) -> String:
+	return String(ROLE_NAMES.get(role_of(member_id), "战士"))
+
+
+## 该队员在战斗里能用的指令 id 列表。道具/逃跑人人都有，攻击人人都有。
+func skills_for(member_id: String) -> Array[String]:
+	if member_id == "hero":
+		return HERO_SKILLS.duplicate()
+	var data := DataLoader.get_companion(member_id)
+	var ids: Array[String] = ["attack", "defend", "item", "run"]
+	if data.has("skills"):
+		ids.clear()
+		for entry in data.get("skills", []):
+			ids.append(String(entry))
+	return ids
+
+
+## 队员数值字典：主角读 player，同伴读 companion_stats。
+## 返回的是字典引用，战斗场景可以直接改 hp/mp，退出战斗就生效。
+func member_state(member_id: String) -> Dictionary:
+	if member_id == "hero":
+		return player
+	if not companion_stats.has(member_id):
+		_init_companion_state(member_id)
+	if not companion_stats.has(member_id):
+		return {}
+	return companion_stats[member_id]
+
+
+## 同伴首次入队时按数据表建立一份可变的战斗数值，之后不再从表里重造
+func _init_companion_state(member_id: String) -> void:
+	if member_id == "hero" or companion_stats.has(member_id):
+		return
+	var data := DataLoader.get_companion(member_id)
+	if data.is_empty():
+		return
+	var max_hp := int(data.get("max_hp", 1))
+	var max_mp := int(data.get("max_mp", 0))
+	companion_stats[member_id] = {
+		"level": int(data.get("level", 1)),
+		"hp": max_hp, "max_hp": max_hp,
+		"mp": max_mp, "max_mp": max_mp,
+		"atk": int(data.get("atk", 1)), "def": int(data.get("def", 0)),
+		"speed": int(data.get("speed", 1)),
+	}
+
+
+## 同伴升级：经验跟着主角一起走，属性小幅成长并回满状态
+func level_up_companion(member_id: String, levels: int) -> void:
+	if levels <= 0:
+		return
+	var st := member_state(member_id)
+	if st.is_empty():
+		return
+	st["level"] = int(st.get("level", 1)) + levels
+	st["max_hp"] = int(st.get("max_hp", 1)) + levels * 6
+	st["max_mp"] = int(st.get("max_mp", 0)) + levels * 3
+	st["atk"] = int(st.get("atk", 1)) + levels
+	st["def"] = int(st.get("def", 0)) + levels
+	st["hp"] = int(st.get("max_hp", 1))
+	st["mp"] = int(st.get("max_mp", 0))
+
+
 ## 队伍里是否已有某个同伴
 func has_companion(companion_id: String) -> bool:
 	return companion_id != "" and party.has(companion_id)
@@ -242,7 +343,10 @@ func add_companion(companion_id: String) -> bool:
 	if party.size() >= PARTY_SLOTS:
 		return false
 	party.append(companion_id)
-	EventBus.toast.emit("%s加入了队伍" % DataLoader.companion_name(companion_id))
+	_init_companion_state(companion_id)
+	EventBus.toast.emit("%s（%s）加入了队伍" % [
+		DataLoader.companion_name(companion_id), role_name_of(companion_id),
+	])
 	return true
 
 
@@ -318,12 +422,26 @@ func restore_from_save(data: Dictionary) -> void:
 			permanent_defeated[key] = true
 			defeated_monsters.erase(key)
 	party = ["hero"]
+	companion_stats = {}
 	var saved_party: Variant = data.get("party", [])
 	if saved_party is Array:
 		for entry in saved_party:
 			var member := String(entry)
 			if member != "hero" and not party.has(member) and party.size() < PARTY_SLOTS:
 				party.append(member)
+				_init_companion_state(member)
+	# 同伴的 HP/MP 是战斗中真实消耗过的数值，必须跟着存档走。
+	# 旧档没有这个字段时上面已经按数据表初始化成满状态。
+	var saved_stats: Variant = data.get("companion_stats", {})
+	if saved_stats is Dictionary:
+		for key in (saved_stats as Dictionary).keys():
+			var member_id := String(key)
+			if not party.has(member_id):
+				continue
+			var st := member_state(member_id)
+			var saved: Dictionary = (saved_stats as Dictionary)[key]
+			for field in saved.keys():
+				st[field] = saved[field]
 	_restore_equipment(_dict_copy(data.get("equipment", {})))
 	current_scene = String(data.get("current_scene", "res://scenes/world/village.tscn"))
 	var pos: Variant = data.get("return_position", [0, 0])

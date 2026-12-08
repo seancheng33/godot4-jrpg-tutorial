@@ -210,21 +210,16 @@ func _party_card(member_id: String) -> PanelContainer:
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	box.add_child(portrait)
 	var name_label := Label.new()
-	name_label.text = DataLoader.companion_name(member_id)
+	name_label.text = "%s·%s" % [
+		DataLoader.companion_name(member_id), GameState.role_name_of(member_id),
+	]
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(name_label)
-	var hp_text := ""
-	var mp_text := ""
-	var lv := 1
-	if member_id == "hero":
-		hp_text = "%d/%d" % [int(GameState.player.get("hp", 0)), int(GameState.player.get("max_hp", 1))]
-		mp_text = "%d/%d" % [int(GameState.player.get("mp", 0)), int(GameState.player.get("max_mp", 1))]
-		lv = int(GameState.player.get("level", 1))
-	else:
-		var data := DataLoader.get_companion(member_id)
-		hp_text = "%d/%d" % [int(data.get("max_hp", 0)), int(data.get("max_hp", 1))]
-		mp_text = "%d/%d" % [int(data.get("max_mp", 0)), int(data.get("max_mp", 1))]
-		lv = int(data.get("level", 1))
+	# 同伴的 HP/MP 是战斗里真实扣过的，不能拿 companions.json 的初始值冒充当前值
+	var st := GameState.member_state(member_id)
+	var hp_text := "%d/%d" % [int(st.get("hp", 0)), int(st.get("max_hp", 1))]
+	var mp_text := "%d/%d" % [int(st.get("mp", 0)), int(st.get("max_mp", 1))]
+	var lv := int(st.get("level", 1))
 	var lv_label := Label.new()
 	lv_label.text = "Lv.%d　HP %s" % [lv, hp_text]
 	lv_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

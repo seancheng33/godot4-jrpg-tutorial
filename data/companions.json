@@ -7,6 +7,8 @@
     "atk": 8,
     "def": 4,
     "speed": 11,
+    "role": "mage",
+    "skills": ["attack", "fireball", "heal", "defend", "item", "run"],
     "portrait": "res://assets/images/characters/companion_ling.png"
   }
 }

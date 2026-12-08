@@ -46,8 +46,7 @@ func _on_battle_finished(victory: bool, reward: Dictionary) -> void:
 	if died:
 		# 战败：回村复活。这里再兜底恢复一次 HP/MP，
 		# 不依赖战斗场景是否写过结算，金币不扣（新手友好）。
-		GameState.player["hp"] = int(GameState.player["max_hp"])
-		GameState.player["mp"] = int(GameState.player["max_mp"])
+		GameState.restore_party_full()  # 同伴一起在旅馆醒来，不能只回主角的血
 		GameState.flags["inn_checkpoint"] = true
 		EventBus.transition_fade.emit(true)
 		await get_tree().create_timer(0.35).timeout

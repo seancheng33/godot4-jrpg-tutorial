@@ -8,6 +8,15 @@
     "element": "none",
     "description": "普通的物理攻击，不消耗 MP。"
   },
+  "power_attack": {
+    "name": "重击",
+    "type": "physical",
+    "power": 1.6,
+    "mp_cost": 4,
+    "target": "enemy",
+    "element": "none",
+    "description": "战士的拿手招式，消耗少量 MP 换取更高物理伤害。"
+  },
   "fireball": {
     "name": "火球术",
     "type": "magic",
