@@ -55,10 +55,10 @@ var _target_markers: Array[Control] = []
 @onready var hero_sprite: Sprite2D = $BattleLayer/HeroSprite
 @onready var ally_rows: VBoxContainer = $StatusWindow/Margin/StatusRows/AllyRows
 @onready var detail_label: Label = $StatusWindow/Margin/StatusRows/DetailLabel
-@onready var enemy_rows: VBoxContainer = $EnemyWindow/Margin/EnemyBox/EnemyRows
+@onready var enemy_rows: GridContainer = $EnemyWindow/Margin/EnemyBox/EnemyRows
 @onready var log_label: RichTextLabel = $EnemyWindow/Margin/EnemyBox/LogLabel
 @onready var actor_label: Label = $CommandWindow/Margin/Rows/ActorLabel
-@onready var command_menu: VBoxContainer = $CommandWindow/Margin/Rows/CommandMenu
+@onready var command_menu: GridContainer = $CommandWindow/Margin/Rows/CommandMenu
 @onready var item_menu: VBoxContainer = $CommandWindow/Margin/Rows/ItemMenu
 @onready var result_panel: PanelContainer = $ResultPanel
 @onready var result_label: Label = $ResultPanel/Margin/ResultRows/ResultLabel
@@ -757,7 +757,7 @@ func _key_digit(keycode: int) -> int:
 
 
 func _move_menu_focus(dir: int) -> void:
-	var container: VBoxContainer = item_menu if item_menu.visible else command_menu
+	var container: Container = item_menu if item_menu.visible else command_menu
 	if not container.visible:
 		return
 	var buttons: Array[Button] = []

@@ -5,5 +5,5 @@
 
 [resource]
 default_font = ExtResource("1_font")
-default_font_size = 16
+default_font_size = 24
 Button/fonts/font = ExtResource("2_font")
