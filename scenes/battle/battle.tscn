@@ -10,8 +10,13 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(1, 1, 1, 1)
 
-[sub_resource type="StyleBoxFlat" id="enemy_fill"]
-bg_color = Color(0.4, 0.85, 0.4, 1)
+[sub_resource type="StyleBoxFlat" id="panel_blue"]
+bg_color = Color(0.0901961, 0.156863, 0.431373, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.55, 0.72, 1, 1)
 
 [node name="Battle" type="Control"]
 layout_mode = 3
@@ -30,26 +35,26 @@ color = Color(1, 0.25, 0.2, 0.3)
 mouse_filter = 2
 
 [node name="BattleLayer" type="Node2D" parent="."]
-[node name="Background" type="ColorRect" parent="BattleLayer"]
+[node name="Background" type="TextureRect" parent="BattleLayer"]
 offset_right = 1152.0
 offset_bottom = 648.0
-color = Color(0.0196076, 0.0392157, 0.109804, 1)
+stretch_mode = 5
 
 [node name="EnemySprite" type="Sprite2D" parent="BattleLayer"]
-position = Vector2(760, 200)
-scale = Vector2(3, 3)
+position = Vector2(720, 36)
+scale = Vector2(1.5, 1.5)
 
 [node name="HeroSprite" type="Sprite2D" parent="BattleLayer"]
-position = Vector2(240, 320)
-scale = Vector2(3, 3)
+position = Vector2(180, 36)
+scale = Vector2(1.5, 1.5)
 
 [node name="MessageWindow" type="PanelContainer" parent="."]
 layout_mode = 3
 theme_override_styles/panel = SubResource("win_style")
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 640.0
-offset_bottom = 160.0
+offset_left = 270.0
+offset_top = 140.0
+offset_right = 660.0
+offset_bottom = 238.0
 [node name="Margin" type="MarginContainer" parent="MessageWindow"]
 layout_mode = 2
 theme_override_constants/margin_left = 12
@@ -63,11 +68,11 @@ scroll_active = true
 
 [node name="CommandWindow" type="PanelContainer" parent="."]
 layout_mode = 3
-theme_override_styles/panel = SubResource("win_style")
+theme_override_styles/panel = SubResource("panel_blue")
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -268.0
+offset_top = -188.0
 offset_right = 260.0
 offset_bottom = -16.0
 [node name="Margin" type="MarginContainer" parent="CommandWindow"]
@@ -128,6 +133,25 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 2
 
+[node name="TargetWindow" type="PanelContainer" parent="."]
+layout_mode = 3
+theme_override_styles/panel = SubResource("panel_blue")
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 280.0
+offset_top = -188.0
+offset_right = 560.0
+offset_bottom = -16.0
+[node name="Margin" type="MarginContainer" parent="TargetWindow"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+[node name="TargetLabel" type="Label" parent="TargetWindow/Margin"]
+layout_mode = 2
+text = "目标"
+
 [node name="EnemyWindow" type="PanelContainer" parent="."]
 layout_mode = 3
 theme_override_styles/panel = SubResource("win_style")
@@ -136,7 +160,7 @@ anchor_right = 1.0
 offset_left = -360.0
 offset_top = 16.0
 offset_right = -16.0
-offset_bottom = 132.0
+offset_bottom = 200.0
 grow_horizontal = 0
 [node name="Margin" type="MarginContainer" parent="EnemyWindow"]
 layout_mode = 2
@@ -146,27 +170,17 @@ theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 8
 [node name="EnemyRows" type="VBoxContainer" parent="EnemyWindow/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 6
-[node name="EnemyLabel" type="Label" parent="EnemyWindow/Margin/EnemyRows"]
-layout_mode = 2
-text = "史莱姆  HP 28/28"
-[node name="EnemyHpBar" type="ProgressBar" parent="EnemyWindow/Margin/EnemyRows"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 16)
-max_value = 140
-value = 140
-show_percentage = false
-theme_override_styles/fill = SubResource("enemy_fill")
+theme_override_constants/separation = 3
 
 [node name="StatusWindow" type="PanelContainer" parent="."]
 layout_mode = 3
-theme_override_styles/panel = SubResource("win_style")
+theme_override_styles/panel = SubResource("panel_blue")
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -430.0
-offset_top = -304.0
+offset_left = -592.0
+offset_top = -188.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0

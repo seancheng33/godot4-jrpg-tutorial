@@ -63,7 +63,11 @@ func _apply_effect() -> void:
 		return
 	var quest_id := String(_effect.get("quest", ""))
 	if quest_id != "" and _effect.has("quest_state"):
-		GameState.set_quest(quest_id, int(_effect["quest_state"]))
+		var quest_state := int(_effect["quest_state"])
+		GameState.set_quest(quest_id, quest_state)
+		# 交任务时补一道宝箱封印：遗物已经交出去，宝箱绝不能再开第二次
+		if quest_state == 2:
+			GameState.flags["b2_chest_opened"] = true
 	var flag_id := String(_effect.get("flag", ""))
 	if flag_id != "":
 		GameState.set_flag(flag_id)

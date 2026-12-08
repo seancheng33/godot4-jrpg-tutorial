@@ -221,11 +221,11 @@ func _party_card(member_id: String) -> PanelContainer:
 	var mp_text := "%d/%d" % [int(st.get("mp", 0)), int(st.get("max_mp", 1))]
 	var lv := int(st.get("level", 1))
 	var lv_label := Label.new()
-	lv_label.text = "Lv.%d　HP %s" % [lv, hp_text]
+	lv_label.text = "Lv.%d  HP %s" % [lv, hp_text]
 	lv_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(lv_label)
 	var mp_label := Label.new()
-	mp_label.text = "MP %s" % mp_text
+	mp_label.text = "MP %s  准备%d" % [mp_text, int(st.get("readiness", 0))]
 	mp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(mp_label)
 	return card

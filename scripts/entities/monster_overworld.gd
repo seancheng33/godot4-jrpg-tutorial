@@ -62,7 +62,12 @@ func _ready() -> void:
 		if respawn_sec <= 0.0:
 			queue_free()
 			return
-		_hide_for_respawn(respawn_sec)
+		# 倒计时跨地图继续走：过图回来时已经过了 30 秒就直接复活
+		var remain := GameState.defeated_monster_remaining(instance_key)
+		if remain <= 0.0:
+			GameState.unmark_monster_defeated(instance_key)
+		else:
+			_hide_for_respawn(remain)
 		return
 	# 主角撞格由 player 调用 request_battle；怪物主动追上由 _advance_patrol 调用。
 	# Area2D 感应再留一道兜底，current_monster_key 防止同一次战斗重复触发。
@@ -182,6 +187,9 @@ func _set_dynamic_blocked() -> void:
 			var other := node as Node2D
 			if other == null or other.is_in_group("player"):
 				continue
+			# 被击败后隐藏的怪不再占位，否则它的格子里明明没人却走不过去
+			if not (other as CanvasItem).visible:
+				continue
 			cells.append(_world_to_cell(other.global_position))
 	pathfinder.set_dynamic_blocked(cells)
 
@@ -201,7 +209,11 @@ func _hide_for_respawn(sec: float) -> void:
 func _do_respawn() -> void:
 	_hidden_by_defeat = false
 	_respawn_left = -1.0
-	global_position = _cell_to_world(_spawn_cell)
+	# 回到消失时记录的格子，而不是最初出生点——这才是真正的「原地刷新」
+	var cell := GameState.defeated_monster_cell(instance_key)
+	if cell == Vector2i.ZERO:
+		cell = _spawn_cell
+	global_position = _cell_to_world(cell)
 	_moving = false
 	visible = true
 	monitoring = true
@@ -228,6 +240,8 @@ func request_battle() -> void:
 		return
 	_cooldown = true
 	GameState.current_monster_key = instance_key
+	# 记下消失位置，结算时连同 30 秒倒计时一起写进击败记录
+	GameState.current_monster_cell = _world_to_cell(global_position)
 	GameState.current_monster_respawnable = respawn_sec > 0.0
 	EventBus.battle_requested.emit(monster_id)
 

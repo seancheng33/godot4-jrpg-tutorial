@@ -165,21 +165,6 @@ func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = 
 	return t
 
 
-## 传送点上方挂一块中文路牌：洞口太多，光靠图块新手仍可能分不清去哪。
-## below=true 时挂在格子下方，给贴着地图上边缘的出口用。
-func _sign(root: Node2D, cell: Vector2i, text: String, color: Color, below: bool = false) -> void:
-	var label := Label.new()
-	label.text = text
-	label.position = Vector2(cell.x * TILE + 32 - 120, cell.y * TILE + (72 if below else -30))
-	label.custom_minimum_size = Vector2(240, 28)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.z_index = 10
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
-	label.add_theme_constant_override("outline_size", 4)
-	root.add_child(label)
-
-
 ## 屋内场景：18×11 格，正好比一屏略高一点，相机限制由 TileMap 实际范围决定。
 ## 左下角门两格（wall_door 带碰撞），门前一行是回村传送点；
 ## 主角出生在传送点上方一格，避免落地立刻又被传回去。
@@ -239,8 +224,6 @@ func _build_interiors() -> void:
 			_object(tm, int(f[1]), int(f[2]), String(f[0]))
 		var npc_pos: Vector2 = cfg.get("npc_pos", Vector2(8 * TILE + 32, 3 * TILE + 32))
 		root.add_child(_npc(npc_pos, String(cfg["role"]), String(cfg["sprite"])))
-		if String(cfg["role"]) == "inn":
-			_sign(root, Vector2i(5, 4), "旅馆 · 休息 / 复活点", Color(1.0, 0.88, 0.93))
 		root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32)))
 		# 传送点就在门上：踩到门格（两格宽）触发回村
 		root.add_child(_transition(Vector2(8 * TILE + 32, (ih - 1) * TILE + 32),
@@ -326,7 +309,6 @@ func _build_village() -> void:
 	root.add_child(_transition(Vector2(7 * TILE + 32, 11 * TILE + 32),
 			"res://scenes/world/house_inn.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
 			Vector2i(1, 1), "进入旅馆"))
-	_sign(root, Vector2i(7, 11), "旅馆 · 休息 / 复活点", Color(1.0, 0.88, 0.93))
 	# 村民沿横路来回溜达：路线每条都逐格相邻且无障碍，玩家靠近会自动停下
 	var villager_route: Array[Vector2i] = [
 		Vector2i(18, 14), Vector2i(19, 14), Vector2i(20, 14), Vector2i(21, 14),
@@ -339,7 +321,6 @@ func _build_village() -> void:
 	root.add_child(_npc(Vector2(21 * TILE + 32, 16 * TILE + 32), "guard",
 			"res://assets/images/characters/npc_guard.png"))
 	_object(tm, 22, 15, "sign")
-	_sign(root, Vector2i(21, 15), "出口 · 大地图（暂不开放）", Color(1.0, 0.86, 0.86))
 	# 可招募同伴：站在村道下方草地，对话后加入队伍
 	var companion := _npc(Vector2(11 * TILE + 32, 14 * TILE + 32), "companion",
 			"res://assets/images/characters/companion_ling.png")
@@ -349,7 +330,6 @@ func _build_village() -> void:
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
 			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
 			Vector2i(2, 1), "进入山洞"))
-	_sign(root, Vector2i(14, 1), "山洞入口", Color(0.85, 0.92, 1.0), true)
 
 	_save_scene(root, "res://scenes/world/village.tscn")
 
@@ -403,16 +383,13 @@ func _build_cave() -> void:
 	# 下行楼梯（右下角）：踩上去去第二层
 	root.add_child(_transition(Vector2(26 * TILE + 32, 16 * TILE + 32),
 			"res://scenes/world/cave_b2.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1), "下到山洞二层"))
-	_sign(root, Vector2i(26, 16), "下一层 ↓", Color(0.45, 0.9, 1.0))
 	# 两个回村出口都画成黑色洞口并挂路牌，走到任一格都能回村
 	root.add_child(_transition(Vector2(14 * TILE + 32, 16 * TILE + 32),
 			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
 			Vector2i(2, 1), "回村庄"))
-	_sign(root, Vector2i(14, 16), "出口 · 回村", Color(1.0, 0.93, 0.93))
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
 			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
 			Vector2i(2, 1), "回村庄"))
-	_sign(root, Vector2i(14, 0), "出口 · 回村", Color(1.0, 0.93, 0.93), true)
 
 	_save_scene(root, "res://scenes/world/cave.tscn")
 
@@ -462,15 +439,14 @@ func _build_cave_b2() -> void:
 	root.add_child(_transition(Vector2(14 * TILE + 32, 1 * TILE + 32),
 			"res://scenes/world/cave.tscn", Vector2(25 * TILE + 32, 16 * TILE + 32),
 			Vector2i(2, 1), "回到山洞一层"))
-	_sign(root, Vector2i(14, 1), "↑ 上一层 · 回山洞", Color(0.93, 0.78, 0.92))
-	# 二层普通怪：把守三条主路，踩传送点切图会整批重置
-	root.add_child(_monster(Vector2(8 * TILE + 32, 5 * TILE + 32), "skeleton", "cave_b2_skeleton_1", [
+	# 二层普通怪用专用强化数值（HP/攻防都高一层一档），把守三条主路
+	root.add_child(_monster(Vector2(8 * TILE + 32, 5 * TILE + 32), "b2_skeleton", "cave_b2_skeleton_1", [
 		Vector2i(8, 5), Vector2i(9, 5), Vector2i(10, 5), Vector2i(9, 5),
 	]))
-	root.add_child(_monster(Vector2(18 * TILE + 32, 5 * TILE + 32), "bat", "cave_b2_bat_1", [
+	root.add_child(_monster(Vector2(18 * TILE + 32, 5 * TILE + 32), "b2_bat", "cave_b2_bat_1", [
 		Vector2i(18, 5), Vector2i(19, 5), Vector2i(19, 4), Vector2i(18, 4),
 	]))
-	root.add_child(_monster(Vector2(12 * TILE + 32, 16 * TILE + 32), "slime", "cave_b2_slime_1", [
+	root.add_child(_monster(Vector2(12 * TILE + 32, 16 * TILE + 32), "b2_slime", "cave_b2_slime_1", [
 		Vector2i(12, 16), Vector2i(13, 16), Vector2i(14, 16), Vector2i(13, 16),
 	]))
 	# 守关 Boss + 宝箱：Boss 站在宝箱房唯一入口 (24,7)。

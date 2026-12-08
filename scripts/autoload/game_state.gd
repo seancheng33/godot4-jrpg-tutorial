@@ -18,8 +18,17 @@ const DEFAULT_PLAYER := {
 	"atk": 12,
 	"def": 6,
 	"speed": 10,
+	## 准备数值：防御时积累，可用于减伤和强化下一击。每人一条，不共用。
+	"readiness": 0,
 	"gold": 100,
 }
+
+## 职业成长表：状态数值各自涨，魔法师 MP 涨得快、战士 HP/攻击涨得快。
+const ROLE_GROWTH: Dictionary = {
+	"warrior": {"hp": 8, "mp": 3, "atk": 2, "def": 1, "speed": 0},
+	"mage": {"hp": 5, "mp": 6, "atk": 1, "def": 1, "speed": 1},
+}
+const READINESS_MAX := 100
 
 var state: State = State.EXPLORE
 var player: Dictionary = DEFAULT_PLAYER.duplicate()
@@ -60,8 +69,11 @@ var current_monster_id: String = ""
 var current_monster_key: String = ""
 ## 这只怪打倒后会不会刷新，由地图怪物在开战时写入
 var current_monster_respawnable: bool = true
-## 已击败的普通怪：原地倒计时重生，或切换地图时整批重置
+## 已击败的普通怪：记录消失坐标和 30 秒后的重生时刻。过图不再整批清空。
+const FIELD_RESPAWN_SEC := 30.0
 var defeated_monsters: Dictionary = {}
+## 刚触发战斗的那只怪消失时的格子，战斗结算写回它的击败记录
+var current_monster_cell: Vector2i = Vector2i.ZERO
 ## 已击败的剧情怪/Boss：永久保留，切地图也不会复活（宝箱封印靠它）
 var permanent_defeated: Dictionary = {}
 
@@ -70,14 +82,37 @@ func is_monster_defeated(key: String) -> bool:
 	return key != "" and (defeated_monsters.has(key) or permanent_defeated.has(key))
 
 
-## respawnable=true 的怪进「可刷新」名单，false 的怪（Boss）进永久名单
-func mark_monster_defeated(key: String, respawnable: bool = true) -> void:
+## respawnable=true 的怪记下消失坐标和 30 秒倒计时，false 的怪（Boss）进永久名单
+func mark_monster_defeated(key: String, respawnable: bool = true, cell: Vector2i = Vector2i.ZERO) -> void:
 	if key == "":
 		return
 	if respawnable:
-		defeated_monsters[key] = true
+		defeated_monsters[key] = {
+			"cell": [cell.x, cell.y],
+			"respawn_at": Time.get_ticks_msec() + int(FIELD_RESPAWN_SEC * 1000.0),
+		}
 	else:
 		permanent_defeated[key] = true
+
+
+## 怪物消失时站在哪一格。旧档只存了 true，没有坐标时返回零向量。
+func defeated_monster_cell(key: String) -> Vector2i:
+	var rec: Variant = defeated_monsters.get(key, {})
+	if rec is Dictionary:
+		var cell: Variant = (rec as Dictionary).get("cell", [])
+		if cell is Array and (cell as Array).size() >= 2:
+			return Vector2i(int(cell[0]), int(cell[1]))
+	return Vector2i.ZERO
+
+
+## 剩余刷新秒数；<=0 表示可以立刻出现，-1 表示没有这条记录
+func defeated_monster_remaining(key: String) -> float:
+	if not defeated_monsters.has(key):
+		return -1.0
+	var rec: Variant = defeated_monsters[key]
+	if rec is Dictionary:
+		return maxf(0.0, (float((rec as Dictionary).get("respawn_at", 0)) - float(Time.get_ticks_msec())) / 1000.0)
+	return FIELD_RESPAWN_SEC
 
 
 ## 怪物原地倒计时重生后清除击败标记，允许再次挑战
@@ -109,29 +144,70 @@ func is_explore() -> bool:
 	return state == State.EXPLORE
 
 
-## 加经验，达到阈值就升级。返回本次升了几级。
+## 加经验（主角快捷入口）。每名角色各自升级，胜利经验不再全队共享。
 func add_exp(amount: int) -> int:
-	player["exp"] = int(player["exp"]) + amount
+	return add_member_exp("hero", amount)
+
+
+## 给指定队员加经验，按他自己的职业表和成长数值升级。返回升了几级。
+func add_member_exp(member_id: String, amount: int) -> int:
+	if amount <= 0:
+		return 0
+	var st := member_state(member_id)
+	if st.is_empty():
+		return 0
+	st["exp"] = int(st.get("exp", 0)) + amount
 	var levels := 0
-	while int(player["exp"]) >= exp_to_next_level():
-		player["exp"] = int(player["exp"]) - exp_to_next_level()
-		player["level"] = int(player["level"]) + 1
-		player["max_hp"] = int(player["max_hp"]) + 8
-		player["max_mp"] = int(player["max_mp"]) + 4
-		player["atk"] = int(player["atk"]) + 2
-		player["def"] = int(player["def"]) + 1
-		player["hp"] = int(player["max_hp"])
-		player["mp"] = int(player["max_mp"])
+	var guard := 0
+	while int(st["exp"]) >= exp_to_next_for(member_id) and guard < 100:
+		st["exp"] = int(st["exp"]) - exp_to_next_for(member_id)
+		st["level"] = int(st.get("level", 1)) + 1
+		var growth: Dictionary = ROLE_GROWTH.get(role_of(member_id), ROLE_GROWTH["warrior"])
+		for stat in ["hp", "mp", "atk", "def", "speed"]:
+			var delta := int(growth.get(stat, 0))
+			if delta == 0:
+				continue
+			if stat == "hp" or stat == "mp":
+				st["max_" + stat] = int(st.get("max_" + stat, 0)) + delta
+			else:
+				st[stat] = int(st.get(stat, 0)) + delta
+		st["hp"] = int(st.get("max_hp", 1))
+		st["mp"] = int(st.get("max_mp", 0))
 		levels += 1
+		guard += 1
 	if levels > 0:
 		EventBus.player_stats_changed.emit()
-		EventBus.toast.emit("升级了！现在是 Lv.%d" % int(player["level"]))
+		EventBus.toast.emit("%s 升到 Lv.%d" % [
+			DataLoader.companion_name(member_id), int(st["level"]),
+		])
 	return levels
 
 
-## 升到下一级所需经验：等级越高越多。
+## 每名角色自己的升级经验：魔法师略快，战士略慢。
+func exp_to_next_for(member_id: String) -> int:
+	var st := member_state(member_id)
+	var lv := int(st.get("level", 1)) if not st.is_empty() else 1
+	if role_of(member_id) == "mage":
+		return 16 + lv * 8
+	return 20 + lv * 10
+
+
 func exp_to_next_level() -> int:
-	return 20 + int(player["level"]) * 10
+	return exp_to_next_for("hero")
+
+
+## 准备数值：只在战斗中积累，上限 100，旅馆休息后清零。
+func add_readiness(member_id: String, amount: int) -> int:
+	var st := member_state(member_id)
+	if st.is_empty():
+		return 0
+	var before := int(st.get("readiness", 0))
+	st["readiness"] = clampi(before + amount, 0, READINESS_MAX)
+	return int(st["readiness"]) - before
+
+
+func readiness_of(member_id: String) -> int:
+	return int(member_state(member_id).get("readiness", 0))
 
 
 ## 治疗：加血但不能超过上限。返回实际回复量。
@@ -174,10 +250,12 @@ func rest_at_inn() -> void:
 func restore_party_full() -> void:
 	player["hp"] = int(player.get("max_hp", 0))
 	player["mp"] = int(player.get("max_mp", 0))
+	player["readiness"] = 0
 	for id in companion_stats.keys():
 		var st: Dictionary = companion_stats[id]
 		st["hp"] = int(st.get("max_hp", 0))
 		st["mp"] = int(st.get("max_mp", 0))
+		st["readiness"] = 0
 
 
 func _party_hp_total() -> int:
@@ -308,27 +386,13 @@ func _init_companion_state(member_id: String) -> void:
 	var max_mp := int(data.get("max_mp", 0))
 	companion_stats[member_id] = {
 		"level": int(data.get("level", 1)),
+		"exp": 0,
+		"readiness": 0,
 		"hp": max_hp, "max_hp": max_hp,
 		"mp": max_mp, "max_mp": max_mp,
 		"atk": int(data.get("atk", 1)), "def": int(data.get("def", 0)),
 		"speed": int(data.get("speed", 1)),
 	}
-
-
-## 同伴升级：经验跟着主角一起走，属性小幅成长并回满状态
-func level_up_companion(member_id: String, levels: int) -> void:
-	if levels <= 0:
-		return
-	var st := member_state(member_id)
-	if st.is_empty():
-		return
-	st["level"] = int(st.get("level", 1)) + levels
-	st["max_hp"] = int(st.get("max_hp", 1)) + levels * 6
-	st["max_mp"] = int(st.get("max_mp", 0)) + levels * 3
-	st["atk"] = int(st.get("atk", 1)) + levels
-	st["def"] = int(st.get("def", 0)) + levels
-	st["hp"] = int(st.get("max_hp", 1))
-	st["mp"] = int(st.get("max_mp", 0))
 
 
 ## 队伍里是否已有某个同伴
@@ -449,6 +513,7 @@ func restore_from_save(data: Dictionary) -> void:
 		return_position = Vector2(float(pos[0]), float(pos[1]))
 	current_monster_id = ""
 	current_monster_key = ""
+	current_monster_cell = Vector2i.ZERO
 	pending_spawn = Vector2.ZERO
 	EventBus.player_stats_changed.emit()
 	EventBus.inventory_changed.emit()

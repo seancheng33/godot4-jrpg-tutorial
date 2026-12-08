@@ -1,30 +1,31 @@
 extends Control
-## 战斗场景：队伍回合制核心循环。
+## 战斗场景：队伍回合制。己方立绘在左侧一列，怪物在右侧一列。
 ##
-## 一个回合的流程：
-##   1. 比较敌方速度和己方最快队员的速度，快的先动；
-##   2. 玩家方按队伍顺序，让每名存活队员各选一条指令（战士和魔法师的指令不同）；
-##   3. 玩家方全部行动完后，敌人攻击一名存活队员；
-##   4. 判断敌人是否倒下、己方是否全员倒下，没有就进入下一回合。
+## 每回合：
+##   1. 比较敌方最快速度和己方最快队员，快的先动；
+##   2. 己方每名存活队员依次选指令（攻击类还要选打哪只怪）；
+##   3. 每只存活怪物依次挑一名存活队员攻击；
+##   4. 判胜负。全队倒下才算战败，所有怪物倒下才算胜利。
 ##
-## 关键点：同伴不是装饰。他有独立的 HP/MP、独立的行动轮次，
-## 也能从共享背包里拿道具给任意队友用。
-## 敌人先手时这一回合敌人已经在回合开头打过了，_enemy_acted 防止它再打一次。
+## 三名角色各有自己的状态数值（HP/MP/攻防）、准备数值（readiness）
+## 和系统数值（等级/独立经验）。胜利经验按人头结算，不再全队共享。
 
 enum Phase { PLAYER_TURN, RESOLVE, ENEMY_TURN, FINISHED }
-enum ItemStep { NONE, LIST, TARGET }
+enum MenuStep { NONE, ITEM_LIST, ITEM_TARGET, ENEMY_TARGET }
 
-## 六个按钮槽位固定，具体装什么技能按当前行动者的职业动态填。
-## 战士：攻击 / 重击 / （隐藏）/ 防御 / 道具 / 逃跑
-## 魔法师：攻击 / 火球术 / 治疗术 / 防御 / 道具 / 逃跑
 const BUTTON_SLOTS: Array[String] = ["BtnAttack", "BtnMagic", "BtnHeal", "BtnDefend", "BtnItem", "BtnRun"]
-## 队伍站位：主角在左，后续同伴依次往右/下错开，避免立绘互相盖住。
+## 左列是队员，右列是怪物。1.5 倍缩放让四个人刚好排进一屏。
 const ALLY_POSITIONS: Array[Vector2] = [
-	Vector2(240, 280), Vector2(430, 330), Vector2(120, 360), Vector2(520, 270),
+	Vector2(180, 64), Vector2(180, 172), Vector2(180, 280), Vector2(180, 388),
 ]
+const ENEMY_POSITIONS: Array[Vector2] = [
+	Vector2(720, 64), Vector2(720, 172), Vector2(720, 280), Vector2(720, 388),
+]
+const SPRITE_SCALE := 1.5
+const LETTERS: Array[String] = ["A", "B", "C", "D"]
 
 var ally_units: Array[Dictionary] = []
-var enemy_unit: Dictionary = {}
+var enemy_units: Array[Dictionary] = []
 var enemy_data: Dictionary = {}
 var phase: Phase = Phase.PLAYER_TURN
 var _monster_id: String = ""
@@ -36,19 +37,20 @@ var _result_victory := false
 var _result_reward: Dictionary = {}
 var active_index := -1
 var _acted: Array[bool] = []
-var _item_step: ItemStep = ItemStep.NONE
+var _menu_step: MenuStep = MenuStep.NONE
 var _pending_item_id := ""
+var _pending_skill_id := ""
 
-## 战斗特效：运行时生成，避免场景文件里堆一堆只用于一瞬间的节点。
 var _slash: ColorRect = null
 var _projectile: ColorRect = null
 
 @onready var battle_layer: Node2D = $BattleLayer
+@onready var background: TextureRect = $BattleLayer/Background
+@onready var target_label: Label = $TargetWindow/Margin/TargetLabel
 @onready var enemy_sprite: Sprite2D = $BattleLayer/EnemySprite
 @onready var hero_sprite: Sprite2D = $BattleLayer/HeroSprite
 @onready var ally_rows: VBoxContainer = $StatusWindow/Margin/StatusRows/AllyRows
-@onready var enemy_label: Label = $EnemyWindow/Margin/EnemyRows/EnemyLabel
-@onready var enemy_hp_bar: ProgressBar = $EnemyWindow/Margin/EnemyRows/EnemyHpBar
+@onready var enemy_rows: VBoxContainer = $EnemyWindow/Margin/EnemyRows
 @onready var log_label: RichTextLabel = $MessageWindow/Margin/LogLabel
 @onready var actor_label: Label = $CommandWindow/Margin/Rows/ActorLabel
 @onready var command_menu: VBoxContainer = $CommandWindow/Margin/Rows/CommandMenu
@@ -60,23 +62,22 @@ var _projectile: ColorRect = null
 
 
 func _ready() -> void:
-	# 战斗场景根节点挂在 SceneHost（Node2D）下，锚点不会自动撑满视口，
-	# 底部锚定的指令窗/状态窗会被算到屏幕外，这里显式对齐并跟随窗口变化。
 	_fit_to_viewport()
 	get_viewport().size_changed.connect(_fit_to_viewport)
 	_monster_id = GameState.current_monster_id
 	if _monster_id.is_empty():
-		_monster_id = "slime"  # 单独测试战斗场景时的兜底
+		_monster_id = "slime"
 	enemy_data = DataLoader.get_monster(_monster_id)
 	if enemy_data.is_empty():
 		push_error("Battle: 未知怪物 id %s" % _monster_id)
 		_show_result(false, {}, ["Unknown monster, battle cancelled."])
 		return
-	_setup_units()
+	_setup_allies()
+	_setup_enemies()
 	_setup_ui()
 	_connect_commands()
 	GameState.set_state(GameState.State.BATTLE)
-	_log("野生的 %s 出现了！" % enemy_data.get("name", "怪物"))
+	_log("野生的 %s 出现了！" % _enemy_group_name())
 	_start_turn()
 
 
@@ -86,9 +87,8 @@ func _fit_to_viewport() -> void:
 	size = get_viewport_rect().size
 
 
-## 按 GameState.party 建立战斗单位。数值从 GameState.member_state 取，
-## 所以上一场战斗扣掉的 HP/MP 会延续到这一场，而不是每次满血重来。
-func _setup_units() -> void:
+## 己方数值全部来自 GameState 中每名角色自己那份，互不共用。
+func _setup_allies() -> void:
 	ally_units.clear()
 	for i in range(mini(GameState.party.size(), GameState.PARTY_SLOTS)):
 		var member_id := String(GameState.party[i])
@@ -96,31 +96,78 @@ func _setup_units() -> void:
 		if st.is_empty():
 			continue
 		var sprite: Sprite2D = hero_sprite if i == 0 else _create_ally_sprite(i, member_id)
+		sprite.position = ALLY_POSITIONS[i]
+		sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 		ally_units.append({
 			"member_id": member_id,
 			"name": DataLoader.companion_name(member_id),
 			"role": GameState.role_of(member_id),
 			"role_name": GameState.role_name_of(member_id),
-			"level": int(st.get("level", 1)),
+			"level": int(st.get("level", 1)), "exp": int(st.get("exp", 0)),
 			"hp": int(st.get("hp", 1)), "max_hp": int(st.get("max_hp", 1)),
 			"mp": int(st.get("mp", 0)), "max_mp": int(st.get("max_mp", 0)),
 			"atk": int(st.get("atk", 1)), "def": int(st.get("def", 0)),
 			"speed": int(st.get("speed", 1)),
+			"readiness": int(st.get("readiness", 0)),
 			"defending": false,
 			"sprite": sprite,
 			"slot_skills": _build_slot_skills(member_id),
 			"ui": {},
 		})
-	enemy_unit = {
-		"name": enemy_data.get("name", "怪物"),
-		"hp": int(enemy_data.get("hp", 1)), "max_hp": int(enemy_data.get("hp", 1)),
-		"mp": 0, "max_mp": 0,
-		"atk": int(enemy_data.get("atk", 1)), "def": int(enemy_data.get("def", 0)),
-		"speed": int(enemy_data.get("speed", 1)), "is_player": false,
-	}
 
 
-## 把队员的技能 id 摆进六个按钮槽，空串表示该槽位对这名队员隐藏。
+## 每次战斗随机 2 或 4 只。Boss 战保留 Boss，其余位置补小怪。
+func _setup_enemies() -> void:
+	enemy_units.clear()
+	var count := 2 if randf() < 0.5 else 4
+	var ids: Array[String] = []
+	if bool(enemy_data.get("is_boss", false)):
+		ids.append(_monster_id)
+		var minions: Array[String] = ["slime", "bat", "skeleton", "slime"]
+		for i in range(count - 1):
+			ids.append(minions[i % minions.size()])
+	else:
+		for _i in range(count):
+			ids.append(_monster_id)
+	for i in range(ids.size()):
+		var data := DataLoader.get_monster(ids[i])
+		if data.is_empty():
+			continue
+		var sprite: Sprite2D = enemy_sprite if i == 0 else _create_enemy_sprite(i)
+		sprite.position = ENEMY_POSITIONS[i]
+		var path := String(data.get("battle_sprite", ""))
+		if path != "":
+			sprite.texture = load(path)
+		# 怪物战斗图是 128×128，主角是 64×64；统一缩到 96px 高才不会叠成一坨
+		var tex: Texture2D = sprite.texture
+		var size: Vector2 = tex.get_size() if tex != null else Vector2(64, 64)
+		var fit := 96.0 / maxf(size.x, 1.0)
+		sprite.scale = Vector2(fit, fit)
+		var hp := int(data.get("hp", 1))
+		var rank := String(data.get("rank", "boss" if bool(data.get("is_boss", false)) else "normal"))
+		enemy_units.append({
+			"id": ids[i], "index": i,
+			"name": "%s %s" % [String(data.get("name", "怪物")), LETTERS[i % LETTERS.size()]],
+			"base_name": String(data.get("name", "怪物")),
+			"rank": rank,
+			"hp": hp, "max_hp": hp,
+			"atk": int(data.get("atk", 1)), "def": int(data.get("def", 0)),
+			"speed": int(data.get("speed", 1)),
+			"exp": int(data.get("exp", 0)), "gold": int(data.get("gold", 0)),
+			"drop": String(data.get("drop", "")), "drop_rate": float(data.get("drop_rate", 0.0)),
+			"is_boss": bool(data.get("is_boss", false)),
+			"sprite": sprite, "ui": {},
+		})
+
+
+func _enemy_group_name() -> String:
+	if enemy_units.is_empty():
+		return "怪物"
+	if enemy_units.size() == 1:
+		return String(enemy_units[0]["base_name"])
+	return "%s 等 %d 只" % [String(enemy_units[0]["base_name"]), enemy_units.size()]
+
+
 func _build_slot_skills(member_id: String) -> Array[String]:
 	var slots: Array[String] = ["", "", "", "", "", ""]
 	var ids := GameState.skills_for(member_id)
@@ -141,12 +188,9 @@ func _build_slot_skills(member_id: String) -> Array[String]:
 	return slots
 
 
-## 同伴立绘运行时创建：场景文件只预置主角，队伍增员不用改 tscn。
 func _create_ally_sprite(index: int, member_id: String) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.name = "AllySprite%d" % (index + 1)
-	sprite.scale = Vector2(3, 3)
-	sprite.position = ALLY_POSITIONS[index % ALLY_POSITIONS.size()]
 	var path := String(DataLoader.get_companion(member_id).get("portrait", "res://assets/images/characters/hero.png"))
 	var tex := load(path) as Texture2D
 	if tex != null:
@@ -158,8 +202,13 @@ func _create_ally_sprite(index: int, member_id: String) -> Sprite2D:
 	return sprite
 
 
-## 指令按钮只连一次信号，具体执行哪条技能由按钮上的 meta 决定，
-## 换人行动时刷新 meta 和文字即可。
+func _create_enemy_sprite(index: int) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.name = "EnemySprite%d" % (index + 1)
+	battle_layer.add_child(sprite)
+	return sprite
+
+
 func _connect_commands() -> void:
 	for btn_name in BUTTON_SLOTS:
 		var btn: Button = command_menu.get_node_or_null(btn_name) as Button
@@ -176,12 +225,7 @@ func _connect_commands() -> void:
 
 
 func _setup_ui() -> void:
-	var sprite_path := String(enemy_data.get("battle_sprite", ""))
-	if sprite_path != "":
-		enemy_sprite.texture = load(sprite_path)
-	# 主角行走图是 3×4，这里只显示朝下的第 0 帧。
-	# 场景里的 HeroSprite 没有预设 texture，必须先 load 再包 AtlasTexture，
-	# 否则 atlas.atlas 为空，战斗时主角会整个人消失。
+	_build_battle_background()
 	var hero_tex := load("res://assets/images/characters/hero.png") as Texture2D
 	var atlas := AtlasTexture.new()
 	atlas.atlas = hero_tex
@@ -189,6 +233,7 @@ func _setup_ui() -> void:
 	hero_sprite.texture = atlas
 	_setup_effects()
 	_build_ally_ui()
+	_build_enemy_ui()
 	result_panel.visible = false
 	item_menu.visible = false
 	actor_label.text = ""
@@ -196,8 +241,44 @@ func _setup_ui() -> void:
 	_update_info()
 
 
-## 每名队员一行状态：头像 + 名字/职业 + HP 条 + MP 条。
-## 轮到谁行动就在名字前加箭头，玩家一眼看得到当前是谁在选指令。
+## 参考图的洞窟横版战场：灰石砖墙 + 土地 + 几簇蓝光晶体。
+## 画成 288×162 的小图再最近邻放大，保持像素风又不占资源文件。
+func _build_battle_background() -> void:
+	var w := 288
+	var h := 162
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261208
+	for y in range(h):
+		for x in range(w):
+			var c: Color
+			if y < 104:
+				var row := y / 8
+				var shift := 8 if row % 2 == 1 else 0
+				var v := rng.randf_range(-0.035, 0.035)
+				var base := 0.15 + v
+				if y % 8 == 0 or (x + shift) % 16 == 0:
+					c = Color(0.07, 0.08, 0.12, 1)
+				else:
+					c = Color(base * 0.88, base * 0.92, base * 1.2, 1)
+			else:
+				var v2 := rng.randf_range(-0.03, 0.03)
+				c = Color(0.32 + v2, 0.29 + v2, 0.27 + v2, 1)
+			img.set_pixel(x, y, c)
+	for origin in [[30, 86], [150, 92], [250, 80]]:
+		for dy in range(14):
+			for dx in range(9):
+				var x := int(origin[0]) + dx
+				var y := int(origin[1]) - dy
+				if x < 0 or x >= w or y < 0 or y >= h:
+					continue
+				if absi(dx - 4) * 3 <= 14 - dy:
+					img.set_pixel(x, y, Color(0.30, 0.72, 1.0, 1))
+	var tex := ImageTexture.create_from_image(img)
+	background.texture = tex
+	background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
 func _build_ally_ui() -> void:
 	for child in ally_rows.get_children():
 		ally_rows.remove_child(child)
@@ -207,7 +288,6 @@ func _build_ally_ui() -> void:
 		var row := HBoxContainer.new()
 		row.name = "AllyRow_%d" % i
 		row.add_theme_constant_override("separation", 6)
-
 		var portrait_path := "res://assets/images/characters/hero.png"
 		if String(unit["member_id"]) != "hero":
 			portrait_path = String(DataLoader.get_companion(String(unit["member_id"])).get("portrait", portrait_path))
@@ -218,77 +298,79 @@ func _build_ally_ui() -> void:
 			atlas.region = Rect2(0, 0, 64, 64)
 			var portrait := TextureRect.new()
 			portrait.texture = atlas
-			portrait.custom_minimum_size = Vector2(36, 36)
+			portrait.custom_minimum_size = Vector2(30, 30)
 			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			row.add_child(portrait)
-
 		var box := VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_theme_constant_override("separation", 1)
+		box.add_theme_constant_override("separation", 0)
 		var label := Label.new()
-		label.text = String(unit["name"])
 		box.add_child(label)
-		var hp_row := HBoxContainer.new()
-		var hp_title := Label.new()
-		hp_title.text = "HP"
-		hp_title.custom_minimum_size = Vector2(28, 0)
-		hp_row.add_child(hp_title)
-		var hp_bar := ProgressBar.new()
-		hp_bar.custom_minimum_size = Vector2(0, 14)
-		hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hp_bar.max_value = maxf(float(unit["max_hp"]), 1.0)
-		hp_bar.value = float(unit["hp"])
-		hp_bar.show_percentage = false
-		var hp_style := StyleBoxFlat.new()
-		hp_style.bg_color = Color(0.85, 0.25, 0.25, 1)
-		hp_bar.add_theme_stylebox_override("fill", hp_style)
-		hp_row.add_child(hp_bar)
+		var hp_bar := _make_bar(Color(0.85, 0.25, 0.25, 1))
+		var mp_bar := _make_bar(Color(0.3, 0.5, 0.95, 1))
 		var hp_num := Label.new()
-		hp_num.custom_minimum_size = Vector2(74, 0)
-		hp_row.add_child(hp_num)
-		box.add_child(hp_row)
-
-		var mp_row := HBoxContainer.new()
-		var mp_title := Label.new()
-		mp_title.text = "MP"
-		mp_title.custom_minimum_size = Vector2(28, 0)
-		mp_row.add_child(mp_title)
-		var mp_bar := ProgressBar.new()
-		mp_bar.custom_minimum_size = Vector2(0, 14)
-		mp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mp_bar.max_value = maxf(float(unit["max_mp"]), 1.0)
-		mp_bar.value = float(unit["mp"])
-		mp_bar.show_percentage = false
-		var mp_style := StyleBoxFlat.new()
-		mp_style.bg_color = Color(0.3, 0.5, 0.95, 1)
-		mp_bar.add_theme_stylebox_override("fill", mp_style)
-		mp_row.add_child(mp_bar)
 		var mp_num := Label.new()
-		mp_num.custom_minimum_size = Vector2(74, 0)
+		hp_num.custom_minimum_size = Vector2(60, 0)
+		mp_num.custom_minimum_size = Vector2(60, 0)
+		var hp_row := HBoxContainer.new()
+		hp_row.add_child(_small_label("HP"))
+		hp_row.add_child(hp_bar)
+		hp_row.add_child(hp_num)
+		var mp_row := HBoxContainer.new()
+		mp_row.add_child(_small_label("MP"))
+		mp_row.add_child(mp_bar)
 		mp_row.add_child(mp_num)
+		box.add_child(hp_row)
 		box.add_child(mp_row)
-
 		row.add_child(box)
 		ally_rows.add_child(row)
-		unit["ui"] = {
-			"label": label, "hp_bar": hp_bar, "hp_num": hp_num,
-			"mp_bar": mp_bar, "mp_num": mp_num,
-		}
+		unit["ui"] = {"label": label, "hp_bar": hp_bar, "hp_num": hp_num,
+			"mp_bar": mp_bar, "mp_num": mp_num}
 
 
-## 两个一次性特效节点：白色斩击光条 + 火球方块
+func _build_enemy_ui() -> void:
+	for child in enemy_rows.get_children():
+		enemy_rows.remove_child(child)
+		child.queue_free()
+	for i in range(enemy_units.size()):
+		var unit: Dictionary = enemy_units[i]
+		var label := Label.new()
+		var bar := _make_bar(Color(0.4, 0.85, 0.4, 1))
+		bar.custom_minimum_size = Vector2(0, 12)
+		enemy_rows.add_child(label)
+		enemy_rows.add_child(bar)
+		unit["ui"] = {"label": label, "bar": bar}
+
+
+func _small_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.custom_minimum_size = Vector2(24, 0)
+	return label
+
+
+func _make_bar(color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 12)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.show_percentage = false
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	bar.add_theme_stylebox_override("fill", style)
+	return bar
+
+
 func _setup_effects() -> void:
 	_slash = ColorRect.new()
-	_slash.size = Vector2(120, 10)
+	_slash.size = Vector2(90, 8)
 	_slash.color = Color(1, 1, 1, 0.95)
 	_slash.pivot_offset = _slash.size * 0.5
 	_slash.rotation = -0.55
 	_slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slash.visible = false
 	battle_layer.add_child(_slash)
-
 	_projectile = ColorRect.new()
-	_projectile.size = Vector2(18, 18)
+	_projectile.size = Vector2(14, 14)
 	_projectile.color = Color(1.0, 0.45, 0.12, 1.0)
 	_projectile.rotation = PI * 0.25
 	_projectile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -296,33 +378,30 @@ func _setup_effects() -> void:
 	battle_layer.add_child(_projectile)
 
 
-## 近身攻击：冲上去 → 命中闪光/跳伤害数字 → 退回原位。
 func _animate_melee(attacker: Sprite2D, target: Sprite2D, dmg: int, sound: String = "") -> void:
 	var from: Vector2 = attacker.position
 	var delta: Vector2 = target.position - from
-	var lunge: Vector2 = from + delta.normalized() * mini(delta.length() * 0.55, 170.0)
+	var lunge: Vector2 = from + delta.normalized() * mini(delta.length() * 0.5, 160.0)
 	var tween := create_tween()
 	tween.tween_property(attacker, "position", lunge, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(func():
 		_show_hit(target, dmg)
 		if sound != "":
 			AudioManager.play(sound))
-	tween.tween_interval(0.12)
-	tween.tween_property(attacker, "position", from, 0.18).set_trans(Tween.TRANS_QUAD)
+	tween.tween_interval(0.10)
+	tween.tween_property(attacker, "position", from, 0.16).set_trans(Tween.TRANS_QUAD)
 	await tween.finished
 
 
-## 火球：从施法者飞到目标，落点再走通用命中特效
 func _animate_fireball(target: Sprite2D, dmg: int, caster: Sprite2D) -> void:
 	if _projectile == null:
 		return
-	var from: Vector2 = caster.position
-	_projectile.position = from - Vector2(9, 9)
+	_projectile.position = caster.position - Vector2(7, 7)
 	_projectile.modulate.a = 1.0
 	_projectile.visible = true
 	var tween := create_tween()
-	tween.tween_property(_projectile, "position", target.position - Vector2(9, 9), 0.30).set_trans(Tween.TRANS_LINEAR)
-	tween.parallel().tween_property(_projectile, "rotation", PI * 2.25, 0.30)
+	tween.tween_property(_projectile, "position", target.position - Vector2(7, 7), 0.26).set_trans(Tween.TRANS_LINEAR)
+	tween.parallel().tween_property(_projectile, "rotation", PI * 2.25, 0.26)
 	tween.tween_callback(func():
 		_projectile.visible = false
 		_show_hit(target, dmg)
@@ -330,39 +409,36 @@ func _animate_fireball(target: Sprite2D, dmg: int, caster: Sprite2D) -> void:
 	await tween.finished
 
 
-## 命中瞬间：斩击白光 + 目标泛红 + 伤害数字上浮
 func _show_hit(target: Sprite2D, dmg: int) -> void:
 	if _slash != null:
-		_slash.global_position = target.position + Vector2(-60, -80)
+		_slash.global_position = target.position + Vector2(-48, -70)
 		_slash.modulate.a = 1.0
 		_slash.visible = true
 	var tween := create_tween()
 	tween.tween_property(_slash, "modulate:a", 0.0, 0.16)
-	tween.parallel().tween_property(target, "modulate", Color.WHITE, 0.22)
+	tween.parallel().tween_property(target, "modulate", Color.WHITE, 0.20)
 	tween.tween_callback(func(): _slash.visible = false)
 	target.modulate = Color(1.0, 0.35, 0.35, 1.0)
-	_spawn_float_text(target.position + Vector2(-22, -130), str(dmg), Color(1.0, 0.3, 0.3, 1.0))
+	_spawn_float_text(target.position + Vector2(-18, -100), str(dmg), Color(1.0, 0.3, 0.3, 1.0))
 
 
-## 治疗/防御/逃跑失败这类没有位移的动作，用颜色脉冲和飘字给反馈
 func _animate_buff(target: Sprite2D, color: Color, text: String) -> void:
 	target.modulate = color
-	_spawn_float_text(target.position + Vector2(-22, -120), text, color)
+	_spawn_float_text(target.position + Vector2(-18, -92), text, color)
 	var tween := create_tween()
-	tween.tween_property(target, "modulate", Color.WHITE, 0.40)
+	tween.tween_property(target, "modulate", Color.WHITE, 0.36)
 	await tween.finished
 
 
 func _animate_shake(target: Sprite2D) -> void:
 	var from: Vector2 = target.position
 	var tween := create_tween()
-	tween.tween_property(target, "position", from + Vector2(-14, 0), 0.06)
-	tween.tween_property(target, "position", from + Vector2(14, 0), 0.10)
+	tween.tween_property(target, "position", from + Vector2(-12, 0), 0.06)
+	tween.tween_property(target, "position", from + Vector2(12, 0), 0.10)
 	tween.tween_property(target, "position", from, 0.06)
 	await tween.finished
 
 
-## 伤害数字用放大代替改字号：Fusion Pixel 是 12px 点阵，字号调大会渲染成空白
 func _spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
 	var label := Label.new()
 	label.text = text
@@ -372,12 +448,11 @@ func _spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle_layer.add_child(label)
 	var tween := create_tween()
-	tween.tween_property(label, "position", pos + Vector2(0, -40), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.55)
+	tween.tween_property(label, "position", pos + Vector2(0, -36), 0.50)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.50)
 	tween.tween_callback(func(): label.queue_free())
 
 
-## 回合开始：按速度决定敌我先手，然后队员依次行动
 func _start_turn() -> void:
 	if _check_end():
 		return
@@ -391,12 +466,12 @@ func _start_turn() -> void:
 	_set_menu_enabled(false)
 	_log("—— 第 %d 回合 ——" % _turn)
 	_update_info()
-	var fastest := 0
+	var ally_fastest := 0
 	for unit in ally_units:
-		if int(unit["hp"]) > 0 and int(unit["speed"]) > fastest:
-			fastest = int(unit["speed"])
-	if int(enemy_unit["speed"]) > fastest:
-		_log("%s 速度更快，抢先出手！" % enemy_unit["name"])
+		if int(unit["hp"]) > 0 and int(unit["speed"]) > ally_fastest:
+			ally_fastest = int(unit["speed"])
+	if _fastest_enemy_speed() > ally_fastest:
+		_log("怪物速度更快，抢先出手！")
 		await _enemy_turn()
 		if _check_end():
 			return
@@ -404,7 +479,6 @@ func _start_turn() -> void:
 	_next_ally()
 
 
-## 找下一个还没行动的存活队员。全部行动完就轮到敌人。
 func _next_ally() -> void:
 	if _check_end():
 		return
@@ -425,18 +499,16 @@ func _open_player_menu(unit: Dictionary) -> void:
 	_apply_slot_buttons(unit)
 	_set_menu_enabled(true)
 	_update_info()
-	var btn: Button = command_menu.get_node_or_null("BtnAttack") as Button
-	if btn == null or not btn.visible:
-		for child in command_menu.get_children():
-			var candidate := child as Button
-			if candidate != null and candidate.visible:
-				btn = candidate
-				break
-	if btn != null:
-		btn.grab_focus()
+	var first: Button = null
+	for child in command_menu.get_children():
+		var btn := child as Button
+		if btn != null and btn.visible:
+			first = btn
+			break
+	if first != null:
+		first.grab_focus()
 
 
-## 按职业把技能填进按钮：魔法师有火球/治疗，战士有重击。
 func _apply_slot_buttons(unit: Dictionary) -> void:
 	var slots: Array[String] = unit["slot_skills"]
 	for i in range(BUTTON_SLOTS.size()):
@@ -454,12 +526,11 @@ func _apply_slot_buttons(unit: Dictionary) -> void:
 
 func _set_menu_enabled(enabled: bool) -> void:
 	if not enabled:
-		_close_item_menu()  # 先收道具子菜单，它会把指令菜单亮回来
+		_close_item_menu()
 	command_menu.visible = enabled
 	_busy = not enabled
 
 
-## 键盘快捷操作：1–6 选指令，道具/目标菜单里 1–9 选项、0 返回。
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
@@ -476,7 +547,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if item_menu.visible:
 		if digit == 0:
-			if _item_step == ItemStep.TARGET:
+			if _menu_step == MenuStep.ENEMY_TARGET:
+				_pending_skill_id = ""
+				_close_item_menu()
+			elif _menu_step == MenuStep.ITEM_TARGET:
 				_open_item_list()
 			else:
 				_close_item_menu()
@@ -536,7 +610,7 @@ func _active_unit() -> Dictionary:
 	return ally_units[active_index]
 
 
-## 当前队员选了一条指令
+## 攻击类指令要先选打哪只怪；防御/治疗/逃跑直接结算。
 func on_command(skill_id: String) -> void:
 	if phase != Phase.PLAYER_TURN or _busy:
 		return
@@ -550,36 +624,87 @@ func on_command(skill_id: String) -> void:
 		_log("MP 不够！")
 		AudioManager.play("menu_error")
 		return
+	if String(skill.get("target", "enemy")) == "enemy":
+		_pending_skill_id = skill_id
+		_show_enemy_target_menu()
+		return
 	_acted[active_index] = true
 	_set_menu_enabled(false)
-	await _resolve_action(unit, skill_id, skill)
+	await _resolve_action(unit, skill_id, skill, -1)
 
 
-func _resolve_action(unit: Dictionary, skill_id: String, skill: Dictionary) -> void:
+func _show_enemy_target_menu() -> void:
+	_clear_menu_buttons()
+	for enemy in enemy_units:
+		if int(enemy["hp"]) <= 0:
+			continue
+		var idx := int(enemy["index"])
+		var btn := Button.new()
+		btn.text = "攻击 %s（HP %d/%d）" % [enemy["name"], int(enemy["hp"]), int(enemy["max_hp"])]
+		btn.flat = true
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.pressed.connect(func(): on_enemy_target_picked(idx))
+		item_menu.add_child(btn)
+	var back := Button.new()
+	back.text = "返回"
+	back.flat = true
+	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	back.pressed.connect(func():
+		_pending_skill_id = ""
+		_close_item_menu())
+	item_menu.add_child(back)
+	_menu_step = MenuStep.ENEMY_TARGET
+	item_menu.visible = true
+	command_menu.visible = false
+	_focus_first_menu_button()
+
+
+func on_enemy_target_picked(enemy_index: int) -> void:
+	if phase != Phase.PLAYER_TURN or _busy or enemy_index < 0 or enemy_index >= enemy_units.size():
+		return
+	if int(enemy_units[enemy_index]["hp"]) <= 0:
+		return
+	var skill_id := _pending_skill_id
+	if skill_id == "":
+		return
+	var unit := _active_unit()
+	if unit.is_empty():
+		return
+	_pending_skill_id = ""
+	_close_item_menu()
+	_acted[active_index] = true
+	_set_menu_enabled(false)
+	await _resolve_action(unit, skill_id, DataLoader.get_skill(skill_id), enemy_index)
+
+
+func _resolve_action(unit: Dictionary, skill_id: String, skill: Dictionary, enemy_index: int) -> void:
 	var cost := int(skill.get("mp_cost", 0))
 	if cost > 0:
 		unit["mp"] = int(unit["mp"]) - cost
 	var kind := String(skill.get("type", "physical"))
 	var sprite: Sprite2D = unit["sprite"]
-
 	if kind == "run":
-		if bool(enemy_data.get("is_boss", false)):
+		if _has_boss():
 			_log("Boss 战不能逃跑！")
 			AudioManager.play("menu_error")
 			_acted[active_index] = false
-			_open_player_menu(unit)  # 不消耗回合，让玩家重新选
+			_open_player_menu(unit)
 			return
-		var chance := escape_chance(int(unit["speed"]), int(enemy_unit["speed"]))
+		var chance := escape_chance(int(unit["speed"]), _fastest_enemy_speed())
 		if randf() <= chance:
-			_log("成功逃走了！（成功率 %d%%）" % roundi(chance * 100.0))
+			_log("成功逃走了！")
 			_show_result(false, {"escaped": true}, ["成功逃走了！", "这次不算数，下次再来。"])
 			return
-		_log("逃跑失败！被挡住了。（成功率 %d%%）" % roundi(chance * 100.0))
+		_log("逃跑失败！被挡住了。")
 		await _animate_shake(sprite)
 	elif kind == "defend":
 		unit["defending"] = true
-		_log("%s 摆出防御姿态。" % unit["name"])
-		await _animate_buff(sprite, Color(0.45, 0.8, 1.0, 1.0), "防御")
+		var gain := GameState.add_readiness(String(unit["member_id"]), 30)
+		unit["readiness"] = int(unit["readiness"]) + gain
+		_log("%s 摆出防御姿态，准备值 +%d（当前 %d）。" % [
+			unit["name"], gain, int(unit["readiness"]),
+		])
+		await _animate_buff(sprite, Color(0.45, 0.8, 1.0, 1.0), "准备+%d" % gain)
 	elif kind == "heal":
 		var heal := int(skill.get("power", 0))
 		var before := int(unit["hp"])
@@ -589,23 +714,37 @@ func _resolve_action(unit: Dictionary, skill_id: String, skill: Dictionary) -> v
 		AudioManager.play("menu_confirm")
 		await _animate_buff(sprite, Color(0.45, 1.0, 0.45, 1.0), "+%d" % restored)
 	else:
-		var element := String(skill.get("element", ""))
-		if element == "fire" and String(enemy_unit["name"]).contains("骷髅"):
-			_log("火属性克制骷髅兵！")
-		var dmg := calculate_damage(unit, enemy_unit, skill)
-		enemy_unit["hp"] = maxi(int(enemy_unit["hp"]) - dmg, 0)
-		_log("%s 对 %s 造成 %d 点伤害！" % [unit["name"], enemy_unit["name"], dmg])
-		if element == "fire":
-			await _animate_fireball(enemy_sprite, dmg, sprite)
-		else:
-			await _animate_melee(sprite, enemy_sprite, dmg, "hit_soft")
+		await _attack_enemy(unit, skill, enemy_index, sprite)
 	_sync_units_to_state()
 	_refresh_bars()
 	_update_info()
 	_next_ally()
 
 
-## 逃跑成功率：基础 50%，速度每高 1 点加 2%，限制在 20%–90%
+## 准备值满 50 就消耗掉换 25% 伤害，鼓励玩家攒准备而不是一直平砍。
+func _attack_enemy(unit: Dictionary, skill: Dictionary, enemy_index: int, sprite: Sprite2D) -> void:
+	if enemy_index < 0 or enemy_index >= enemy_units.size():
+		return
+	var enemy: Dictionary = enemy_units[enemy_index]
+	var element := String(skill.get("element", ""))
+	if element == "fire" and String(enemy["base_name"]).contains("骷髅"):
+		_log("火属性克制%s！" % enemy["base_name"])
+	var dmg := calculate_damage(unit, enemy, skill)
+	var charged := false
+	if int(unit["readiness"]) >= 50:
+		unit["readiness"] = int(unit["readiness"]) - 50
+		dmg = maxi(roundi(float(dmg) * 1.25), 1)
+		charged = true
+	enemy["hp"] = maxi(int(enemy["hp"]) - dmg, 0)
+	_log("%s 对 %s 造成 %d 点伤害！%s" % [
+		unit["name"], enemy["name"], dmg, "（蓄势一击）" if charged else "",
+	])
+	if element == "fire":
+		await _animate_fireball(enemy["sprite"], dmg, sprite)
+	else:
+		await _animate_melee(sprite, enemy["sprite"], dmg, "hit_soft")
+
+
 static func escape_chance(player_speed: int, enemy_speed: int) -> float:
 	return clampf(0.5 + float(player_speed - enemy_speed) * 0.02, 0.2, 0.9)
 
@@ -618,60 +757,85 @@ func _after_ally_sequence() -> void:
 	_start_turn()
 
 
-## 纯函数：伤害公式 = 攻击力 × 技能倍率 × 属性克制 - 防御力，最低 1
 func calculate_damage(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> int:
 	var power := float(skill.get("power", 1.0))
 	var dmg := float(attacker.get("atk", 1)) * power - float(defender.get("def", 0))
 	var element := String(skill.get("element", "none"))
-	if element == "fire" and String(defender.get("name", "")).contains("骷髅"):
+	if element == "fire" and String(defender.get("base_name", defender.get("name", ""))).contains("骷髅"):
 		dmg *= 2.0
 	return maxi(int(floor(dmg)), 1)
 
 
-## 敌人从存活队员里轮流挑目标，不会追着一个已经倒下的人打
+func _has_boss() -> bool:
+	for enemy in enemy_units:
+		if bool(enemy["is_boss"]):
+			return true
+	return false
+
+
+func _fastest_enemy_speed() -> int:
+	var fastest := 0
+	for enemy in enemy_units:
+		if int(enemy["hp"]) > 0 and int(enemy["speed"]) > fastest:
+			fastest = int(enemy["speed"])
+	return fastest
+
+
+## 每只怪依次挑一名存活队员。准备值越高减伤越多，防御姿态再叠一层。
 func _enemy_turn() -> void:
 	phase = Phase.ENEMY_TURN
 	_enemy_acted = true
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.35).timeout
 	if phase == Phase.FINISHED:
 		return
-	var targets: Array[Dictionary] = []
-	for unit in ally_units:
-		if int(unit["hp"]) > 0:
-			targets.append(unit)
-	if targets.is_empty():
-		return
-	var target: Dictionary = targets[_enemy_target_index % targets.size()]
-	_enemy_target_index += 1
-	var skill := DataLoader.get_skill("attack")
-	var dmg := calculate_damage(enemy_unit, target, skill)
-	if bool(target["defending"]):
-		dmg = maxi(roundi(dmg * 0.5), 1)
-		target["defending"] = false
-	target["hp"] = maxi(int(target["hp"]) - dmg, 0)
-	_log("%s 攻击 %s，造成 %d 点伤害！" % [enemy_unit["name"], target["name"], dmg])
-	_flash_hit()
-	await _animate_melee(enemy_sprite, target["sprite"], dmg, "hit_punch")
+	for enemy in enemy_units:
+		if int(enemy["hp"]) <= 0:
+			continue
+		var targets: Array[Dictionary] = []
+		for unit in ally_units:
+			if int(unit["hp"]) > 0:
+				targets.append(unit)
+		if targets.is_empty():
+			return
+		var target: Dictionary = targets[_enemy_target_index % targets.size()]
+		_enemy_target_index += 1
+		var dmg := calculate_damage(enemy, target, DataLoader.get_skill("attack"))
+		var reduction := 0.30 if bool(target["defending"]) else 1.0
+		reduction = maxf(0.20, reduction - float(target["readiness"]) * 0.003)
+		dmg = maxi(roundi(float(dmg) * reduction), 1)
+		if bool(target["defending"]):
+			target["defending"] = false
+		target["hp"] = maxi(int(target["hp"]) - dmg, 0)
+		_log("%s 攻击 %s，造成 %d 点伤害！" % [enemy["name"], target["name"], dmg])
+		_flash_hit()
+		await _animate_melee(enemy["sprite"], target["sprite"], dmg, "hit_punch")
+		if _check_end():
+			return
 	_sync_units_to_state()
 	_refresh_bars()
 	_update_info()
 
 
 func _check_end() -> bool:
-	if int(enemy_unit["hp"]) <= 0:
+	var enemy_alive := false
+	for enemy in enemy_units:
+		if int(enemy["hp"]) > 0:
+			enemy_alive = true
+			break
+	if not enemy_alive:
 		_win()
 		return true
-	var alive := 0
+	var ally_alive := false
 	for unit in ally_units:
 		if int(unit["hp"]) > 0:
-			alive += 1
-	if alive == 0:
+			ally_alive = true
+			break
+	if not ally_alive:
 		_lose()
 		return true
 	return false
 
 
-## 战斗数值写回 GameState：同伴的伤势和 MP 消耗必须带出战斗场景
 func _sync_units_to_state() -> void:
 	for unit in ally_units:
 		var st := GameState.member_state(String(unit["member_id"]))
@@ -679,6 +843,7 @@ func _sync_units_to_state() -> void:
 			continue
 		st["hp"] = int(unit["hp"])
 		st["mp"] = int(unit["mp"])
+		st["readiness"] = int(unit["readiness"])
 
 
 func _win() -> void:
@@ -686,34 +851,35 @@ func _win() -> void:
 	_set_menu_enabled(false)
 	actor_label.text = ""
 	_sync_units_to_state()
-	_log("%s 被击败了！" % enemy_unit["name"])
+	_log("%s 被击败了！" % _enemy_group_name())
 	AudioManager.play("victory")
 	var old_level := int(GameState.player["level"])
-	var reward := {
-		"exp": int(enemy_data.get("exp", 0)),
-		"gold": int(enemy_data.get("gold", 0)),
-	}
-	var drop := String(enemy_data.get("drop", ""))
-	var rate := float(enemy_data.get("drop_rate", 0.0))
-	if drop != "" and randf() <= rate:
-		reward["drop"] = drop
-	GameState.add_gold(int(reward["gold"]))
-	var levels := GameState.add_exp(int(reward["exp"]))
-	# 经验全队共享，同伴按职业成长，不会永远停在加入时的数值
+	var total_exp := 0
+	var total_gold := 0
+	for enemy in enemy_units:
+		total_exp += int(enemy["exp"])
+		total_gold += int(enemy["gold"])
+	var reward := {"exp": total_exp, "gold": total_gold}
+	var drops: Array[String] = []
+	for enemy in enemy_units:
+		var drop := String(enemy["drop"])
+		if drop != "" and randf() <= float(enemy["drop_rate"]):
+			drops.append(drop)
+	GameState.add_gold(total_gold)
+	# 经验按人头发，每名角色用自己的职业表升级
 	for unit in ally_units:
-		if String(unit["member_id"]) != "hero":
-			GameState.level_up_companion(String(unit["member_id"]), levels)
-	if levels > 0:
+		GameState.add_member_exp(String(unit["member_id"]), total_exp)
+	if int(GameState.player["level"]) > old_level:
 		AudioManager.play("levelup")
-	if reward.has("drop"):
+	for drop in drops:
 		GameState.add_item(drop)
 	var lines: Array[String] = []
 	lines.append("战斗胜利！")
-	lines.append("获得 %d 经验、%d 金币" % [int(reward["exp"]), int(reward["gold"])])
-	if reward.has("drop"):
+	lines.append("获得 %d 经验、%d 金币" % [total_exp, total_gold])
+	for drop in drops:
 		lines.append("获得 %s ×1" % DataLoader.item_name(drop))
-	if levels > 0:
-		lines.append("升级！Lv.%d → Lv.%d" % [old_level, int(GameState.player["level"])])
+	if int(GameState.player["level"]) > old_level:
+		lines.append("小勇者升级！Lv.%d → Lv.%d" % [old_level, int(GameState.player["level"])])
 	_show_result(true, reward, lines)
 
 
@@ -722,17 +888,11 @@ func _lose() -> void:
 	_set_menu_enabled(false)
 	actor_label.text = ""
 	_sync_units_to_state()
-	var names := ""
-	for unit in ally_units:
-		names += String(unit["name"]) + " "
-	_log("%s全队倒下了……" % names)
+	_log("全队倒下了……")
 	GameState.restore_party_full()
-	# 必须显式告诉 main「这是战败」：逃跑/未知怪物也会发 victory=false，
-	# 而这里提前把 HP 回满了，main 靠 hp<=0 判断会漏掉真正的战败。
 	_show_result(false, {"defeat": true}, ["全队倒下了……", "醒来时已在村里的旅馆，体力恢复如初。"])
 
 
-## 显示结算面板，等玩家点「继续」再发战斗结束信号
 func _show_result(victory: bool, reward: Dictionary, lines: Array[String]) -> void:
 	phase = Phase.FINISHED
 	_set_menu_enabled(false)
@@ -753,21 +913,19 @@ func on_result_continue() -> void:
 	EventBus.battle_finished.emit(_result_victory, _result_reward)
 
 
-## 道具子菜单：只列背包里数量大于 0 的治疗道具，按钮运行时生成。
-## 两名队员都能打开，选完道具还要选给谁用——这才是双人战斗该有的样子。
 func _toggle_item_menu() -> void:
 	if phase != Phase.PLAYER_TURN or _busy:
 		return
-	if _item_step == ItemStep.TARGET:
+	if _menu_step == MenuStep.ITEM_TARGET or _menu_step == MenuStep.ENEMY_TARGET:
 		return
-	if _item_step == ItemStep.LIST:
+	if _menu_step == MenuStep.ITEM_LIST:
 		_close_item_menu()
 		return
 	_open_item_list()
 
 
 func _open_item_list() -> void:
-	_clear_item_buttons()
+	_clear_menu_buttons()
 	var usable: Array[String] = []
 	for item_id in GameState.inventory.keys():
 		var data := DataLoader.get_item(item_id)
@@ -790,16 +948,15 @@ func _open_item_list() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.pressed.connect(func(): _on_item_picked(this_id))
 		item_menu.add_child(btn)
-	_add_item_back_button(false)
-	_item_step = ItemStep.LIST
+	_add_back_button(true)
+	_menu_step = MenuStep.ITEM_LIST
 	item_menu.visible = true
 	command_menu.visible = false
-	_focus_first_item_button()
+	_focus_first_menu_button()
 
 
-## 道具目标菜单：列出所有存活队员，谁都能被治疗，包括施法者自己
-func _show_target_menu() -> void:
-	_clear_item_buttons()
+func _show_item_target_menu() -> void:
+	_clear_menu_buttons()
 	for unit in ally_units:
 		if int(unit["hp"]) <= 0:
 			continue
@@ -810,19 +967,19 @@ func _show_target_menu() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.pressed.connect(func(): on_item_used(_pending_item_id, member_id))
 		item_menu.add_child(btn)
-	_add_item_back_button(true)
-	_item_step = ItemStep.TARGET
+	_add_back_button(false)
+	_menu_step = MenuStep.ITEM_TARGET
 	item_menu.visible = true
 	command_menu.visible = false
-	_focus_first_item_button()
+	_focus_first_menu_button()
 
 
 func _on_item_picked(item_id: String) -> void:
 	_pending_item_id = item_id
-	_show_target_menu()
+	_show_item_target_menu()
 
 
-func _add_item_back_button(to_list: bool) -> void:
+func _add_back_button(to_list: bool) -> void:
 	var back := Button.new()
 	back.text = "返回"
 	back.flat = true
@@ -835,13 +992,13 @@ func _add_item_back_button(to_list: bool) -> void:
 	item_menu.add_child(back)
 
 
-func _clear_item_buttons() -> void:
+func _clear_menu_buttons() -> void:
 	for child in item_menu.get_children():
 		item_menu.remove_child(child)
 		child.queue_free()
 
 
-func _focus_first_item_button() -> void:
+func _focus_first_menu_button() -> void:
 	var first: Button = item_menu.get_child(0) as Button
 	if first != null:
 		first.grab_focus()
@@ -849,9 +1006,10 @@ func _focus_first_item_button() -> void:
 
 func _close_item_menu() -> void:
 	item_menu.visible = false
-	_clear_item_buttons()
-	_item_step = ItemStep.NONE
+	_clear_menu_buttons()
+	_menu_step = MenuStep.NONE
 	_pending_item_id = ""
+	_pending_skill_id = ""
 	command_menu.visible = true
 
 
@@ -898,14 +1056,13 @@ func _unit_by_id(member_id: String) -> Dictionary:
 	return {}
 
 
-## 受击红屏：一闪而过，不挡视线
 func _flash_hit() -> void:
 	if hit_flash == null:
 		return
 	hit_flash.visible = true
 	hit_flash.modulate.a = 1.0
 	var tween := create_tween()
-	tween.tween_property(hit_flash, "modulate:a", 0.0, 0.25)
+	tween.tween_property(hit_flash, "modulate:a", 0.0, 0.22)
 	tween.tween_callback(func(): hit_flash.visible = false)
 
 
@@ -920,11 +1077,15 @@ func _refresh_bars() -> void:
 		hp_bar.value = float(unit["hp"])
 		mp_bar.max_value = maxf(float(unit["max_mp"]), 1.0)
 		mp_bar.value = float(unit["mp"])
-	enemy_hp_bar.max_value = maxf(float(enemy_unit.get("max_hp", 1)), 1.0)
-	enemy_hp_bar.value = float(enemy_unit.get("hp", 0))
+	for enemy in enemy_units:
+		var ui: Dictionary = enemy["ui"]
+		if ui.is_empty():
+			continue
+		var bar: ProgressBar = ui["bar"]
+		bar.max_value = maxf(float(enemy["max_hp"]), 1.0)
+		bar.value = float(enemy["hp"])
 
 
-## 敌我状态分区显示：右上角是敌人窗，右下角是全体队员窗。
 func _update_info() -> void:
 	for i in range(ally_units.size()):
 		var unit: Dictionary = ally_units[i]
@@ -933,23 +1094,31 @@ func _update_info() -> void:
 			continue
 		var label: Label = ui["label"]
 		var marker := "▶ " if i == active_index and phase == Phase.PLAYER_TURN else "　"
-		label.text = "%s%s  [%s] Lv.%d" % [
-			marker, unit["name"], unit["role_name"], int(unit["level"]),
+		label.text = "%s%s [%s] Lv.%d 准备%d" % [
+			marker, unit["name"], unit["role_name"], int(unit["level"]), int(unit["readiness"]),
 		]
 		var hp_num: Label = ui["hp_num"]
 		var mp_num: Label = ui["mp_num"]
 		hp_num.text = "%d/%d" % [int(unit["hp"]), int(unit["max_hp"])]
 		mp_num.text = "%d/%d" % [int(unit["mp"]), int(unit["max_mp"])]
-	enemy_label.text = "%s  HP %d/%d" % [_enemy_display_name(), int(enemy_unit["hp"]), int(enemy_unit["max_hp"])]
-
-
-func _enemy_display_name() -> String:
-	var rank := String(enemy_data.get("rank", "boss" if bool(enemy_data.get("is_boss", false)) else "normal"))
-	if rank == "boss":
-		return "[BOSS] " + String(enemy_unit["name"])
-	if rank == "elite":
-		return "[精英] " + String(enemy_unit["name"])
-	return String(enemy_unit["name"])
+	var alive: Array[Dictionary] = []
+	for enemy in enemy_units:
+		var ui: Dictionary = enemy["ui"]
+		if ui.is_empty():
+			continue
+		var label: Label = ui["label"]
+		var badge := "[BOSS] " if bool(enemy["is_boss"]) else ("[精英] " if String(enemy["rank"]) == "elite" else "")
+		label.text = "%s%s  HP %d/%d" % [badge, enemy["name"], int(enemy["hp"]), int(enemy["max_hp"])]
+		if int(enemy["hp"]) > 0:
+			alive.append(enemy)
+	if alive.is_empty():
+		target_label.text = "目标：战斗结束"
+	else:
+		var t: Dictionary = alive[0]
+		target_label.text = "目标：%s\nHP %d/%d\n攻 %d　防 %d\n场上 %d 只" % [
+			t["name"], int(t["hp"]), int(t["max_hp"]),
+			int(t["atk"]), int(t["def"]), enemy_units.size(),
+		]
 
 
 func _log(text: String) -> void:

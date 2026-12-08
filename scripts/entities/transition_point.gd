@@ -38,7 +38,5 @@ func _process(_delta: float) -> void:
 	var cell := Vector2i(floor(player.global_position.x / TILE_SIZE), floor(player.global_position.y / TILE_SIZE))
 	if _cells.has(cell):
 		_fired = true
-		# 走传送点换地图算一次「整批刷新」：普通怪重新出现，Boss 不算。
-		# 读档走的是别的入口，不会到这里，存档里的击败记录不会被清掉。
-		GameState.respawn_field_monsters()
+		# 过图不再整批刷新怪物：击败记录带 30 秒倒计时，走到哪都继续算。
 		EventBus.scene_change_requested.emit(target_scene, spawn_position)

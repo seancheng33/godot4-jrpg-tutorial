@@ -53,5 +53,45 @@
     "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
     "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png",
     "is_boss": true
+  },
+  "b2_slime": {
+    "name": "洞底史莱姆",
+    "hp": 55,
+    "atk": 14,
+    "def": 5,
+    "speed": 8,
+    "exp": 28,
+    "gold": 18,
+    "drop": "potion",
+    "drop_rate": 0.35,
+    "battle_sprite": "res://assets/images/monsters/slime_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/slime_sheet.png"
+  },
+  "b2_bat": {
+    "name": "洞底蝙蝠",
+    "hp": 48,
+    "atk": 17,
+    "def": 3,
+    "speed": 20,
+    "exp": 32,
+    "gold": 20,
+    "drop": "herb",
+    "drop_rate": 0.4,
+    "battle_sprite": "res://assets/images/monsters/bat_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/bat_sheet.png"
+  },
+  "b2_skeleton": {
+    "name": "洞底骷髅",
+    "rank": "elite",
+    "hp": 80,
+    "atk": 22,
+    "def": 12,
+    "speed": 10,
+    "exp": 45,
+    "gold": 28,
+    "drop": "key",
+    "drop_rate": 0.25,
+    "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
+    "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png"
   }
 }

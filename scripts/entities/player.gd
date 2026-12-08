@@ -74,6 +74,9 @@ func _refresh_occupancy() -> void:
 		for node in get_tree().get_nodes_in_group(group_name):
 			if not is_instance_valid(node):
 				continue
+			# 隐藏的（被击败等待刷新的）怪不占位，玩家能直接走过它原来的格子
+			if not (node as CanvasItem).visible:
+				continue
 			var cell: Vector2i = pathfinder.world_to_cell((node as Node2D).global_position)
 			_occupancy[cell] = node as Node2D
 			cells.append(cell)

@@ -25,7 +25,8 @@ var _player_in_range := false
 
 func _ready() -> void:
 	add_to_group("chest")
-	_opened = String(GameState.flags.get(flag_key, "")) != ""
+	# 严格按布尔判断；任务已交（遗物已交出去）时一律视为开过，杜绝重复领奖
+	_opened = bool(GameState.flags.get(flag_key, false)) or GameState.has_flag("quest_done")
 	_refresh_texture()
 	if prompt_label != null:
 		prompt_label.visible = false
@@ -55,6 +56,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _try_open() -> void:
+	if _opened or GameState.has_flag("quest_done"):
+		return
 	if boss_key != "" and not GameState.is_monster_defeated(boss_key):
 		EventBus.toast.emit("宝箱被强大的气息封印着……先打败守卫！")
 		AudioManager.play("menu_error")

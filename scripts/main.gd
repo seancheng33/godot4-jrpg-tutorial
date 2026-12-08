@@ -36,11 +36,15 @@ func _on_battle_requested(monster_id: String) -> void:
 func _on_battle_finished(victory: bool, reward: Dictionary) -> void:
 	GameState.current_monster_id = ""
 	if victory and GameState.current_monster_key != "":
-		GameState.mark_monster_defeated(GameState.current_monster_key, GameState.current_monster_respawnable)
+		GameState.mark_monster_defeated(
+			GameState.current_monster_key,
+			GameState.current_monster_respawnable,
+			GameState.current_monster_cell)
 	# 战败由战斗场景的 defeat 旗标判定；hp<=0 只是给旧调用方的兜底。
 	# 战斗里 _lose() 会先把 HP 回满，所以不能只看 HP。
 	var died := not victory and (bool(reward.get("defeat", false)) or int(GameState.player["hp"]) <= 0)
 	GameState.current_monster_key = ""
+	GameState.current_monster_cell = Vector2i.ZERO
 	GameState.current_monster_respawnable = true
 	GameState.set_state(GameState.State.EXPLORE)
 	if died:
