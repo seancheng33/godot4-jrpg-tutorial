@@ -51,11 +51,22 @@ horizontal_alignment = 1
 [node name="Tabs" type="TabContainer" parent="Panel/Margin/Rows"]
 layout_mode = 3
 size_flags_vertical = 3
-custom_minimum_size = Vector2(0, 380)
+custom_minimum_size = Vector2(0, 280)
+
+[node name="TotalLabel" type="Label" parent="Panel/Margin/Rows"]
+layout_mode = 3
+text = "合计：0 G（0 件）"
+horizontal_alignment = 1
+
+[node name="BuyButton" type="Button" parent="Panel/Margin/Rows"]
+layout_mode = 3
+text = "购买选中商品（0 G）"
+disabled = true
+custom_minimum_size = Vector2(0, 44)
 
 [node name="HintLabel" type="Label" parent="Panel/Margin/Rows"]
 layout_mode = 3
-text = "装备在菜单→状态里更换；点「关闭商店」或按 ESC 离开"
+text = "选好各页数量后一次结算；装备在菜单→状态里更换。ESC 离开"
 horizontal_alignment = 1
 
 [node name="CloseButton" type="Button" parent="Panel/Margin/Rows"]

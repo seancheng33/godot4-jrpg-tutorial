@@ -1,16 +1,19 @@
 extends CanvasLayer
-## 商店面板：从商店 NPC 触发，三类商品用 TabContainer 分页。
-## 消耗品可以选数量，按单价 × 数量扣钱；装备按件买进背包，
-## 之后在菜单 → 状态里穿脱更换。金币不够时按钮禁用，不扣钱。
+## 商店面板：从商店 NPC 触发，商品按 TabContainer 分页。
+## 每件商品只选数量，面板底部统一统计金额，点一次「购买选中商品」整单结算。
+## 装备不可堆叠（0/1），钥匙/任务道具不出现在商店。金币不够整单买不了。
 
 @onready var panel: PanelContainer = $Panel
 @onready var title_label: Label = $Panel/Margin/Rows/TitleLabel
 @onready var gold_label: Label = $Panel/Margin/Rows/GoldLabel
 @onready var tabs: TabContainer = $Panel/Margin/Rows/Tabs
+@onready var total_label: Label = $Panel/Margin/Rows/TotalLabel
+@onready var buy_button: Button = $Panel/Margin/Rows/BuyButton
 @onready var shade: ColorRect = $Shade
 
 var _shop_id: String = ""
-var _item_ids: Array = []
+## item_id -> 选中数量（装备只有 0/1）。切换页签时保留，整单一起结算。
+var _selections: Dictionary = {}
 
 
 func _ready() -> void:
@@ -19,6 +22,7 @@ func _ready() -> void:
 	var close_btn := get_node_or_null("Panel/Margin/Rows/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	buy_button.pressed.connect(_buy_all)
 	# 点面板外的暗色遮罩也算退出，跟点关闭按钮等价
 	shade.gui_input.connect(_on_shade_input)
 
@@ -60,7 +64,15 @@ func close() -> void:
 	AudioManager.play("menu_cancel")
 
 
+## 首次打开商店：清空上次的选择再重建。
 func _refresh() -> void:
+	_selections.clear()
+	_rebuild_tabs()
+	_refresh_total()
+
+
+## 只重建页签，不清选择（购买成功/切页后调用）。
+func _rebuild_tabs() -> void:
 	gold_label.text = "金币：%d" % int(GameState.player.get("gold", 0))
 	for child in tabs.get_children():
 		tabs.remove_child(child)
@@ -81,7 +93,6 @@ func _make_row(item_id: String) -> HBoxContainer:
 	var item := DataLoader.get_item(item_id)
 	var price := int(item.get("price", 0))
 	var kind := String(item.get("type", ""))
-	var gold := int(GameState.player.get("gold", 0))
 	var row := HBoxContainer.new()
 	row.name = "Item_" + item_id
 	var icon := TextureRect.new()
@@ -95,10 +106,12 @@ func _make_row(item_id: String) -> HBoxContainer:
 	icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(icon)
+
 	var name_label := Label.new()
 	name_label.name = "NameLabel"
-	name_label.text = "%s　单价 %d G　%s" % [
-		String(item.get("name", item_id)), price, String(item.get("description", "")),
+	name_label.text = "%s　单价 %d G　%s　%s" % [
+		String(item.get("name", item_id)), price,
+		String(item.get("description", "")), DataLoader.item_effect_text(item_id),
 	]
 	var tag := ""
 	if kind == "equipment":
@@ -111,59 +124,84 @@ func _make_row(item_id: String) -> HBoxContainer:
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 
-	# 装备不可堆叠，一次只能买一件；消耗品给数量输入框
-	if kind == "equipment":
-		var equip_btn := Button.new()
-		equip_btn.name = "BuyButton"
-		equip_btn.text = "购买"
-		equip_btn.disabled = gold < price or tag != ""
-		equip_btn.pressed.connect(func(): _buy(item_id, 1))
-		row.add_child(equip_btn)
-		return row
-
-	var affordable := maxi(1, mini(99, int(floor(float(gold) / float(maxi(price, 1))))))
-	var spin := SpinBox.new()
-	spin.name = "CountSpin"
-	spin.min_value = 1.0
-	spin.max_value = float(affordable)
-	spin.step = 1.0
-	spin.value = 1.0
-	spin.custom_minimum_size = Vector2(76, 0)
-	row.add_child(spin)
-	var buy_btn := Button.new()
-	buy_btn.name = "BuyButton"
-	var update_btn := func(_value: float = 0.0) -> void:
-		var count := int(spin.value)
-		buy_btn.text = "购买 ×%d（%d G）" % [count, price * count]
-		buy_btn.disabled = gold < price * count
-	update_btn.call()
-	spin.value_changed.connect(update_btn)
-	buy_btn.pressed.connect(func(): _buy(item_id, int(spin.value)))
-	row.add_child(buy_btn)
+	# 已拥有的装备不能再买，只展示；其他商品统一用数量框，整单结算。
+	if tag == "":
+		var spin := SpinBox.new()
+		spin.name = "CountSpin"
+		spin.min_value = 0.0
+		spin.max_value = 1.0 if kind == "equipment" else 99.0
+		spin.step = 1.0
+		spin.value = float(int(_selections.get(item_id, 0)))
+		spin.custom_minimum_size = Vector2(76, 0)
+		spin.value_changed.connect(func(value: float): _on_count_changed(item_id, int(value)))
+		row.add_child(spin)
 	return row
 
 
-func _buy(item_id: String, count: int) -> void:
-	var item := DataLoader.get_item(item_id)
-	if item.is_empty():
+func _on_count_changed(item_id: String, count: int) -> void:
+	if count <= 0:
+		_selections.erase(item_id)
+	else:
+		_selections[item_id] = count
+	_refresh_total()
+
+
+## 底部合计：所有页签的选中数量一起算，金币不足时按钮禁用。
+func _refresh_total() -> void:
+	var total := 0
+	var pieces := 0
+	for item_id in _selections.keys():
+		var count := int(_selections[item_id])
+		if count <= 0:
+			continue
+		pieces += count
+		total += int(DataLoader.get_item(String(item_id)).get("price", 0)) * count
+	var gold := int(GameState.player.get("gold", 0))
+	total_label.text = "合计：%d G（%d 件）　持有：%d G" % [total, pieces, gold]
+	buy_button.text = "购买选中商品（%d G）" % total
+	buy_button.disabled = pieces == 0 or total > gold
+
+
+func _buy_all() -> void:
+	if _selections.is_empty():
 		return
-	var kind := String(item.get("type", ""))
-	if kind == "equipment":
-		count = 1
-		if GameState.has_item(item_id, 1) or GameState.is_item_equipped(item_id):
-			AudioManager.play("menu_error")
-			EventBus.toast.emit("这件装备已经有了")
-			return
-	count = maxi(1, count)
-	var total := int(item.get("price", 0)) * count
+	var total := 0
+	var bought: Array[String] = []
+	for item_id in _selections.keys():
+		var id := String(item_id)
+		var count := int(_selections[id])
+		if count <= 0:
+			continue
+		var item := DataLoader.get_item(id)
+		if item.is_empty():
+			continue
+		if String(item.get("type", "")) == "equipment":
+			count = 1
+			if GameState.has_item(id, 1) or GameState.is_item_equipped(id):
+				continue
+		total += int(item.get("price", 0)) * count
+		bought.append("%s×%d" % [DataLoader.item_name(id), count])
+	if bought.is_empty():
+		AudioManager.play("menu_error")
+		EventBus.toast.emit("没有可买的商品")
+		return
 	if int(GameState.player.get("gold", 0)) < total:
 		AudioManager.play("menu_error")
+		EventBus.toast.emit("金币不够，买不了这么多")
 		return
 	GameState.add_gold(-total)
-	GameState.add_item(item_id, count)
+	for item_id in _selections.keys():
+		var id := String(item_id)
+		var count := int(_selections[id])
+		if count <= 0:
+			continue
+		if String(DataLoader.get_item(id).get("type", "")) == "equipment":
+			count = 1
+		if GameState.has_item(id, 1) and String(DataLoader.get_item(id).get("type", "")) == "equipment":
+			continue
+		GameState.add_item(id, count, true)
 	AudioManager.play("coin")
-	if kind == "equipment":
-		EventBus.toast.emit("买下了%s，去菜单→状态里装备" % DataLoader.item_name(item_id))
-	else:
-		EventBus.toast.emit("买下了%s ×%d" % [DataLoader.item_name(item_id), count])
-	_refresh()
+	EventBus.toast.emit("买下了%s，共 %d G" % ["、".join(bought), total])
+	_selections.clear()
+	_rebuild_tabs()
+	_refresh_total()

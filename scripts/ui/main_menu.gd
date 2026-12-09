@@ -7,7 +7,7 @@ extends CanvasLayer
 
 @onready var tabs: TabContainer = $Panel/Margin/Rows/Tabs
 @onready var status_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/StatusScroll/StatusTab
-@onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/ItemsTab
+@onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/ItemsScroll/ItemsTab
 @onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/QuestsTab
 @onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SaveTab
 @onready var settings_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SettingsTab
@@ -293,11 +293,11 @@ func _refresh_items() -> void:
 		grid.add_child(_item_slot(this_id))
 
 
-## 包裹里的一格：图标 + 名称数量 + 操作按钮。
+## 包裹里的一格：图标 + 名称数量 + 效果说明 + 操作按钮（可出售的还能卖）。
 func _item_slot(item_id: String) -> PanelContainer:
 	var slot := PanelContainer.new()
 	slot.name = "Slot_" + item_id
-	slot.custom_minimum_size = Vector2(140, 136)
+	slot.custom_minimum_size = Vector2(140, 172)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.10, 0.11, 0.15, 0.92)
 	style.set_corner_radius_all(6)
@@ -305,11 +305,11 @@ func _item_slot(item_id: String) -> PanelContainer:
 	slot.add_theme_stylebox_override("panel", style)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", 3)
 	slot.add_child(box)
 
 	var item := DataLoader.get_item(item_id)
-	box.add_child(_item_icon(item_id, 48))
+	box.add_child(_item_icon(item_id, 40))
 	var name_label := Label.new()
 	var equipped_tag := "［已装备］" if GameState.is_item_equipped(item_id) else ""
 	name_label.text = "%s ×%d%s" % [
@@ -319,20 +319,52 @@ func _item_slot(item_id: String) -> PanelContainer:
 	name_label.clip_text = true
 	box.add_child(name_label)
 
+	# 效果说明：消耗品写 HP/MP 回复量，装备写属性加成；
+	# 特殊道具只写短标签，长描述会把 140px 的格子撑到几百像素高。
+	var effect_text := DataLoader.item_effect_text(item_id)
+	if effect_text == "":
+		var item_kind := String(item.get("type", ""))
+		if item_kind == "quest":
+			effect_text = "任务道具"
+		elif item_kind == "key":
+			effect_text = "钥匙"
+		else:
+			effect_text = String(item.get("description", "")).substr(0, 12)
+	var effect_label := Label.new()
+	effect_label.name = "EffectLabel"
+	effect_label.text = effect_text
+	effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	effect_label.clip_text = true
+	effect_label.custom_minimum_size = Vector2(1, 0)
+	box.add_child(effect_label)
+
 	var kind := String(item.get("type", ""))
+	var actions := HBoxContainer.new()
+	actions.name = "Actions"
+	actions.add_theme_constant_override("separation", 4)
+	box.add_child(actions)
 	if kind == "heal" or kind == "heal_mp":
 		var use_btn := Button.new()
 		use_btn.name = "UseButton"
 		use_btn.text = "使用"
+		use_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		use_btn.pressed.connect(func(): _use_item(item_id))
-		box.add_child(use_btn)
+		actions.add_child(use_btn)
 	elif kind == "equipment":
 		var wearing := GameState.is_item_equipped(item_id)
 		var equip_btn := Button.new()
 		equip_btn.name = "EquipButton"
 		equip_btn.text = "卸下" if wearing else "装备"
+		equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		equip_btn.pressed.connect(func(): _on_equipment_pressed(item_id, wearing))
-		box.add_child(equip_btn)
+		actions.add_child(equip_btn)
+	if DataLoader.item_sellable(item_id):
+		var sell_btn := Button.new()
+		sell_btn.name = "SellButton"
+		sell_btn.text = "卖 %dG" % DataLoader.item_sell_price(item_id)
+		sell_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sell_btn.pressed.connect(func(): _sell_item(item_id))
+		actions.add_child(sell_btn)
 	return slot
 
 
@@ -367,6 +399,25 @@ func _use_item(item_id: String) -> void:
 	AudioManager.play("menu_confirm")
 	EventBus.toast.emit("回复了 %d 点 %s" % [healed, unit])
 	_refresh_items()
+	_refresh_status()
+
+
+## 卖出背包里的一件物品：钥匙/任务道具等特殊物品不给卖；
+## 穿着的装备先自动卸下再卖，避免装备栏指向已消失的物品。
+func _sell_item(item_id: String) -> void:
+	if not DataLoader.item_sellable(item_id) or not GameState.has_item(item_id, 1):
+		AudioManager.play("menu_error")
+		return
+	if GameState.is_item_equipped(item_id):
+		GameState.unequip_item(item_id)
+	if not GameState.consume_item(item_id, 1):
+		return
+	var price := DataLoader.item_sell_price(item_id)
+	GameState.add_gold(price)
+	AudioManager.play("coin")
+	EventBus.toast.emit("卖掉了%s，得到 %d G" % [DataLoader.item_name(item_id), price])
+	_refresh_items()
+	_refresh_status()
 
 
 ## 任务页：读 quests.json 的阶段文本，显示当前进度

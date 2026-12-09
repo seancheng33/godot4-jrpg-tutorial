@@ -71,3 +71,40 @@ func companion_name(id: String) -> String:
 func item_name(id: String) -> String:
 	var data := get_item(id)
 	return String(data.get("name", id))
+
+
+## 道具效果短文本：包裹格/战斗道具菜单/商店都用它标注具体数值。
+## 消耗品写 HP/MP 回复量，装备写属性加成，任务/钥匙道具返回空串。
+func item_effect_text(id: String) -> String:
+	var data := get_item(id)
+	if data.is_empty():
+		return ""
+	var value := int(data.get("value", 0))
+	match String(data.get("type", "")):
+		"heal":
+			return "HP +%d" % value
+		"heal_mp":
+			return "MP +%d" % value
+		"equipment":
+			var stat := String(data.get("stat", ""))
+			var label: String = String({"atk": "攻击", "def": "防御", "max_hp": "生命上限"}.get(stat, stat))
+			return "%s +%d" % [String(label), value] if label != "" and value != 0 else ""
+		_:
+			return ""
+
+
+## 是否可在包裹里出售：钥匙、任务道具等特殊物品不可卖。
+func item_sellable(id: String) -> bool:
+	var data := get_item(id)
+	if data.is_empty():
+		return false
+	if String(data.get("type", "")) in ["key", "quest"]:
+		return false
+	return int(data.get("price", 0)) > 0
+
+
+## 出售价：商店价的一半，至少 1 G。
+func item_sell_price(id: String) -> int:
+	if not item_sellable(id):
+		return 0
+	return maxi(1, int(int(get_item(id).get("price", 0)) / 2))

@@ -56,8 +56,13 @@ size_flags_vertical = 3
 layout_mode = 3
 size_flags_horizontal = 3
 
-[node name="ItemsTab" type="VBoxContainer" parent="Panel/Margin/Rows/Tabs"]
+[node name="ItemsScroll" type="ScrollContainer" parent="Panel/Margin/Rows/Tabs"]
 layout_mode = 3
+size_flags_vertical = 3
+
+[node name="ItemsTab" type="VBoxContainer" parent="Panel/Margin/Rows/Tabs/ItemsScroll"]
+layout_mode = 3
+size_flags_horizontal = 3
 
 [node name="QuestsTab" type="VBoxContainer" parent="Panel/Margin/Rows/Tabs"]
 layout_mode = 3

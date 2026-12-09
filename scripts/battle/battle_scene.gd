@@ -1189,9 +1189,16 @@ func _open_item_list() -> void:
 	for item_id in usable:
 		var this_id: String = item_id
 		var btn := Button.new()
-		btn.text = "%s ×%d" % [DataLoader.item_name(this_id), int(GameState.inventory[this_id])]
+		var effect := DataLoader.item_effect_text(this_id)
+		btn.text = "%s ×%d%s" % [
+			DataLoader.item_name(this_id), int(GameState.inventory[this_id]),
+			"　" + effect if effect != "" else "",
+		]
+		btn.tooltip_text = String(DataLoader.get_item(this_id).get("description", ""))
 		btn.flat = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# 窄指令窗里别让长文本把 PanelContainer 撑宽
+		btn.custom_minimum_size = Vector2(1, 0)
 		btn.pressed.connect(func(): _on_item_picked(this_id))
 		item_menu.add_child(btn)
 	_add_back_button(true)
