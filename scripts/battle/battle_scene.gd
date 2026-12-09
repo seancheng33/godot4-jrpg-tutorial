@@ -18,7 +18,7 @@ const BUTTON_SLOTS: Array[String] = ["BtnAttack", "BtnMagic", "BtnHeal", "BtnDef
 const ALLY_X := 90.0
 const ALLY_SPACING := 84.0
 const ALLY_FIT := 96.0
-const ENEMY_FIT := 80.0
+const ENEMY_FIT := 96.0
 ## 普通怪数量权重：4 只 50%、6 只 30%、8 只 20%；精英怪：2 只 70%、4 只 30%。
 const BOSS_MINIONS: Array[String] = ["slime", "bat", "skeleton", "b2_slime"]
 const LETTERS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H"]
@@ -67,6 +67,9 @@ var _target_markers: Array[Control] = []
 
 
 func _ready() -> void:
+	# 窄状态栏里详情长文本要换行，不能用文字最小宽度把窗口撑大去压指令栏
+	detail_label.custom_minimum_size = Vector2(1, 0)
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_fit_to_viewport()
 	get_viewport().size_changed.connect(_fit_to_viewport)
 	_monster_id = GameState.current_monster_id
@@ -149,9 +152,10 @@ func _roll_enemy_count() -> int:
 ## 怪物站位：每列竖着排 2 只，列从左到右铺开；1 列时贴右，多列时整体居中。
 func _enemy_grid_positions(count: int) -> Array[Vector2]:
 	var cols := ceili(count / 2.0)
-	var spacing := 92.0
-	var start_x := 960.0 - float(cols - 1) * spacing * 0.5
-	var row_y := [176.0, 296.0]
+	var spacing := 104.0
+	var start_x := 940.0 - float(cols - 1) * spacing * 0.5
+	# 底部三列窗口上沿在 y=332，怪物整体往上挪，避免立绘被底栏压住
+	var row_y := [136.0, 256.0]
 	var out: Array[Vector2] = []
 	for i in range(count):
 		var col := i / 2
@@ -370,6 +374,7 @@ func _build_ally_ui() -> void:
 		# 名字做成按钮：点击展开/收起该角色的详细数值
 		var label := Button.new()
 		label.flat = true
+		label.custom_minimum_size = Vector2(1, 0)  # 窄状态栏：别用名字文字撑宽窗口
 		label.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		var idx := i
@@ -413,6 +418,7 @@ func _build_enemy_ui() -> void:
 	for i in range(enemy_units.size()):
 		var unit: Dictionary = enemy_units[i]
 		var label := Label.new()
+		label.custom_minimum_size = Vector2(1, 0)  # 双列窄格：文字不撑宽整窗
 		enemy_rows.add_child(label)
 		unit["ui"] = {"label": label}
 
@@ -859,7 +865,7 @@ func _show_enemy_target_menu() -> void:
 
 
 func _arrow_pos(sprite: Sprite2D) -> Vector2:
-	return sprite.position + Vector2(-10, -44)
+	return sprite.position + Vector2(-10, -60)
 
 
 func _clear_target_markers() -> void:
@@ -1327,8 +1333,8 @@ func _update_info() -> void:
 			continue
 		var label: Button = ui["label"]
 		var marker := "▶ " if i == active_index and phase == Phase.PLAYER_TURN else ""
-		label.text = "%s%s [%s] Lv.%d 准备%d" % [
-			marker, unit["name"], unit["role_name"], int(unit["level"]), int(unit["readiness"]),
+		label.text = "%s%s [%s] Lv.%d" % [
+			marker, unit["name"], unit["role_name"], int(unit["level"]),
 		]
 		var hp_num: Label = ui["hp_num"]
 		var mp_num: Label = ui["mp_num"]
@@ -1344,7 +1350,7 @@ func _update_info() -> void:
 			label.hide()
 			continue
 		var badge := "[BOSS] " if bool(enemy["is_boss"]) else ("[精英] " if String(enemy["rank"]) == "elite" else "")
-		label.text = "%s%s  HP %d/%d" % [badge, enemy["name"], int(enemy["hp"]), int(enemy["max_hp"])]
+		label.text = "%s%s %d/%d" % [badge, enemy["name"], int(enemy["hp"]), int(enemy["max_hp"])]
 
 
 ## 状态栏下方的详情行：显示当前展开角色的完整数值。

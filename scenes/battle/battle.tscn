@@ -51,10 +51,12 @@ scale = Vector2(1.5, 1.5)
 [node name="EnemyWindow" type="PanelContainer" parent="."]
 layout_mode = 3
 theme_override_styles/panel = SubResource("win_style")
-offset_left = 268.0
-offset_top = 16.0
-offset_right = 736.0
-offset_bottom = 340.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 668.0
+offset_top = -316.0
+offset_right = 1136.0
+offset_bottom = -16.0
 [node name="Margin" type="MarginContainer" parent="EnemyWindow"]
 layout_mode = 2
 theme_override_constants/margin_left = 12
@@ -83,7 +85,7 @@ theme_override_styles/panel = SubResource("panel_blue")
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -300.0
+offset_top = -316.0
 offset_right = 300.0
 offset_bottom = -16.0
 [node name="Margin" type="MarginContainer" parent="CommandWindow"]
@@ -155,15 +157,13 @@ theme_override_constants/separation = 2
 [node name="StatusWindow" type="PanelContainer" parent="."]
 layout_mode = 3
 theme_override_styles/panel = SubResource("panel_blue")
-anchor_left = 1.0
 anchor_top = 1.0
-anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -652.0
-offset_top = -300.0
-offset_right = -16.0
+offset_left = 316.0
+offset_top = -316.0
+offset_right = 652.0
 offset_bottom = -16.0
-grow_horizontal = 0
+grow_horizontal = 2
 grow_vertical = 0
 [node name="Margin" type="MarginContainer" parent="StatusWindow"]
 layout_mode = 2
