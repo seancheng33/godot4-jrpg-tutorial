@@ -293,7 +293,8 @@ func _refresh_items() -> void:
 		grid.add_child(_item_slot(this_id))
 
 
-## 包裹里的一格：图标 + 名称数量 + 效果说明 + 操作按钮（可出售的还能卖）。
+## 包裹里的一格：图标 + 名称数量 + 效果说明 + 使用/装备按钮。
+## 卖出只在商店 NPC 对话时进行，包裹里不提供出售入口。
 func _item_slot(item_id: String) -> PanelContainer:
 	var slot := PanelContainer.new()
 	slot.name = "Slot_" + item_id
@@ -358,13 +359,6 @@ func _item_slot(item_id: String) -> PanelContainer:
 		equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		equip_btn.pressed.connect(func(): _on_equipment_pressed(item_id, wearing))
 		actions.add_child(equip_btn)
-	if DataLoader.item_sellable(item_id):
-		var sell_btn := Button.new()
-		sell_btn.name = "SellButton"
-		sell_btn.text = "卖 %dG" % DataLoader.item_sell_price(item_id)
-		sell_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sell_btn.pressed.connect(func(): _sell_item(item_id))
-		actions.add_child(sell_btn)
 	return slot
 
 
@@ -398,24 +392,6 @@ func _use_item(item_id: String) -> void:
 		healed = GameState.heal_hp(value)
 	AudioManager.play("menu_confirm")
 	EventBus.toast.emit("回复了 %d 点 %s" % [healed, unit])
-	_refresh_items()
-	_refresh_status()
-
-
-## 卖出背包里的一件物品：钥匙/任务道具等特殊物品不给卖；
-## 穿着的装备先自动卸下再卖，避免装备栏指向已消失的物品。
-func _sell_item(item_id: String) -> void:
-	if not DataLoader.item_sellable(item_id) or not GameState.has_item(item_id, 1):
-		AudioManager.play("menu_error")
-		return
-	if GameState.is_item_equipped(item_id):
-		GameState.unequip_item(item_id)
-	if not GameState.consume_item(item_id, 1):
-		return
-	var price := DataLoader.item_sell_price(item_id)
-	GameState.add_gold(price)
-	AudioManager.play("coin")
-	EventBus.toast.emit("卖掉了%s，得到 %d G" % [DataLoader.item_name(item_id), price])
 	_refresh_items()
 	_refresh_status()
 

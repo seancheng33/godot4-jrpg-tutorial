@@ -1,18 +1,24 @@
 extends CanvasLayer
-## 商店面板：从商店 NPC 触发，商品按 TabContainer 分页。
-## 每件商品只选数量，面板底部统一统计金额，点一次「购买选中商品」整单结算。
-## 装备不可堆叠（0/1），钥匙/任务道具不出现在商店。金币不够整单买不了。
+## 商店面板：从商店 NPC 触发。顶部切「购买/出售」两种模式。
+## 购买：按 TabContainer 分页，每件选数量，底部统计金额一次买入。
+## 出售：列出背包里可卖物品（钥匙/任务道具除外），选数量一次卖出，装备先卸下。
+## 装备不可堆叠（0/1），金币不够整单买不了。卖出价是售价的一半。
+
+enum Mode { BUY, SELL }
 
 @onready var panel: PanelContainer = $Panel
 @onready var title_label: Label = $Panel/Margin/Rows/TitleLabel
 @onready var gold_label: Label = $Panel/Margin/Rows/GoldLabel
+@onready var buy_mode_btn: Button = $Panel/Margin/Rows/ModeBar/BuyModeButton
+@onready var sell_mode_btn: Button = $Panel/Margin/Rows/ModeBar/SellModeButton
 @onready var tabs: TabContainer = $Panel/Margin/Rows/Tabs
 @onready var total_label: Label = $Panel/Margin/Rows/TotalLabel
 @onready var buy_button: Button = $Panel/Margin/Rows/BuyButton
 @onready var shade: ColorRect = $Shade
 
 var _shop_id: String = ""
-## item_id -> 选中数量（装备只有 0/1）。切换页签时保留，整单一起结算。
+var _mode: int = Mode.BUY
+## item_id -> 选中数量（装备只有 0/1）。切页/切模式时清空，整单一起结算。
 var _selections: Dictionary = {}
 
 
@@ -22,7 +28,9 @@ func _ready() -> void:
 	var close_btn := get_node_or_null("Panel/Margin/Rows/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
-	buy_button.pressed.connect(_buy_all)
+	buy_mode_btn.pressed.connect(func(): _set_mode(Mode.BUY))
+	sell_mode_btn.pressed.connect(func(): _set_mode(Mode.SELL))
+	buy_button.pressed.connect(_on_confirm)
 	# 点面板外的暗色遮罩也算退出，跟点关闭按钮等价
 	shade.gui_input.connect(_on_shade_input)
 
@@ -52,6 +60,7 @@ func _on_shop_requested(shop_id: String) -> void:
 	title_label.text = String(shop.get("name", "商店"))
 	visible = true
 	GameState.set_state(GameState.State.MENU)
+	_mode = Mode.BUY
 	_refresh()
 	AudioManager.play("menu_click")
 
@@ -64,19 +73,32 @@ func close() -> void:
 	AudioManager.play("menu_cancel")
 
 
-## 首次打开商店：清空上次的选择再重建。
+func _set_mode(mode: int) -> void:
+	if mode == _mode:
+		return
+	_mode = mode
+	_selections.clear()
+	_refresh()
+	AudioManager.play("menu_click")
+
+
+## 重新打开/切模式：清空选择再重建。
 func _refresh() -> void:
 	_selections.clear()
+	buy_mode_btn.text = "▶ 购买" if _mode == Mode.BUY else "　购买"
+	sell_mode_btn.text = "▶ 出售" if _mode == Mode.SELL else "　出售"
+	gold_label.text = "金币：%d" % int(GameState.player.get("gold", 0))
 	_rebuild_tabs()
 	_refresh_total()
 
 
-## 只重建页签，不清选择（购买成功/切页后调用）。
 func _rebuild_tabs() -> void:
-	gold_label.text = "金币：%d" % int(GameState.player.get("gold", 0))
 	for child in tabs.get_children():
 		tabs.remove_child(child)
 		child.queue_free()
+	if _mode == Mode.SELL:
+		_rebuild_sell_tab()
+		return
 	var shop := DataLoader.get_shop(_shop_id)
 	var tab_defs: Array = shop.get("tabs", [])
 	for tab_index in range(tab_defs.size()):
@@ -86,27 +108,37 @@ func _rebuild_tabs() -> void:
 		tabs.add_child(page)
 		tabs.set_tab_title(tab_index, String(def.get("name", "商品")))
 		for item_id in def.get("items", []):
-			page.add_child(_make_row(String(item_id)))
+			page.add_child(_make_buy_row(String(item_id)))
 
 
-func _make_row(item_id: String) -> HBoxContainer:
+## 出售模式只有一个页签：背包里所有可卖物品（钥匙/任务道具不列）。
+func _rebuild_sell_tab() -> void:
+	var page := VBoxContainer.new()
+	page.name = "SellTab"
+	tabs.add_child(page)
+	tabs.set_tab_title(0, "出售物品")
+	var ids: Array[String] = []
+	for item_id in GameState.inventory.keys():
+		var id := String(item_id)
+		if int(GameState.inventory[id]) > 0 and DataLoader.item_sellable(id):
+			ids.append(id)
+	ids.sort()
+	if ids.is_empty():
+		var hint := Label.new()
+		hint.text = "包裹里没有可以出售的物品。"
+		page.add_child(hint)
+		return
+	for item_id in ids:
+		page.add_child(_make_sell_row(item_id))
+
+
+func _make_buy_row(item_id: String) -> HBoxContainer:
 	var item := DataLoader.get_item(item_id)
 	var price := int(item.get("price", 0))
 	var kind := String(item.get("type", ""))
 	var row := HBoxContainer.new()
 	row.name = "Item_" + item_id
-	var icon := TextureRect.new()
-	icon.name = "Icon"
-	var icon_path := String(item.get("icon", ""))
-	if icon_path != "":
-		var tex := load(icon_path) as Texture2D
-		if tex != null:
-			icon.texture = tex
-	icon.custom_minimum_size = Vector2(32, 32)
-	icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(icon)
-
+	row.add_child(_make_icon(item_id))
 	var name_label := Label.new()
 	name_label.name = "NameLabel"
 	name_label.text = "%s　单价 %d G　%s　%s" % [
@@ -123,19 +155,54 @@ func _make_row(item_id: String) -> HBoxContainer:
 		name_label.text += " " + tag
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
-
-	# 已拥有的装备不能再买，只展示；其他商品统一用数量框，整单结算。
 	if tag == "":
-		var spin := SpinBox.new()
-		spin.name = "CountSpin"
-		spin.min_value = 0.0
-		spin.max_value = 1.0 if kind == "equipment" else 99.0
-		spin.step = 1.0
-		spin.value = float(int(_selections.get(item_id, 0)))
-		spin.custom_minimum_size = Vector2(76, 0)
-		spin.value_changed.connect(func(value: float): _on_count_changed(item_id, int(value)))
-		row.add_child(spin)
+		row.add_child(_make_spin(item_id, 1 if kind == "equipment" else 99))
 	return row
+
+
+func _make_sell_row(item_id: String) -> HBoxContainer:
+	var item := DataLoader.get_item(item_id)
+	var owned := int(GameState.inventory.get(item_id, 0))
+	var sell_price := DataLoader.item_sell_price(item_id)
+	var row := HBoxContainer.new()
+	row.name = "Sell_" + item_id
+	row.add_child(_make_icon(item_id))
+	var name_label := Label.new()
+	name_label.name = "NameLabel"
+	name_label.text = "%s　持有 %d　回收 %d G　%s" % [
+		DataLoader.item_name(item_id), owned, sell_price, DataLoader.item_effect_text(item_id),
+	]
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_label)
+	row.add_child(_make_spin(item_id, owned))
+	return row
+
+
+func _make_icon(item_id: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	var icon_path := String(DataLoader.get_item(item_id).get("icon", ""))
+	if icon_path != "":
+		var tex := load(icon_path) as Texture2D
+		if tex != null:
+			icon.texture = tex
+	icon.custom_minimum_size = Vector2(32, 32)
+	icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return icon
+
+
+func _make_spin(item_id: String, max_count: int) -> SpinBox:
+	var spin := SpinBox.new()
+	spin.name = "CountSpin"
+	spin.min_value = 0.0
+	spin.max_value = float(maxi(max_count, 1))
+	spin.step = 1.0
+	spin.value = float(clampi(int(_selections.get(item_id, 0)), 0, max_count))
+	spin.custom_minimum_size = Vector2(76, 0)
+	# 先设值再连信号，避免重建时把旧选择写回去
+	spin.value_changed.connect(func(value: float): _on_count_changed(item_id, int(value)))
+	return spin
 
 
 func _on_count_changed(item_id: String, count: int) -> void:
@@ -146,7 +213,7 @@ func _on_count_changed(item_id: String, count: int) -> void:
 	_refresh_total()
 
 
-## 底部合计：所有页签的选中数量一起算，金币不足时按钮禁用。
+## 底部合计：购买算支出，出售算收入；选中件数为 0 时确认键禁用。
 func _refresh_total() -> void:
 	var total := 0
 	var pieces := 0
@@ -155,11 +222,21 @@ func _refresh_total() -> void:
 		if count <= 0:
 			continue
 		pieces += count
-		total += int(DataLoader.get_item(String(item_id)).get("price", 0)) * count
+		var unit := DataLoader.item_sell_price(String(item_id)) if _mode == Mode.SELL \
+			else int(DataLoader.get_item(String(item_id)).get("price", 0))
+		total += unit * count
 	var gold := int(GameState.player.get("gold", 0))
 	total_label.text = "合计：%d G（%d 件）　持有：%d G" % [total, pieces, gold]
-	buy_button.text = "购买选中商品（%d G）" % total
-	buy_button.disabled = pieces == 0 or total > gold
+	buy_button.text = "购买选中商品（%d G）" % total if _mode == Mode.BUY \
+		else "卖出选中物品（%d G）" % total
+	buy_button.disabled = pieces == 0 or (_mode == Mode.BUY and total > gold)
+
+
+func _on_confirm() -> void:
+	if _mode == Mode.BUY:
+		_buy_all()
+	else:
+		_sell_all()
 
 
 func _buy_all() -> void:
@@ -203,5 +280,40 @@ func _buy_all() -> void:
 	AudioManager.play("coin")
 	EventBus.toast.emit("买下了%s，共 %d G" % ["、".join(bought), total])
 	_selections.clear()
-	_rebuild_tabs()
+	_refresh()
+	_refresh_total()
+
+
+func _sell_all() -> void:
+	if _selections.is_empty():
+		return
+	var total := 0
+	var sold: Array[String] = []
+	for item_id in _selections.keys():
+		var id := String(item_id)
+		var count := int(_selections[id])
+		if count <= 0 or not DataLoader.item_sellable(id):
+			continue
+		count = mini(count, int(GameState.inventory.get(id, 0)))
+		if count <= 0:
+			continue
+		total += DataLoader.item_sell_price(id) * count
+		sold.append("%s×%d" % [DataLoader.item_name(id), count])
+	if sold.is_empty():
+		AudioManager.play("menu_error")
+		EventBus.toast.emit("没有可卖的物品")
+		return
+	for item_id in _selections.keys():
+		var id := String(item_id)
+		var count := int(_selections[id])
+		if count <= 0 or not DataLoader.item_sellable(id):
+			continue
+		if GameState.is_item_equipped(id):
+			GameState.unequip_item(id)
+		GameState.consume_item(id, mini(count, int(GameState.inventory.get(id, 0))))
+	GameState.add_gold(total)
+	AudioManager.play("coin")
+	EventBus.toast.emit("卖出了%s，得到 %d G" % ["、".join(sold), total])
+	_selections.clear()
+	_refresh()
 	_refresh_total()

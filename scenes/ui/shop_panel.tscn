@@ -48,10 +48,26 @@ layout_mode = 3
 text = "金币：0"
 horizontal_alignment = 1
 
+[node name="ModeBar" type="HBoxContainer" parent="Panel/Margin/Rows"]
+layout_mode = 3
+theme_override_constants/separation = 10
+
+[node name="BuyModeButton" type="Button" parent="Panel/Margin/Rows/ModeBar"]
+layout_mode = 3
+size_flags_horizontal = 3
+text = "▶ 购买"
+custom_minimum_size = Vector2(0, 40)
+
+[node name="SellModeButton" type="Button" parent="Panel/Margin/Rows/ModeBar"]
+layout_mode = 3
+size_flags_horizontal = 3
+text = "　出售"
+custom_minimum_size = Vector2(0, 40)
+
 [node name="Tabs" type="TabContainer" parent="Panel/Margin/Rows"]
 layout_mode = 3
 size_flags_vertical = 3
-custom_minimum_size = Vector2(0, 280)
+custom_minimum_size = Vector2(0, 236)
 
 [node name="TotalLabel" type="Label" parent="Panel/Margin/Rows"]
 layout_mode = 3
@@ -66,7 +82,7 @@ custom_minimum_size = Vector2(0, 44)
 
 [node name="HintLabel" type="Label" parent="Panel/Margin/Rows"]
 layout_mode = 3
-text = "选好各页数量后一次结算；装备在菜单→状态里更换。ESC 离开"
+text = "选好数量后一次结算；钥匙和任务道具不能卖。ESC 离开"
 horizontal_alignment = 1
 
 [node name="CloseButton" type="Button" parent="Panel/Margin/Rows"]
