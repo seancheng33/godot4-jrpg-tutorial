@@ -20,7 +20,13 @@ func _ready() -> void:
 	EventBus.battle_requested.connect(_on_battle_requested)
 	EventBus.battle_finished.connect(_on_battle_finished)
 	EventBus.scene_change_requested.connect(_on_scene_change_requested)
-	_swap_scene(VILLAGE_SCENE)
+	EventBus.quest_changed.connect(_on_quest_changed)
+	# 标题画面已经把存档恢复进 GameState，这里从存档记录的地图开局；
+	# 新游戏时 current_scene 就是村庄，逻辑一致。
+	var start_scene := GameState.current_scene
+	if start_scene.is_empty() or start_scene == BATTLE_SCENE or not ResourceLoader.exists(start_scene):
+		start_scene = VILLAGE_SCENE
+	_swap_scene(start_scene, GameState.return_position)
 
 
 func _on_battle_requested(monster_id: String) -> void:
@@ -61,6 +67,8 @@ func _on_battle_finished(victory: bool, reward: Dictionary) -> void:
 	# 不要用 GameState.current_scene：换进战斗时它已被改成战斗场景路径。
 	# 用进战斗前记下的 _current_field。
 	_swap_scene(_current_field, GameState.return_position)
+	if victory:
+		SaveSystem.save_auto()
 
 
 ## 传送点请求换地图：目标场景 + 主角落点
@@ -68,7 +76,14 @@ func _on_scene_change_requested(path: String, spawn: Vector2) -> void:
 	EventBus.transition_fade.emit(true)
 	await get_tree().create_timer(0.35).timeout
 	_swap_scene(path, spawn)
+	SaveSystem.save_auto()
 	EventBus.transition_fade.emit(false)
+
+
+## 任务完成等关键剧情节点也写一次自动存档
+func _on_quest_changed(_quest_id: String, new_state: int) -> void:
+	if new_state == 2 and GameState.is_explore():
+		SaveSystem.save_auto()
 
 
 ## 换掉当前子场景。旧场景先从树上摘下再释放，避免残留一帧。
@@ -84,6 +99,13 @@ func _swap_scene(path: String, spawn: Vector2 = Vector2.ZERO) -> void:
 	var instance := packed.instantiate()
 	scene_host.add_child(instance)
 	GameState.current_scene = path
+	# BGM 跟着场景走：战斗一首、山洞一首、村庄和房子一首
+	if path == BATTLE_SCENE:
+		AudioManager.play_bgm("battle")
+	elif path.contains("cave"):
+		AudioManager.play_bgm("cave")
+	else:
+		AudioManager.play_bgm("village")
 	if spawn != Vector2.ZERO:
 		var player := _find_player()
 		if player != null:

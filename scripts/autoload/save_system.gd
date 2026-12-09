@@ -10,10 +10,14 @@ signal save_written()
 signal save_loaded()
 
 const SLOT_COUNT := 3
+## 0 号槽专门给自动存档，手动存档仍是 1~3，互不覆盖。
+const AUTO_SLOT := 0
 const SAVE_VERSION := 2
 
 
 func slot_path(slot: int) -> String:
+	if slot == AUTO_SLOT:
+		return "user://auto_save.json"
 	return "user://save_%d.json" % slot
 
 
@@ -71,6 +75,21 @@ func peek_slot(slot: int) -> Dictionary:
 
 func has_save_slot(slot: int) -> bool:
 	return FileAccess.file_exists(slot_path(slot))
+
+
+## 自动存档：过图、战斗胜利、任务完成时静默写 0 号槽，不弹提示。
+func save_auto() -> bool:
+	if GameState.state != GameState.State.EXPLORE:
+		return false
+	return save_game(AUTO_SLOT)
+
+
+func has_auto_save() -> bool:
+	return has_save_slot(AUTO_SLOT)
+
+
+func peek_auto() -> Dictionary:
+	return peek_slot(AUTO_SLOT)
 
 
 func delete_slot(slot: int) -> void:

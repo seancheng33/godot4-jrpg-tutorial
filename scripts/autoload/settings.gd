@@ -12,6 +12,10 @@ const REBINDABLE_ACTIONS: Array[String] = ["move_left", "move_right", "move_up",
 
 var master_volume: float = DEFAULT_VOLUME
 var fullscreen: bool = false
+## 战斗演出速度：1.0 原速 / 2.0 两倍 / 4.0 四倍
+var battle_speed: float = 1.0
+## 关闭后跳过攻击前摇、飘字等演出，只保留必要的回合推进
+var battle_animation: bool = true
 ## 动作名 -> 物理键码（int）。只记 WASD 那一个主键，方向键兼容绑定不动。
 var key_bindings: Dictionary = {}
 
@@ -34,6 +38,8 @@ func _load() -> void:
 		return
 	master_volume = clampf(float(_config.get_value("audio", "master_volume", DEFAULT_VOLUME)), 0.0, 1.0)
 	fullscreen = bool(_config.get_value("display", "fullscreen", false))
+	battle_speed = clampf(float(_config.get_value("battle", "speed", 1.0)), 1.0, 4.0)
+	battle_animation = bool(_config.get_value("battle", "animation", true))
 	var stored: Dictionary = _config.get_value("input", "key_bindings", {})
 	for action in REBINDABLE_ACTIONS:
 		# 没存过的动作用项目里现有的默认键，不硬编码 WASD
@@ -44,6 +50,8 @@ func _load() -> void:
 func _reset_defaults() -> void:
 	master_volume = DEFAULT_VOLUME
 	fullscreen = false
+	battle_speed = 1.0
+	battle_animation = true
 	key_bindings.clear()
 	for action in REBINDABLE_ACTIONS:
 		key_bindings[action] = _default_keycode(action)
@@ -112,6 +120,24 @@ func set_fullscreen(value: bool) -> void:
 	settings_changed.emit()
 
 
+func set_battle_speed(value: float) -> void:
+	battle_speed = clampf(value, 1.0, 4.0)
+	_save()
+	settings_changed.emit()
+
+
+func set_battle_animation(value: bool) -> void:
+	battle_animation = value
+	_save()
+	settings_changed.emit()
+
+
+## 战斗场景统一换算演出时长：关闭动画时用极大倍率把补间压到一帧内。
+func battle_speed_scale() -> float:
+	var speed: float = battle_speed if battle_speed > 0.0 else 1.0
+	return speed * (100.0 if not battle_animation else 1.0)
+
+
 ## 改键：code 是 physical_keycode；传 0 表示取消。
 func rebind(action: String, code: int) -> void:
 	if not REBINDABLE_ACTIONS.has(action) or code <= 0:
@@ -154,6 +180,8 @@ func key_name(code: int) -> String:
 func _save() -> void:
 	_config.set_value("audio", "master_volume", master_volume)
 	_config.set_value("display", "fullscreen", fullscreen)
+	_config.set_value("battle", "speed", battle_speed)
+	_config.set_value("battle", "animation", battle_animation)
 	_config.set_value("input", "key_bindings", key_bindings)
 	var err := _config.save(CONFIG_FILE)
 	if err != OK:

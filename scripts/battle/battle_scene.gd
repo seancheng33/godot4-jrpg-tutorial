@@ -66,6 +66,19 @@ var _target_markers: Array[Control] = []
 @onready var hit_flash: ColorRect = $HitFlash
 
 
+## 演出速度统一从设置读：关闭动画时补间压到一帧、等待缩到极短。
+func _make_tween() -> Tween:
+	var t := create_tween()
+	t.set_speed_scale(Settings.battle_speed_scale())
+	return t
+
+
+func _wait(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	await get_tree().create_timer(seconds / Settings.battle_speed_scale()).timeout
+
+
 func _ready() -> void:
 	# 窄状态栏里详情长文本要换行，不能用文字最小宽度把窗口撑大去压指令栏
 	detail_label.custom_minimum_size = Vector2(1, 0)
@@ -463,7 +476,7 @@ func _animate_melee(attacker: Sprite2D, target: Sprite2D, dmg: int, sound: Strin
 	var from: Vector2 = attacker.position
 	var delta: Vector2 = target.position - from
 	var lunge: Vector2 = from + delta.normalized() * mini(delta.length() * 0.5, 160.0)
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(attacker, "position", lunge, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(func():
 		_show_hit(target, dmg)
@@ -480,7 +493,7 @@ func _animate_fireball(target: Sprite2D, dmg: int, caster: Sprite2D) -> void:
 	_projectile.position = caster.position - Vector2(7, 7)
 	_projectile.modulate.a = 1.0
 	_projectile.visible = true
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(_projectile, "position", target.position - Vector2(7, 7), 0.26).set_trans(Tween.TRANS_LINEAR)
 	tween.parallel().tween_property(_projectile, "rotation", PI * 2.25, 0.26)
 	tween.tween_callback(func():
@@ -495,7 +508,7 @@ func _show_hit(target: Sprite2D, dmg: int) -> void:
 		_slash.global_position = target.position + Vector2(-48, -70)
 		_slash.modulate.a = 1.0
 		_slash.visible = true
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(_slash, "modulate:a", 0.0, 0.16)
 	tween.parallel().tween_property(target, "modulate", Color.WHITE, 0.20)
 	tween.tween_callback(func(): _slash.visible = false)
@@ -506,14 +519,14 @@ func _show_hit(target: Sprite2D, dmg: int) -> void:
 func _animate_buff(target: Sprite2D, color: Color, text: String) -> void:
 	target.modulate = color
 	_spawn_float_text(target.position + Vector2(-18, -92), text, color)
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(target, "modulate", Color.WHITE, 0.36)
 	await tween.finished
 
 
 func _animate_shake(target: Sprite2D) -> void:
 	var from: Vector2 = target.position
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(target, "position", from + Vector2(-12, 0), 0.06)
 	tween.tween_property(target, "position", from + Vector2(12, 0), 0.10)
 	tween.tween_property(target, "position", from, 0.06)
@@ -528,7 +541,7 @@ func _spawn_float_text(pos: Vector2, text: String, color: Color) -> void:
 	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	battle_layer.add_child(label)
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(label, "position", pos + Vector2(0, -36), 0.50)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.50)
 	tween.tween_callback(func(): label.queue_free())
@@ -583,7 +596,7 @@ func _open_player_menu(unit: Dictionary) -> void:
 		_set_menu_enabled(true)
 		_update_info()
 		var gen := _auto_gen
-		await get_tree().create_timer(0.45).timeout
+		await _wait(0.45)
 		if gen != _auto_gen or phase != Phase.PLAYER_TURN:
 			return
 		await _auto_act(unit)
@@ -983,7 +996,7 @@ func _attack_enemy(unit: Dictionary, skill: Dictionary, enemy_index: int, sprite
 func _dismiss_enemy(enemy: Dictionary) -> void:
 	_log("%s 被击倒了！" % enemy["name"])
 	var sprite: Sprite2D = enemy["sprite"]
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(sprite, "modulate:a", 0.0, 0.28)
 	tween.tween_callback(func(): sprite.visible = false)
 	var ui: Dictionary = enemy["ui"]
@@ -1031,7 +1044,7 @@ func _fastest_enemy_speed() -> int:
 func _enemy_turn() -> void:
 	phase = Phase.ENEMY_TURN
 	_enemy_acted = true
-	await get_tree().create_timer(0.35).timeout
+	await _wait(0.35)
 	if phase == Phase.FINISHED:
 		return
 	for enemy in enemy_units:
@@ -1314,7 +1327,7 @@ func _flash_hit() -> void:
 		return
 	hit_flash.visible = true
 	hit_flash.modulate.a = 1.0
-	var tween := create_tween()
+	var tween := _make_tween()
 	tween.tween_property(hit_flash, "modulate:a", 0.0, 0.22)
 	tween.tween_callback(func(): hit_flash.visible = false)
 

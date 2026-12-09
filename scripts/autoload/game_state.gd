@@ -162,6 +162,30 @@ func _ready() -> void:
 	_migrate_respawn_records()
 
 
+## 新游戏：把内存状态清回初始值。标题画面选「新游戏」时调用，
+## 这样即使之前在内存里读过档也不会把旧进度带进新局。
+func reset_to_new() -> void:
+	player = DEFAULT_PLAYER.duplicate()
+	inventory = {"potion": 3}
+	quests = {"cave_investigation": 0}
+	flags = {}
+	party = ["hero"]
+	companion_stats = {}
+	equipment = {"weapon": "", "shield": "", "accessory": ""}
+	defeated_monsters = {}
+	permanent_defeated = {}
+	current_scene = "res://scenes/world/village.tscn"
+	return_position = Vector2.ZERO
+	pending_spawn = Vector2.ZERO
+	current_monster_id = ""
+	current_monster_key = ""
+	current_monster_cell = Vector2i.ZERO
+	current_monster_respawnable = true
+	state = State.EXPLORE
+	EventBus.player_stats_changed.emit()
+	EventBus.inventory_changed.emit()
+
+
 ## 切换全局状态，同时广播变化。禁止重复切到同一状态。
 func set_state(new_state: State) -> void:
 	if new_state == state:

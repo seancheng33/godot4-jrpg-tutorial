@@ -20,8 +20,20 @@ const SFX := {
 	"step": "step_grass.ogg",
 }
 
+## 场景背景音乐：标题 / 村庄 / 山洞 / 战斗，循环播放。
+## BGM 和音效分开：音效每种一个播放器防止打断，BGM 同时只有一首。
+const BGM := {
+	"title": "bgm_title.wav",
+	"village": "bgm_village.wav",
+	"cave": "bgm_cave.wav",
+	"battle": "bgm_battle.wav",
+}
+
 var _players: Dictionary = {}
 var _streams: Dictionary = {}
+var _bgm_streams: Dictionary = {}
+var _bgm_player: AudioStreamPlayer = null
+var _current_bgm: String = ""
 
 
 func _ready() -> void:
@@ -37,6 +49,11 @@ func _ready() -> void:
 		player.bus = "Master"
 		add_child(player)
 		_players[key] = player
+	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.bus = "Master"
+	# BGM 比音效压低一档，避免盖住提示音
+	_bgm_player.volume_db = -8.0
+	add_child(_bgm_player)
 
 
 func play(sfx_name: String) -> void:
@@ -44,3 +61,34 @@ func play(sfx_name: String) -> void:
 	if player == null:
 		return
 	player.play()
+
+
+## 切换 BGM：同一首不重头播，避免过图时音乐被截断。
+func play_bgm(bgm_name: String) -> void:
+	if not BGM.has(bgm_name) or _bgm_player == null:
+		return
+	if _current_bgm == bgm_name and _bgm_player.playing:
+		return
+	var stream: AudioStream = _bgm_streams.get(bgm_name)
+	if stream == null:
+		var path := SFX_DIR + String(BGM[bgm_name])
+		stream = load(path)
+		if stream == null:
+			push_warning("AudioManager: BGM 缺失 %s" % path)
+			return
+		if stream is AudioStreamWAV:
+			(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+		_bgm_streams[bgm_name] = stream
+	_bgm_player.stream = stream
+	_bgm_player.play()
+	_current_bgm = bgm_name
+
+
+func stop_bgm() -> void:
+	if _bgm_player != null:
+		_bgm_player.stop()
+	_current_bgm = ""
+
+
+func current_bgm() -> String:
+	return _current_bgm

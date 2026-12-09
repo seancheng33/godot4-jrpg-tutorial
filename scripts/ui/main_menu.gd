@@ -5,25 +5,37 @@ extends CanvasLayer
 ## 所以内容由脚本动态生成；场景文件只提供骨架容器。
 ## process_mode=1 表示菜单打开、游戏暂停时它自己仍然能响应输入。
 
-@onready var tabs: TabContainer = $Panel/Margin/Rows/Tabs
-@onready var status_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/StatusScroll/StatusTab
-@onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/ItemsScroll/ItemsTab
-@onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/QuestsTab
-@onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SaveTab
-@onready var settings_tab: VBoxContainer = $Panel/Margin/Rows/Tabs/SettingsTab
+@onready var status_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/StatusScroll
+@onready var items_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/ItemsScroll
+@onready var status_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/StatusScroll/StatusTab
+@onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/ItemsScroll/ItemsTab
+@onready var quests_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/QuestsScroll
+@onready var save_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/SaveScroll
+@onready var settings_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/SettingsScroll
+@onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/QuestsScroll/QuestsTab
+@onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/SaveScroll/SaveTab
+@onready var settings_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/SettingsScroll/SettingsTab
+@onready var command_list: VBoxContainer = $Panel/Margin/Rows/Body/CommandPanel/CommandList
+@onready var party_strip: HBoxContainer = $Panel/Margin/Rows/PartyStrip
+@onready var header_gold: Label = $Panel/Margin/Rows/Header/GoldLabel
+@onready var header_place: Label = $Panel/Margin/Rows/Header/PlaceLabel
+@onready var header_time: Label = $Panel/Margin/Rows/Header/TimeLabel
 
 var _gold_label: Label = null
 var _waiting_rebind: String = ""  # 正在等玩家按键的动作名，空串表示没在等
+## FC FF3 式菜单：左侧竖排命令，右侧内容子窗口，底部队伍摘要
+const COMMANDS: Array[String] = ["状态", "道具", "任务", "存档", "设置"]
+var _sub_pages: Array[Control] = []
+var _current_tab: int = 0
+var _cmd_normal_style: StyleBoxFlat = null
+var _cmd_active_style: StyleBoxFlat = null
 
 
 func _ready() -> void:
 	visible = false
-	tabs.set_tab_title(0, "状态")
-	tabs.set_tab_title(1, "包裹")
-	tabs.set_tab_title(2, "任务")
-	tabs.set_tab_title(3, "存档")
-	tabs.set_tab_title(4, "设置")
-	tabs.tab_changed.connect(_on_tab_changed)
+	_sub_pages = [status_scroll, items_scroll, quests_scroll, save_scroll, settings_scroll]
+	_build_commands()
+	_show_tab(0)
 	var close_btn := get_node_or_null("Panel/Margin/Rows/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
@@ -81,11 +93,100 @@ func close() -> void:
 	AudioManager.play("menu_cancel")
 
 
-func _on_tab_changed(_tab: int) -> void:
+## 左侧竖排命令：选中项反白，右侧只显示当前子窗口（FC FF3 的做法）
+func _build_commands() -> void:
+	for child in command_list.get_children():
+		command_list.remove_child(child)
+		child.queue_free()
+	_cmd_normal_style = StyleBoxFlat.new()
+	_cmd_normal_style.bg_color = Color(0, 0, 0, 0)
+	_cmd_normal_style.set_content_margin_all(6)
+	_cmd_active_style = StyleBoxFlat.new()
+	_cmd_active_style.bg_color = Color(0.88, 0.92, 1, 1)
+	_cmd_active_style.set_content_margin_all(6)
+	for i in range(COMMANDS.size()):
+		var idx := i
+		var btn := Button.new()
+		btn.name = "Cmd%d" % idx
+		btn.text = "▸ " + COMMANDS[i]
+		btn.custom_minimum_size = Vector2(0, 46)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.add_theme_stylebox_override("normal", _cmd_normal_style)
+		var hover := StyleBoxFlat.new()
+		hover.bg_color = Color(0.48, 0.6, 0.86, 1)
+		hover.set_content_margin_all(6)
+		btn.add_theme_stylebox_override("hover", hover)
+		btn.add_theme_color_override("font_color", Color(0.9, 0.93, 1))
+		btn.add_theme_color_override("font_hover_color", Color(0.02, 0.02, 0.08))
+		btn.pressed.connect(func(): _show_tab(idx))
+		command_list.add_child(btn)
+
+
+func _show_tab(index: int) -> void:
+	_current_tab = clampi(index, 0, _sub_pages.size() - 1)
+	for i in range(_sub_pages.size()):
+		_sub_pages[i].visible = (i == _current_tab)
+	for i in range(command_list.get_child_count()):
+		var btn := command_list.get_child(i) as Button
+		if btn == null:
+			continue
+		var active := i == _current_tab
+		btn.add_theme_stylebox_override("normal", _cmd_active_style if active else _cmd_normal_style)
+		btn.add_theme_color_override("font_color", Color(0.02, 0.02, 0.08) if active else Color(0.9, 0.93, 1))
 	_refresh_all()
 
 
+## 顶部状态条：金币 / 所在地点 / 系统时间，对应 FF3 的 GP·STEPS·TIME
+func _refresh_header() -> void:
+	header_gold.text = "G %d" % int(GameState.player.get("gold", 0))
+	header_place.text = SaveSystem.scene_display_name(GameState.current_scene)
+	header_time.text = Time.get_time_string_from_system(false).substr(0, 5)
+
+
+## 底部队伍摘要：四人横排，每人名字等级 + HP/MP
+func _refresh_party_strip() -> void:
+	_clear(party_strip)
+	for i in range(GameState.PARTY_SLOTS):
+		var member := GameState.party[i] if i < GameState.party.size() else ""
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(210, 64)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.04, 0.05, 0.12, 1)
+		style.border_width_left = 2
+		style.border_width_top = 2
+		style.border_width_right = 2
+		style.border_width_bottom = 2
+		style.border_color = Color(0.35, 0.5, 0.8, 1)
+		style.set_content_margin_all(6)
+		card.add_theme_stylebox_override("panel", style)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 2)
+		card.add_child(box)
+		var name_label := Label.new()
+		name_label.custom_minimum_size = Vector2(1, 0)
+		var st: Dictionary = GameState.member_state(member) if member != "" else {}
+		if member == "":
+			name_label.text = "—— 空位 ——"
+		elif member == "hero":
+			name_label.text = "%s　Lv.%d" % [String(GameState.player.get("name", "小勇者")), int(GameState.player.get("level", 1))]
+		else:
+			name_label.text = "%s　Lv.%d" % [DataLoader.companion_name(member), int(st.get("level", 1))]
+		box.add_child(name_label)
+		if member != "":
+			var hp := Label.new()
+			hp.text = "HP %d/%d" % [int(st.get("hp", 0)), int(st.get("max_hp", 0))]
+			hp.custom_minimum_size = Vector2(1, 0)
+			box.add_child(hp)
+			var mp := Label.new()
+			mp.text = "MP %d/%d" % [int(st.get("mp", 0)), int(st.get("max_mp", 0))]
+			mp.custom_minimum_size = Vector2(1, 0)
+			box.add_child(mp)
+		party_strip.add_child(card)
+
+
 func _refresh_all() -> void:
+	_refresh_header()
+	_refresh_party_strip()
 	_refresh_status()
 	_refresh_items()
 	_refresh_quests()
@@ -513,6 +614,28 @@ func _refresh_settings() -> void:
 	full_btn.button_pressed = Settings.fullscreen
 	full_btn.toggled.connect(func(on: bool): Settings.set_fullscreen(on))
 	settings_tab.add_child(full_btn)
+
+	var speed_row := HBoxContainer.new()
+	speed_row.add_child(_hint("战斗速度"))
+	var speed := OptionButton.new()
+	speed.add_item("1 倍速")
+	speed.add_item("2 倍速")
+	speed.add_item("4 倍速")
+	var speed_idx := 0
+	if Settings.battle_speed >= 4.0:
+		speed_idx = 2
+	elif Settings.battle_speed >= 2.0:
+		speed_idx = 1
+	speed.selected = speed_idx
+	speed.item_selected.connect(func(idx: int): Settings.set_battle_speed([1.0, 2.0, 4.0][idx]))
+	speed_row.add_child(speed)
+	settings_tab.add_child(speed_row)
+
+	var anime_btn := CheckButton.new()
+	anime_btn.text = "战斗动画（关闭则跳过演出）"
+	anime_btn.button_pressed = Settings.battle_animation
+	anime_btn.toggled.connect(func(on: bool): Settings.set_battle_animation(on))
+	settings_tab.add_child(anime_btn)
 
 	settings_tab.add_child(_hint("移动按键（点按钮后按新键，ESC 取消）"))
 	for action in Settings.REBINDABLE_ACTIONS:
