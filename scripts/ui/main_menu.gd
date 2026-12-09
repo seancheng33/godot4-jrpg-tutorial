@@ -29,6 +29,8 @@ var _sub_pages: Array[Control] = []
 var _current_tab: int = 0
 var _cmd_normal_style: StyleBoxFlat = null
 var _cmd_active_style: StyleBoxFlat = null
+## 状态页当前查看的队员（点队伍卡或左右方向键切换），默认主角
+var _selected_member: String = "hero"
 
 
 func _ready() -> void:
@@ -62,6 +64,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	# 只认按下沿：InputEventKey 的 released 事件 keycode 相同，不拦会一开一关频闪
 	if not event.is_pressed():
 		return
+	# 状态页：左右方向键切换当前查看的队员（FC FF3 的做法）——必须在 ESC 的 return 之前
+	if visible and _current_tab == 0:
+		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+			get_viewport().set_input_as_handled()
+			var step := -1 if event.is_action_pressed("ui_left") else 1
+			_cycle_member(step)
+			return
 	var esc: bool = bool(event.is_action_pressed("ui_cancel")) or (event is InputEventKey and event.keycode == KEY_ESCAPE)
 	if not esc:
 		return
@@ -194,45 +203,67 @@ func _refresh_all() -> void:
 	_refresh_settings()
 
 
-## 状态页：顶部四个角色横向站位，下面是主角详情和装备。
-## 数值全从 GameState 读，战斗升级后会同步刷新。
+## 状态页：顶部四个角色横向站位（可点选/左右键切换），下面显示「当前查看队员」的独立数值。
+## 每个队员都有自己的 HP/MP/攻防速/准备/经验，战斗升级后同步刷新。
 func _refresh_status() -> void:
 	_clear(status_tab)
-	var p: Dictionary = GameState.player
-	status_tab.add_child(_hint("队伍（四人横排）："))
+	# 校验选中项仍在队伍里（读档/离队后可能失效）
+	if not GameState.party.has(_selected_member):
+		_selected_member = "hero"
+	var member := _selected_member
+	var st: Dictionary = GameState.member_state(member)
+	var is_hero := member == "hero"
+	var display_name := String(GameState.player.get("name", "小勇者")) if is_hero else DataLoader.companion_name(member)
+
+	status_tab.add_child(_hint("队伍（点角色卡或按 ← → 切换查看）："))
 	var party_row := HBoxContainer.new()
 	party_row.name = "PartyRow"
 	party_row.add_theme_constant_override("separation", 6)
 	for i in range(GameState.PARTY_SLOTS):
-		var member := GameState.party[i] if i < GameState.party.size() else ""
-		party_row.add_child(_party_card(member))
+		var m := GameState.party[i] if i < GameState.party.size() else ""
+		party_row.add_child(_party_card(m, m == member))
 	status_tab.add_child(party_row)
 
+	# 当前查看谁 —— FF3 状态页的核心：选谁看谁
+	var who := Label.new()
+	who.name = "SelectedName"
+	who.text = "▸ %s · %s　Lv.%d" % [
+		display_name, GameState.role_name_of(member), int(st.get("level", 1)),
+	]
+	status_tab.add_child(who)
+
 	var info := HBoxContainer.new()
-	info.add_child(_hint("经验 %d/%d" % [int(p.get("exp", 0)), GameState.exp_to_next_level()]))
-	info.add_child(_hint("金币：%d" % int(p.get("gold", 0))))
+	info.add_child(_hint("经验 %d/%d" % [int(st.get("exp", 0)), GameState.exp_to_next_for(member)]))
+	info.add_child(_hint("职业：%s" % GameState.role_name_of(member)))
 	status_tab.add_child(info)
 
-	status_tab.add_child(_stat_bar("HP", int(p.get("hp", 0)), int(p.get("max_hp", 1)), Color(0.85, 0.25, 0.25)))
-	status_tab.add_child(_stat_bar("MP", int(p.get("mp", 0)), int(p.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
+	status_tab.add_child(_stat_bar("HP", int(st.get("hp", 0)), int(st.get("max_hp", 1)), Color(0.85, 0.25, 0.25)))
+	status_tab.add_child(_stat_bar("MP", int(st.get("mp", 0)), int(st.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
 
 	var stats := GridContainer.new()
 	stats.columns = 2
-	for pair in [["攻击", int(p.get("atk", 0))], ["防御", int(p.get("def", 0))], ["速度", int(p.get("speed", 0))]]:
+	for pair in [
+		["攻击", int(st.get("atk", 0))], ["防御", int(st.get("def", 0))],
+		["速度", int(st.get("speed", 0))], ["准备", int(st.get("readiness", 0))],
+	]:
 		var label := Label.new()
 		label.text = "%s　%d" % [pair[0], pair[1]]
 		stats.add_child(label)
 	status_tab.add_child(stats)
 
-	status_tab.add_child(_hint("装备（同槽位换装会自动替换）："))
-	for slot in GameState.EQUIPMENT_SLOTS:
-		var eq_id := String(GameState.equipment.get(slot, ""))
-		var slot_label := Label.new()
-		slot_label.text = "　%s：%s" % [
-			String(GameState.SLOT_NAMES.get(slot, slot)),
-			DataLoader.item_name(eq_id) if eq_id != "" else "空",
-		]
-		status_tab.add_child(slot_label)
+	# 装备目前是主角专属，同伴没有独立装备栏；选到同伴时如实说明
+	if is_hero:
+		status_tab.add_child(_hint("装备（同槽位换装会自动替换）："))
+		for slot in GameState.EQUIPMENT_SLOTS:
+			var eq_id := String(GameState.equipment.get(slot, ""))
+			var slot_label := Label.new()
+			slot_label.text = "　%s：%s" % [
+				String(GameState.SLOT_NAMES.get(slot, slot)),
+				DataLoader.item_name(eq_id) if eq_id != "" else "空",
+			]
+			status_tab.add_child(slot_label)
+	else:
+		status_tab.add_child(_hint("%s 目前没有专属装备（装备栏暂为勇者专用）。" % display_name))
 
 	status_tab.add_child(_hint("背包里的装备："))
 	var owned: Array[String] = []
@@ -284,17 +315,60 @@ func _on_equipment_pressed(item_id: String, wearing: bool) -> void:
 	_refresh_all()
 
 
-## 四人横排中的一张角色卡：头像、名字、等级和简要 HP/MP。
+## 左右方向键切换状态页查看的队员：在队伍非空槽之间循环
+func _cycle_member(step: int) -> void:
+	var slots: Array[String] = []
+	for m in GameState.party:
+		if m != "":
+			slots.append(m)
+	if slots.is_empty():
+		return
+	var idx := slots.find(_selected_member)
+	if idx < 0:
+		idx = 0
+	else:
+		idx = wrapi(idx + step, 0, slots.size())
+	_select_member(slots[idx])
+
+
+func _select_member(member_id: String) -> void:
+	if member_id == "" or not GameState.party.has(member_id):
+		return
+	if _selected_member == member_id:
+		return
+	_selected_member = member_id
+	AudioManager.play("menu_click")
+	_refresh_status()
+
+
+## 四人横排中的一张角色卡：头像、名字、等级和简要 HP/MP。选中的卡描边高亮，可点击切换。
 ## 空位也给固定宽度，保证队伍位置一眼看得出。
-func _party_card(member_id: String) -> PanelContainer:
+func _party_card(member_id: String, selected: bool = false) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = "PartySlot_" + (member_id if member_id != "" else "empty")
 	card.custom_minimum_size = Vector2(154, 148)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.11, 0.15, 0.94) if member_id != "" else Color(0.08, 0.08, 0.10, 0.8)
+	style.bg_color = Color(0.18, 0.24, 0.40, 0.98) if selected else (
+		Color(0.10, 0.11, 0.15, 0.94) if member_id != "" else Color(0.08, 0.08, 0.10, 0.8))
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(6)
+	if selected:
+		style.border_width_left = 3
+		style.border_width_top = 3
+		style.border_width_right = 3
+		style.border_width_bottom = 3
+		style.border_color = Color(0.9, 0.93, 1, 1)
 	card.add_theme_stylebox_override("panel", style)
+	if member_id != "":
+		# 整卡可点击：mouse_filter 让 PanelContainer 接收点击，gui_input 转按下事件
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed \
+				and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				call_deferred("_select_member", member_id)
+		)
+	else:
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 2)

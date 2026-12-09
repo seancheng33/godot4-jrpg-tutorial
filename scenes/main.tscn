@@ -60,4 +60,9 @@ layout_mode = 2
 layout_mode = 2
 text = "空格 继续"
 
+[node name="Options" type="VBoxContainer" parent="DialogueBox/Panel/Margin/Rows"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
 [node name="ToastLayer" parent="." instance=ExtResource("6_toast")]

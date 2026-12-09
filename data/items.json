@@ -21,7 +21,7 @@
     "type": "heal_mp",
     "value": 15,
     "price": 25,
-    "icon": "res://assets/images/items/coin.png"
+    "icon": "res://assets/images/items/ether.png"
   },
   "sword": {
     "name": "铁剑",

@@ -2,14 +2,25 @@ extends CanvasLayer
 ## 对话框：监听 EventBus 的对话请求，从 JSON 读台词逐句显示。
 ## 打开时切到 DIALOGUE 态（主角锁住），关闭时回 EXPLORE 态。
 ## 对话数据可带 effect 字段：接任务、交任务、给钱等，全部在关闭时一次性结算。
+## 也可带 options 字段（FC FF3 式分支对话）：台词播完后弹出选项，方向键选、空格定，
+## 每个选项可 next 跳到另一段对话，或带自己的 effect 覆盖默认效果。
 
 @onready var speaker_label: Label = $Panel/Margin/Rows/SpeakerLabel
 @onready var text_label: RichTextLabel = $Panel/Margin/Rows/TextLabel
 @onready var hint_label: Label = $Panel/Margin/Rows/HintLabel
+@onready var options_box: VBoxContainer = $Panel/Margin/Rows/Options
+@onready var dialog_panel: PanelContainer = $Panel
+
+const PANEL_TOP_NORMAL := -210.0
+const PANEL_TOP_CHOICE := -300.0
 
 var _lines: Array = []
 var _index := 0
 var _effect: Dictionary = {}
+var _options: Array = []
+var _current_id: String = ""
+var _choosing := false
+var _option_idx := 0
 
 
 func _ready() -> void:
@@ -22,9 +33,15 @@ func _on_dialogue_requested(dialogue_id: String) -> void:
 	if data.is_empty():
 		push_warning("DialogueBox: 未知对话 %s" % dialogue_id)
 		return
+	_current_id = dialogue_id
 	_lines = data.get("lines", [])
+	_options = data.get("options", [])
 	_index = 0
 	_effect = data.get("effect", {})
+	_choosing = false
+	_option_idx = 0
+	_clear_options()
+	dialog_panel.offset_top = PANEL_TOP_NORMAL
 	speaker_label.text = String(data.get("speaker", ""))
 	visible = true
 	GameState.set_state(GameState.State.DIALOGUE)
@@ -37,11 +54,96 @@ func _show_current() -> void:
 		text_label.text = String(_lines[_index])
 		hint_label.text = "空格 继续" if _index < _lines.size() - 1 else "空格 结束"
 	else:
+		_finish_lines()
+
+
+## 台词播完：有选项就弹分支菜单，没有就按原流程结算关闭
+func _finish_lines() -> void:
+	if not _options.is_empty():
+		_show_options()
+		return
+	_close()
+
+
+func _show_options() -> void:
+	_choosing = true
+	dialog_panel.offset_top = PANEL_TOP_CHOICE  # 选项出现时加高面板，避免选项被屏幕裁切
+	_clear_options()
+	for i in range(_options.size()):
+		var entry: Variant = _options[i]
+		var text := String(entry.get("text", "？")) if entry is Dictionary else String(entry)
+		var btn := Button.new()
+		btn.name = "Option%d" % i
+		btn.text = "▸ %s" % text
+		btn.custom_minimum_size = Vector2(0, 40)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var idx := i
+		btn.pressed.connect(func():
+			if _choosing:
+				call_deferred("_pick_option", idx)
+		)
+		options_box.add_child(btn)
+	options_box.visible = true
+	hint_label.text = "↑ ↓ 选择　空格 确认"
+	_highlight_option()
+	AudioManager.play("menu_click")
+
+
+func _option_text(idx: int) -> String:
+	var entry: Variant = _options[idx]
+	return String(entry.get("text", "？")) if entry is Dictionary else String(entry)
+
+
+func _highlight_option() -> void:
+	for i in range(options_box.get_child_count()):
+		var btn := options_box.get_child(i) as Button
+		if btn == null:
+			continue
+		btn.text = ("▸ " if i == _option_idx else "　") + _option_text(i)
+		btn.add_theme_color_override("font_color", Color(0.95, 0.85, 0.35) if i == _option_idx else Color(0.85, 0.88, 0.95))
+
+
+func _clear_options() -> void:
+	for child in options_box.get_children():
+		options_box.remove_child(child)
+		child.queue_free()
+	options_box.visible = false
+
+
+func _pick_option(idx: int) -> void:
+	if not _choosing or idx < 0 or idx >= _options.size():
+		return
+	_choosing = false
+	var entry: Variant = _options[idx]
+	var next_id := String(entry.get("next", "")) if entry is Dictionary else ""
+	# 选项自带 effect 则覆盖本段默认 effect（可为空字典=不触发默认效果）
+	if entry is Dictionary and entry.has("effect"):
+		_effect = entry.get("effect", {})
+	_clear_options()
+	if next_id != "":
+		# 跳到下一段：先结算本段 effect（若有），再播新对话；下一段的 effect 与本段叠加
+		var carried: Dictionary = _effect.duplicate()
+		_effect = {}
+		_on_dialogue_requested(next_id)
+		for k in carried.keys():
+			_effect[k] = carried[k]
+	else:
 		_close()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed():
+		return
+	if _choosing:
+		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
+			get_viewport().set_input_as_handled()
+			var step := -1 if event.is_action_pressed("ui_up") else 1
+			_option_idx = wrapi(_option_idx + step, 0, _options.size())
+			_highlight_option()
+			AudioManager.play("menu_click")
+		elif event.is_action_pressed("ui_accept") or (event is InputEventKey and event.keycode == KEY_SPACE):
+			get_viewport().set_input_as_handled()
+			_pick_option(_option_idx)
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.keycode == KEY_SPACE):
 		get_viewport().set_input_as_handled()
@@ -51,6 +153,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _close() -> void:
 	visible = false
+	_choosing = false
+	_clear_options()
 	_apply_effect()
 	GameState.set_state(GameState.State.EXPLORE)
 	EventBus.dialogue_closed.emit()

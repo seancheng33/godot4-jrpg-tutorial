@@ -6,7 +6,26 @@
       "山洞里最近传出怪声，更奇怪的是，洞的深处好像还有一层。",
       "听说第二层藏着先人留下的宝物，能麻烦你去取回来吗？"
     ],
+    "options": [
+      { "text": "好，我这就去", "next": "chief_intro_accept" },
+      { "text": "让我再想想", "next": "chief_intro_decline" }
+    ]
+  },
+  "chief_intro_accept": {
+    "speaker": "村长",
+    "lines": [
+      "我就知道你靠得住。",
+      "山洞一层的楼梯在右下角，下去就是第二层。",
+      "宝箱由一只骷髅王看守，先打败它，才能开箱。"
+    ],
     "effect": { "quest": "cave_investigation", "quest_state": 1, "flag": "quest_accepted" }
+  },
+  "chief_intro_decline": {
+    "speaker": "村长",
+    "lines": [
+      "不打紧，这事不急。",
+      "想好了再来找我，我随时都在。"
+    ]
   },
   "chief_accepted": {
     "speaker": "村长",
