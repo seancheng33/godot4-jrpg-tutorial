@@ -70,7 +70,8 @@ func _set_camera_limits(map: TileMap) -> void:
 func _refresh_occupancy() -> void:
 	_occupancy.clear()
 	var cells: Array[Vector2i] = []
-	for group_name in ["npc", "monster_overworld"]:
+	# 宝箱（含已打开的）也算固定障碍，开箱后碰撞不能消失
+	for group_name in ["npc", "monster_overworld", "chest"]:
 		for node in get_tree().get_nodes_in_group(group_name):
 			if not is_instance_valid(node):
 				continue

@@ -4,9 +4,10 @@ extends Area2D
 ##
 ## 行为：
 ## - 沿 patrol_points 逐格巡逻（留空则站着不动）
-## - 主角进入 chase_radius 格后用 A* 绕障追击；相邻或踩上主角格即主动开战
+## - 主角进入 chase_radius 格后用 A* 绕障追击；默认 0，只有撞到怪物本身那一格才开战
 ## - 主角主动撞怪也走同一个 request_battle 入口
-## - 打赢后按 instance_key 记进 GameState，respawn_sec 秒后在出生点刷新（0=永不刷新）
+## - 打赢后按 instance_key 记进 GameState，respawn_sec 秒后在出生点刷新（0=永不刷新）；
+##   倒计时在战斗和菜单中暂停
 ## - 精英怪头顶金色光环，Boss 额外放大一圈，和普通怪一眼分开
 
 @export var monster_id: String = "slime"
@@ -18,9 +19,9 @@ extends Area2D
 ## 巡逻路线（格坐标，逐格相邻）。留空则不巡逻。
 @export var patrol_points: Array[Vector2i] = []
 ## 被击败后多少秒在出生点重生；0 表示打完就不再出现（剧情怪/Boss 用 0）。
-@export var respawn_sec: float = 30.0
-## 感知半径（曼哈顿距离）：主角进圈后怪物会绕障追上来主动开战；0=不追击
-@export var chase_radius: int = 4
+@export var respawn_sec: float = 60.0
+## 感知半径（曼哈顿距离）：默认 0，不主动追击；只有撞到怪物本身那一格才开战
+@export var chase_radius: int = 0
 
 const TILE_SIZE := 64.0
 const STEP_TIME := 0.32  # 走一格用时，比主角和村民都慢一点
@@ -62,7 +63,7 @@ func _ready() -> void:
 		if respawn_sec <= 0.0:
 			queue_free()
 			return
-		# 倒计时跨地图继续走：过图回来时已经过了 30 秒就直接复活
+		# 倒计时跨地图继续走：过图回来时已经过了 60 秒就直接复活
 		var remain := GameState.defeated_monster_remaining(instance_key)
 		if remain <= 0.0:
 			GameState.unmark_monster_defeated(instance_key)
@@ -76,9 +77,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if _respawn_left > 0.0:
-		_respawn_left -= delta
-		if _respawn_left <= 0.0:
-			_do_respawn()
+		# 战斗/菜单时冻结倒计时；剩余秒数以 GameState 为准，回地图时重新对齐
+		if not GameState.is_respawn_paused():
+			_respawn_left -= delta
+			if _respawn_left <= 0.0:
+				_do_respawn()
 		return
 	if _hidden_by_defeat:
 		return
@@ -124,7 +127,8 @@ func _make_aura(color: Color) -> void:
 	add_child(aura)
 
 
-## 逐格移动：贴身/追上就主动开战，其余时间巡逻；一次只走一格，走完停格中心。
+## 逐格移动：不主动追击，只有和主角占同一格才开战；其余时间巡逻。
+## 一次只走一格，走完停格中心。
 func _advance_step(delta: float) -> void:
 	if not GameState.is_explore():
 		return
@@ -134,8 +138,8 @@ func _advance_step(delta: float) -> void:
 	var my_cell := _world_to_cell(global_position)
 	var player_cell := _world_to_cell(player.global_position)
 	var dist := absi(my_cell.x - player_cell.x) + absi(my_cell.y - player_cell.y)
-	if dist <= 1:
-		# 贴身就算撞上，不等主角先来撞
+	if dist == 0:
+		# 主动接战范围就是怪物自己这一格，不再隔空/贴身开打
 		request_battle()
 		return
 	if _moving:
@@ -180,7 +184,7 @@ func _set_dynamic_blocked() -> void:
 	if pathfinder == null:
 		return
 	var cells: Array[Vector2i] = []
-	for group_name in ["npc", "monster_overworld"]:
+	for group_name in ["npc", "monster_overworld", "chest"]:
 		for node in get_tree().get_nodes_in_group(group_name):
 			if node == self or not is_instance_valid(node):
 				continue
@@ -240,7 +244,7 @@ func request_battle() -> void:
 		return
 	_cooldown = true
 	GameState.current_monster_key = instance_key
-	# 记下消失位置，结算时连同 30 秒倒计时一起写进击败记录
+	# 记下消失位置，结算时连同 60 秒倒计时一起写进击败记录
 	GameState.current_monster_cell = _world_to_cell(global_position)
 	GameState.current_monster_respawnable = respawn_sec > 0.0
 	EventBus.battle_requested.emit(monster_id)

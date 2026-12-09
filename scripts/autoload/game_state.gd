@@ -69,8 +69,9 @@ var current_monster_id: String = ""
 var current_monster_key: String = ""
 ## 这只怪打倒后会不会刷新，由地图怪物在开战时写入
 var current_monster_respawnable: bool = true
-## 已击败的普通怪：记录消失坐标和 30 秒后的重生时刻。过图不再整批清空。
-const FIELD_RESPAWN_SEC := 30.0
+## 已击败的普通怪：记录消失坐标和剩余重生秒数。过图不再整批清空，
+## 战斗中和菜单打开时倒计时暂停（由 _process 按状态门控）。
+const FIELD_RESPAWN_SEC := 60.0
 var defeated_monsters: Dictionary = {}
 ## 刚触发战斗的那只怪消失时的格子，战斗结算写回它的击败记录
 var current_monster_cell: Vector2i = Vector2i.ZERO
@@ -82,14 +83,14 @@ func is_monster_defeated(key: String) -> bool:
 	return key != "" and (defeated_monsters.has(key) or permanent_defeated.has(key))
 
 
-## respawnable=true 的怪记下消失坐标和 30 秒倒计时，false 的怪（Boss）进永久名单
+## respawnable=true 的怪记下消失坐标和 60 秒倒计时，false 的怪（Boss）进永久名单
 func mark_monster_defeated(key: String, respawnable: bool = true, cell: Vector2i = Vector2i.ZERO) -> void:
 	if key == "":
 		return
 	if respawnable:
 		defeated_monsters[key] = {
 			"cell": [cell.x, cell.y],
-			"respawn_at": Time.get_ticks_msec() + int(FIELD_RESPAWN_SEC * 1000.0),
+			"remaining": FIELD_RESPAWN_SEC,
 		}
 	else:
 		permanent_defeated[key] = true
@@ -111,8 +112,37 @@ func defeated_monster_remaining(key: String) -> float:
 		return -1.0
 	var rec: Variant = defeated_monsters[key]
 	if rec is Dictionary:
-		return maxf(0.0, (float((rec as Dictionary).get("respawn_at", 0)) - float(Time.get_ticks_msec())) / 1000.0)
+		return maxf(0.0, float((rec as Dictionary).get("remaining", FIELD_RESPAWN_SEC)))
 	return FIELD_RESPAWN_SEC
+
+
+## 战斗/菜单期间冻结所有原地刷新倒计时；菜单本身会暂停场景树，这里再显式门控一次。
+func is_respawn_paused() -> bool:
+	return state == State.BATTLE or state == State.MENU
+
+
+func _process(delta: float) -> void:
+	if is_respawn_paused():
+		return
+	for key in defeated_monsters.keys():
+		var rec: Variant = defeated_monsters[key]
+		if rec is Dictionary:
+			(rec as Dictionary)["remaining"] = maxf(0.0, float((rec as Dictionary).get("remaining", 0.0)) - delta)
+
+
+## 旧档用绝对时间戳 respawn_at，新档用剩余秒数 remaining；读档时一次性换算。
+func _migrate_respawn_records() -> void:
+	for key in defeated_monsters.keys():
+		var rec: Variant = defeated_monsters[key]
+		if not rec is Dictionary:
+			continue
+		var d := rec as Dictionary
+		if d.has("respawn_at"):
+			var left := (float(d["respawn_at"]) - float(Time.get_ticks_msec())) / 1000.0
+			d["remaining"] = maxf(0.0, left)
+			d.erase("respawn_at")
+		elif not d.has("remaining"):
+			d["remaining"] = FIELD_RESPAWN_SEC
 
 
 ## 怪物原地倒计时重生后清除击败标记，允许再次挑战
@@ -129,6 +159,7 @@ func respawn_field_monsters() -> void:
 
 func _ready() -> void:
 	EventBus.battle_requested.connect(_on_battle_requested)
+	_migrate_respawn_records()
 
 
 ## 切换全局状态，同时广播变化。禁止重复切到同一状态。
@@ -479,6 +510,7 @@ func restore_from_save(data: Dictionary) -> void:
 	quests = _dict_copy(data.get("quests", {}))
 	flags = _dict_copy(data.get("flags", {}))
 	defeated_monsters = _dict_copy(data.get("defeated_monsters", {}))
+	_migrate_respawn_records()
 	permanent_defeated = _dict_copy(data.get("permanent_defeated", {}))
 	# 兼容旧存档：那时 Boss 也记在 defeated_monsters，切图后会被误刷新
 	for key in defeated_monsters.keys():

@@ -18,7 +18,7 @@ const BUTTON_SLOTS: Array[String] = ["BtnAttack", "BtnMagic", "BtnHeal", "BtnDef
 const ALLY_X := 90.0
 const ALLY_SPACING := 84.0
 const ALLY_FIT := 96.0
-const ENEMY_FIT := 40.0
+const ENEMY_FIT := 80.0
 ## 普通怪数量权重：4 只 50%、6 只 30%、8 只 20%；精英怪：2 只 70%、4 只 30%。
 const BOSS_MINIONS: Array[String] = ["slime", "bat", "skeleton", "b2_slime"]
 const LETTERS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H"]

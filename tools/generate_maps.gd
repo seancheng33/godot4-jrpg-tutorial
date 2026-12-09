@@ -368,8 +368,7 @@ func _build_cave() -> void:
 	# 三种出口用三种图块：黑色洞口=回村，青色下楼梯=下一层（二层再换白色上楼梯）
 	_ground(tm, 14, 0, "cave_entrance")
 	_ground(tm, 15, 0, "cave_entrance")
-	_ground(tm, 14, 16, "cave_entrance")
-	_ground(tm, 15, 16, "cave_entrance")
+	# 一层下方不再放回村传送点：回村只能从顶部洞口走
 	_ground(tm, 26, 16, "stairs_down")
 	_ground(tm, 27, 16, "stairs_down")
 	# 内部隔断，形成一条弯弯绕绕的通道
@@ -385,23 +384,20 @@ func _build_cave() -> void:
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
 	# 巡逻路线都挑过：同一行/列逐格相邻，且不踩隔断墙（y=5、y=10、x=20）
 	root.add_child(_monster(Vector2(9 * TILE + 32, 3 * TILE + 32), "slime", "cave_slime_1",
-			[Vector2i(9, 3), Vector2i(10, 3), Vector2i(11, 3)], 30.0))
+			[Vector2i(9, 3), Vector2i(10, 3), Vector2i(11, 3)], 60.0))
 	root.add_child(_monster(Vector2(23 * TILE + 32, 3 * TILE + 32), "bat", "cave_bat_1",
-			[Vector2i(23, 3), Vector2i(24, 3), Vector2i(25, 3)], 30.0))
+			[Vector2i(23, 3), Vector2i(24, 3), Vector2i(25, 3)], 60.0))
 	root.add_child(_monster(Vector2(8 * TILE + 32, 8 * TILE + 32), "slime", "cave_slime_2",
-			[Vector2i(8, 8), Vector2i(8, 7), Vector2i(8, 6)], 30.0))
+			[Vector2i(8, 8), Vector2i(8, 7), Vector2i(8, 6)], 60.0))
 	root.add_child(_monster(Vector2(16 * TILE + 32, 7 * TILE + 32), "bat", "cave_bat_2",
-			[Vector2i(16, 7), Vector2i(16, 6), Vector2i(15, 6)], 30.0))
-	# 骷髅精英怪：不巡逻守路口，30 秒刷新；Boss 由宝箱封印控制，不刷新
+			[Vector2i(16, 7), Vector2i(16, 6), Vector2i(15, 6)], 60.0))
+	# 骷髅精英怪：不巡逻守路口，60 秒刷新；Boss 由宝箱封印控制，不刷新
 	root.add_child(_monster(Vector2(11 * TILE + 32, 13 * TILE + 32), "skeleton", "cave_skeleton_1",
-			[], 30.0))
+			[], 60.0))
 	# 下行楼梯（右下角）：踩上去去第二层
 	root.add_child(_transition(Vector2(26 * TILE + 32, 16 * TILE + 32),
 			"res://scenes/world/cave_b2.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1), "下到山洞二层"))
-	# 两个回村出口都画成黑色洞口并挂路牌，走到任一格都能回村
-	root.add_child(_transition(Vector2(14 * TILE + 32, 16 * TILE + 32),
-			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
-			Vector2i(2, 1), "回村庄"))
+	# 回村出口只有顶部洞口一个；下方已取消传送点
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
 			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
 			Vector2i(2, 1), "回村庄"))
