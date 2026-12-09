@@ -93,10 +93,13 @@
     "speaker": "旅馆老板",
     "lines": [
       "你就是村长说的那个勇者吧？",
-      "房间早收拾好了，先睡一觉，气力自然就回来了。",
-      "放心，就算你在外头倒下，我们也会把你抬回这张床。"
+      "村里旅馆歇脚不要钱，睡觉管够。",
+      "要现在上来休息吗？睡着的时候气力就全回来了。"
     ],
-    "effect": { "heal_full": true, "flag": "inn_checkpoint" }
+    "options": [
+      { "text": "好，我要休息", "effect": { "heal_full": true, "flag": "inn_checkpoint" } },
+      { "text": "先不了，谢谢", "effect": {} }
+    ]
   },
   "gate_guard": {
     "speaker": "守卫",

@@ -74,6 +74,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	var esc: bool = bool(event.is_action_pressed("ui_cancel")) or (event is InputEventKey and event.keycode == KEY_ESCAPE)
 	if not esc:
 		return
+	# 用药目标选择窗开着时，ESC 只取消选择，不关整个菜单
+	if _member_picker != null and is_instance_valid(_member_picker):
+		get_viewport().set_input_as_handled()
+		_cancel_use()
+		return
 	# 只有探索态能开菜单；对话/战斗/菜单态的 ESC 一律当作关闭
 	if visible:
 		get_viewport().set_input_as_handled()
@@ -251,19 +256,17 @@ func _refresh_status() -> void:
 		stats.add_child(label)
 	status_tab.add_child(stats)
 
-	# 装备目前是主角专属，同伴没有独立装备栏；选到同伴时如实说明
-	if is_hero:
-		status_tab.add_child(_hint("装备（同槽位换装会自动替换）："))
-		for slot in GameState.EQUIPMENT_SLOTS:
-			var eq_id := String(GameState.equipment.get(slot, ""))
-			var slot_label := Label.new()
-			slot_label.text = "　%s：%s" % [
-				String(GameState.SLOT_NAMES.get(slot, slot)),
-				DataLoader.item_name(eq_id) if eq_id != "" else "空",
-			]
-			status_tab.add_child(slot_label)
-	else:
-		status_tab.add_child(_hint("%s 目前没有专属装备（装备栏暂为勇者专用）。" % display_name))
+	# 装备：FF 式六槽，每名队员自己的一套，看谁显示谁的
+	status_tab.add_child(_hint("装备（武器和盾左右手都能放；同槽换装自动替换）："))
+	var eq := GameState.member_equipment_of(member)
+	for slot in GameState.EQUIPMENT_SLOTS:
+		var eq_id := String(eq.get(slot, ""))
+		var slot_label := Label.new()
+		slot_label.text = "　%s：%s" % [
+			String(GameState.SLOT_NAMES.get(slot, slot)),
+			DataLoader.item_name(eq_id) if eq_id != "" else "空",
+		]
+		status_tab.add_child(slot_label)
 
 	status_tab.add_child(_hint("背包里的装备："))
 	var owned: Array[String] = []
@@ -280,27 +283,28 @@ func _refresh_status() -> void:
 		return a < b
 	)
 	if owned.is_empty():
-		status_tab.add_child(_hint("　暂时没有装备。去村里杂货铺看看。"))
+		status_tab.add_child(_hint("　暂时没有装备。去村里武器店/防具店看看。"))
 	else:
 		for this_id in owned:
 			status_tab.add_child(_equipment_row(this_id))
 
 
-## 每件背包装备一行：没穿就给「装备」，穿着就给「卸下」。
+## 每件背包装备一行：没穿就给「装备」（穿到当前查看队员身上），这名队员穿着才给「卸下」。
 ## 同槽位已有别的装备时，GameState.equip_item 会自动换下来。
 func _equipment_row(item_id: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var item := DataLoader.get_item(item_id)
-	var slot := String(GameState.SLOT_NAMES.get(GameState.equipment_slot_of(item_id), ""))
+	var category := GameState.equipment_slot_of(item_id)
+	var slot_text := "右手/左手" if category == "hand" else String(GameState.SLOT_NAMES.get(category, category))
 	row.add_child(_item_icon(item_id, 28))
 	var label := Label.new()
 	label.text = "　· %s（%s）%s" % [
-		DataLoader.item_name(item_id), slot, String(item.get("description", "")),
+		DataLoader.item_name(item_id), slot_text, String(item.get("description", "")),
 	]
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var btn := Button.new()
-	var wearing := GameState.is_item_equipped(item_id)
+	var wearing := GameState.is_item_equipped_by(_selected_member, item_id)
 	btn.text = "卸下" if wearing else "装备"
 	btn.pressed.connect(func(): _on_equipment_pressed(item_id, wearing))
 	row.add_child(btn)
@@ -308,8 +312,11 @@ func _equipment_row(item_id: String) -> HBoxContainer:
 
 
 func _on_equipment_pressed(item_id: String, wearing: bool) -> void:
-	var ok: bool = GameState.unequip_item(item_id) if wearing else GameState.equip_item(item_id)
+	var ok: bool = GameState.unequip_item(_selected_member, item_id) if wearing \
+		else GameState.equip_item(_selected_member, item_id)
 	if not ok:
+		AudioManager.play("menu_error")
+		_refresh_status()
 		return
 	AudioManager.play("menu_confirm")
 	_refresh_all()
@@ -553,7 +560,82 @@ func _item_icon(item_id: String, size: int) -> TextureRect:
 	return rect
 
 
+## 使用回复道具：队伍多于一人时先弹「给谁用」选择，单人直接用。
 func _use_item(item_id: String) -> void:
+	var item := DataLoader.get_item(item_id)
+	if item.is_empty() or not GameState.has_item(item_id, 1):
+		return
+	if GameState.party.size() <= 1:
+		_apply_item_to(GameState.party[0], item_id)
+		return
+	_show_member_picker(item_id)
+
+
+var _pending_use_item: String = ""
+var _member_picker: PanelContainer = null
+
+
+## 弹出目标选择小窗：列队伍成员各自当前的 HP/MP，选中就用药。
+func _show_member_picker(item_id: String) -> void:
+	_close_member_picker()
+	_pending_use_item = item_id
+	var picker := PanelContainer.new()
+	picker.name = "MemberPicker"
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.04, 0.10, 0.98)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(14)
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = Color(0.88, 0.92, 1, 1)
+	picker.add_theme_stylebox_override("panel", style)
+	picker.anchor_left = 0.5
+	picker.anchor_top = 0.5
+	picker.anchor_right = 0.5
+	picker.anchor_bottom = 0.5
+	picker.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	picker.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	picker.add_child(box)
+	var title := Label.new()
+	title.text = "%s：给谁使用？" % DataLoader.item_name(item_id)
+	box.add_child(title)
+	for member_id in GameState.party:
+		var st := GameState.member_state(member_id)
+		var btn := Button.new()
+		btn.text = "%s（%s　HP %d/%d　MP %d/%d）" % [
+			GameState.member_display_name(member_id), GameState.role_name_of(member_id),
+			int(st.get("hp", 0)), int(st.get("max_hp", 1)),
+			int(st.get("mp", 0)), int(st.get("max_mp", 0)),
+		]
+		btn.pressed.connect(func(): call_deferred("_apply_item_to", member_id, _pending_use_item))
+		box.add_child(btn)
+	var cancel := Button.new()
+	cancel.text = "取消（ESC）"
+	cancel.pressed.connect(_cancel_use)
+	box.add_child(cancel)
+	add_child(picker)
+	_member_picker = picker
+
+
+func _close_member_picker() -> void:
+	if _member_picker != null and is_instance_valid(_member_picker):
+		_member_picker.queue_free()
+	_member_picker = null
+	_pending_use_item = ""
+
+
+func _cancel_use() -> void:
+	_close_member_picker()
+	AudioManager.play("menu_cancel")
+
+
+## 把回复道具用到指定队员身上。
+func _apply_item_to(member_id: String, item_id: String) -> void:
+	_close_member_picker()
 	var item := DataLoader.get_item(item_id)
 	if item.is_empty() or not GameState.consume_item(item_id, 1):
 		return
@@ -561,12 +643,12 @@ func _use_item(item_id: String) -> void:
 	var healed := 0
 	var unit := "HP"
 	if String(item.get("type", "")) == "heal_mp":
-		healed = GameState.heal_mp(value)
+		healed = GameState.heal_member_mp(member_id, value)
 		unit = "MP"
 	else:
-		healed = GameState.heal_hp(value)
+		healed = GameState.heal_member_hp(member_id, value)
 	AudioManager.play("menu_confirm")
-	EventBus.toast.emit("回复了 %d 点 %s" % [healed, unit])
+	EventBus.toast.emit("%s回复了 %d 点 %s" % [GameState.member_display_name(member_id), healed, unit])
 	_refresh_items()
 	_refresh_status()
 

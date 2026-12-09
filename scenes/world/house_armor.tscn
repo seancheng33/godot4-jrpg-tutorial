@@ -1,0 +1,45 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="TileSet" path="res://assets/tilesets/world.tres" id="1_hjpm6"]
+[ext_resource type="PackedScene" path="res://scenes/entities/npc.tscn" id="2_4xtim"]
+[ext_resource type="Script" path="res://scripts/entities/story_npc.gd" id="3_anukc"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/npc_shop.png" id="4_ebpur"]
+[ext_resource type="PackedScene" path="res://scenes/entities/player.tscn" id="5_wxhc1"]
+[ext_resource type="Script" path="res://scripts/entities/player.gd" id="6_7131x"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/hero.png" id="7_pb86j"]
+[ext_resource type="PackedScene" path="res://scenes/entities/transition_point.tscn" id="8_nn6d5"]
+[ext_resource type="Script" path="res://scripts/entities/transition_point.gd" id="9_1127f"]
+
+[node name="house_armor" type="Node2D"]
+
+[node name="TileMap" type="TileMap" parent="."]
+tile_set = ExtResource("1_hjpm6")
+format = 2
+layer_0/name = "Ground"
+layer_0/tile_data = PackedInt32Array(0, 4, 0, 1, 3, 0, 2, 3, 0, 3, 3, 0, 4, 3, 0, 5, 3, 0, 6, 3, 0, 7, 3, 0, 8, 3, 0, 9, 3, 0, 10, 3, 0, 11, 3, 0, 65536, 3, 0, 65537, 3, 0, 65538, 3, 0, 65539, 3, 0, 65540, 3, 0, 65541, 3, 0, 65542, 3, 0, 65543, 3, 0, 65544, 3, 0, 65545, 3, 0, 65546, 3, 0, 65547, 3, 0, 131072, 3, 0, 131073, 3, 0, 131074, 3, 0, 131075, 3, 0, 131076, 3, 0, 131077, 3, 0, 131078, 3, 0, 131079, 3, 0, 131080, 3, 0, 131081, 3, 0, 131082, 3, 0, 131083, 3, 0, 196608, 3, 0, 196609, 3, 0, 196610, 3, 0, 196611, 3, 0, 196612, 3, 0, 196613, 3, 0, 196614, 3, 0, 196615, 3, 0, 196616, 3, 0, 196617, 3, 0, 196618, 3, 0, 196619, 3, 0, 262144, 3, 0, 262145, 3, 0, 262146, 3, 0, 262147, 3, 0, 262148, 3, 0, 262149, 3, 0, 262150, 3, 0, 262151, 3, 0, 262152, 4, 0, 262153, 3, 0, 262154, 3, 0, 262155, 3, 0, 327680, 3, 0, 327681, 4, 0, 327682, 3, 0, 327683, 3, 0, 327684, 3, 0, 327685, 3, 0, 327686, 3, 0, 327687, 3, 0, 327688, 3, 0, 327689, 3, 0, 327690, 3, 0, 327691, 3, 0, 393216, 3, 0, 393217, 3, 0, 393218, 3, 0, 393219, 3, 0, 393220, 3, 0, 393221, 3, 0, 393222, 4, 0, 393223, 3, 0, 393224, 3, 0, 393225, 3, 0, 393226, 3, 0, 393227, 3, 0, 458752, 3, 0, 458753, 3, 0, 458754, 3, 0, 458755, 3, 0, 458756, 3, 0, 458757, 3, 0, 458758, 3, 0, 458759, 3, 0, 458760, 3, 0, 458761, 4, 0, 458762, 3, 0, 458763, 3, 0)
+layer_1/name = "Objects"
+layer_1/tile_data = PackedInt32Array(0, 6, 0, 1, 6, 0, 2, 6, 0, 3, 6, 0, 4, 8, 0, 5, 6, 0, 6, 6, 0, 7, 8, 0, 8, 6, 0, 9, 6, 0, 10, 6, 0, 11, 6, 0, 65536, 6, 0, 65547, 6, 0, 131072, 6, 0, 131083, 6, 0, 196608, 6, 0, 196619, 6, 0, 262144, 6, 0, 262155, 6, 0, 327680, 6, 0, 327691, 6, 0, 393216, 6, 0, 393227, 6, 0, 458752, 6, 0, 458753, 6, 0, 458754, 6, 0, 458755, 6, 0, 458756, 6, 0, 458757, 7, 0, 458758, 7, 0, 458759, 6, 0, 458760, 6, 0, 458761, 6, 0, 458762, 6, 0, 458763, 6, 0, 262149, 19, 0, 262150, 19, 0, 262151, 19, 0, 327684, 20, 0, 327688, 20, 0, 65538, 21, 0, 65545, 21, 0, 393226, 22, 0, 393217, 23, 0)
+
+[node name="NPC" type="Area2D" parent="." instance=ExtResource("2_4xtim")]
+position = Vector2(416, 224)
+collision_layer = 4
+script = ExtResource("3_anukc")
+role = "shop"
+shop_id = "shop_armor"
+dialogue_id = "villager_chat"
+patrol_points = Array[Vector2i]([])
+sprite_texture = ExtResource("4_ebpur")
+
+[node name="Player" type="CharacterBody2D" parent="." groups=["player"] instance=ExtResource("5_wxhc1")]
+position = Vector2(352, 352)
+collision_mask = 2
+script = ExtResource("6_7131x")
+sprite_sheet = ExtResource("7_pb86j")
+
+[node name="TransitionPoint" type="Node2D" parent="." instance=ExtResource("8_nn6d5")]
+position = Vector2(352, 480)
+script = ExtResource("9_1127f")
+target_scene = "res://scenes/world/village.tscn"
+spawn_position = Vector2(1760, 800)
+hint = "回到村里"
+trigger_size = Vector2i(2, 1)

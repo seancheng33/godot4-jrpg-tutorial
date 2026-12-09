@@ -10,6 +10,8 @@ extends Area2D
 
 ## 角色类型：chief 村长 / shop 商店老板 / villager 村民 / companion 可招募同伴 / inn 旅馆老板 / guard 大地图出口守卫
 @export_enum("chief", "shop", "villager", "companion", "inn", "guard") var role: String = "villager"
+## 商店老板卖的货：对应 shop.json 里的商店 id（道具店/武器店/防具店/魔法店）。
+@export var shop_id: String = ""
 @export var dialogue_id: String = "villager_chat"
 ## 巡逻路线（格坐标，逐格相邻）。留空则不巡逻。
 @export var patrol_points: Array[Vector2i] = []
@@ -146,7 +148,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") or (event is InputEventKey and event.keycode == KEY_SPACE):
 		get_viewport().set_input_as_handled()
 		if role == "shop":
-			EventBus.shop_requested.emit("village_shop")
+			EventBus.shop_requested.emit(shop_id if shop_id != "" else "village_shop")
 		else:
 			EventBus.dialogue_requested.emit(_resolve_dialogue_id())
 

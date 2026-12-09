@@ -108,9 +108,9 @@ func _noise(x: int, y: int) -> int:
 	return (x * 37 + y * 91 + x * y * 7) % 17
 
 
-func _fill_ground(tm: TileMap, base: String, alt_a: String, alt_b: String) -> void:
-	for y in range(HEIGHT):
-		for x in range(WIDTH):
+func _fill_ground(tm: TileMap, base: String, alt_a: String, alt_b: String, w: int = WIDTH, h: int = HEIGHT) -> void:
+	for y in range(h):
+		for x in range(w):
 			var n := _noise(x, y)
 			var name: String = base
 			if n == 0:
@@ -177,12 +177,11 @@ func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = 
 	return t
 
 
-## 屋内场景：18×11 格，正好比一屏略高一点，相机限制由 TileMap 实际范围决定。
+## 屋内场景：默认 18×11（比一屏略高一点），新商店 12×8（比一屏小，
+## 相机会把小地图居中显示，四周留黑边——允许室内小于窗口）。
 ## 左下角门两格（wall_door 带碰撞），门前一行是回村传送点；
 ## 主角出生在传送点上方一格，避免落地立刻又被传回去。
 func _build_interiors() -> void:
-	var iw := 18
-	var ih := 11
 	var configs := [
 		{
 			"file": "house_chief", "role": "chief",
@@ -195,7 +194,7 @@ func _build_interiors() -> void:
 			],
 		},
 		{
-			"file": "house_shop", "role": "shop",
+			"file": "house_shop", "role": "shop", "shop_id": "shop_item",
 			"sprite": "res://assets/images/characters/npc_shop.png",
 			"return_spawn": Vector2(23 * TILE + 32, 7 * TILE + 32),
 			"furniture": [
@@ -216,29 +215,77 @@ func _build_interiors() -> void:
 				["table", 14, 7], ["chair", 13, 7], ["chair", 15, 7],
 			],
 		},
+		# 三家新商店：武器/防具/魔法。12×8 的小地图，演示室内可以小于窗口。
+		{
+			"file": "house_weapon", "role": "shop", "shop_id": "shop_weapon",
+			"iw": 12, "ih": 8,
+			"spawn": Vector2(5 * TILE + 32, 5 * TILE + 32),
+			"npc_pos": Vector2(6 * TILE + 32, 3 * TILE + 32),
+			"sprite": "res://assets/images/characters/npc_shop.png",
+			"return_spawn": Vector2(22 * TILE + 32, 12 * TILE + 32),
+			"furniture": [
+				["table", 5, 4], ["table", 6, 4], ["table", 7, 4],
+				["chair", 4, 5], ["chair", 8, 5],
+				["shelf", 2, 1], ["shelf", 9, 1], ["barrel", 10, 6], ["pot", 1, 6],
+			],
+		},
+		{
+			"file": "house_armor", "role": "shop", "shop_id": "shop_armor",
+			"iw": 12, "ih": 8,
+			"spawn": Vector2(5 * TILE + 32, 5 * TILE + 32),
+			"npc_pos": Vector2(6 * TILE + 32, 3 * TILE + 32),
+			"sprite": "res://assets/images/characters/npc_shop.png",
+			"return_spawn": Vector2(27 * TILE + 32, 12 * TILE + 32),
+			"furniture": [
+				["table", 5, 4], ["table", 6, 4], ["table", 7, 4],
+				["chair", 4, 5], ["chair", 8, 5],
+				["shelf", 2, 1], ["shelf", 9, 1], ["barrel", 10, 6], ["pot", 1, 6],
+			],
+		},
+		{
+			"file": "house_magic", "role": "shop", "shop_id": "shop_magic",
+			"iw": 12, "ih": 8,
+			"spawn": Vector2(5 * TILE + 32, 5 * TILE + 32),
+			"npc_pos": Vector2(6 * TILE + 32, 3 * TILE + 32),
+			"sprite": "res://assets/images/characters/npc_shop.png",
+			"return_spawn": Vector2(3 * TILE + 32, 12 * TILE + 32),
+			"furniture": [
+				["table", 5, 4], ["table", 6, 4], ["table", 7, 4],
+				["chair", 4, 5], ["chair", 8, 5],
+				["shelf", 2, 1], ["shelf", 9, 1], ["barrel", 10, 6], ["pot", 1, 6],
+			],
+		},
 	]
 	for cfg in configs:
+		var iw: int = cfg.get("iw", 18)
+		var ih: int = cfg.get("ih", 11)
 		var root := Node2D.new()
 		root.name = String(cfg["file"])
 		var tm := _new_tilemap()
 		tm.name = "TileMap"
 		root.add_child(tm)
-		_fill_ground(tm, "path", "path_alt", "path")  # 木地板感
+		_fill_ground(tm, "path", "path_alt", "path", iw, ih)  # 木地板感，只铺到墙内
 		for x in range(iw):
-			var deco := "wall_window" if x == 4 or x == 13 else "wall"
+			var deco := "wall_window" if x == 4 or x == iw - 5 else "wall"
 			_object(tm, x, 0, deco)
 		for y in range(1, ih - 1):
 			_object(tm, 0, y, "wall")
 			_object(tm, iw - 1, y, "wall")
 		for x in range(iw):
-			_object(tm, x, ih - 1, "wall_door" if x == 8 or x == 9 else "wall")
+			var door_x := int(iw / 2.0) - 1  # 门两格居中
+			_object(tm, x, ih - 1, "wall_door" if x == door_x or x == door_x + 1 else "wall")
 		for f in cfg["furniture"]:
 			_object(tm, int(f[1]), int(f[2]), String(f[0]))
 		var npc_pos: Vector2 = cfg.get("npc_pos", Vector2(8 * TILE + 32, 3 * TILE + 32))
-		root.add_child(_npc(npc_pos, String(cfg["role"]), String(cfg["sprite"])))
-		root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32)))
+		var npc := _npc(npc_pos, String(cfg["role"]), String(cfg["sprite"]))
+		if cfg.has("shop_id"):
+			npc.set("shop_id", String(cfg["shop_id"]))
+		root.add_child(npc)
+		var spawn: Vector2 = cfg.get("spawn", Vector2(8 * TILE + 32, 8 * TILE + 32))
+		root.add_child(_instance("res://scenes/entities/player.tscn", spawn))
 		# 传送点就在门上：踩到门格（两格宽）触发回村
-		root.add_child(_transition(Vector2(8 * TILE + 32, (ih - 1) * TILE + 32),
+		var door_center_x := (iw / 2.0 - 0.5) * TILE  # 门两格的中缝
+		root.add_child(_transition(Vector2(door_center_x, (ih - 1) * TILE + 32),
 				"res://scenes/world/village.tscn", cfg["return_spawn"], Vector2i(2, 1), "回到村里"))
 		_save_scene(root, "res://scenes/world/%s.tscn" % cfg["file"])
 
@@ -275,10 +322,13 @@ func _build_village() -> void:
 	for x in range(3, 27):
 		_ground(tm, x, 12, "path")
 		_ground(tm, x, 13, "path_alt")
-	# 三栋房子：村长家、商店、旅馆（旅馆在左下，门对着村道）
+	# 六栋房子：村长家、道具店、旅馆，武器店/防具店在村道下方一排，魔法店在左下角
 	_house(tm, 5, 4)
 	_house(tm, 21, 4)
 	_house(tm, 5, 9)
+	_house(tm, 20, 9)   # 武器店，门 (22,11)
+	_house(tm, 25, 9)   # 防具店，门 (27,11)
+	_house(tm, 1, 9)    # 魔法店，门 (3,11)
 	# 水池与桥：水放物体层（带碰撞、挡人），桥格只铺地面层，保持可通行
 	for y in range(15, 17):
 		for x in range(3, 6):
@@ -301,17 +351,20 @@ func _build_village() -> void:
 	# 出口小路：从村道往下一路通到树线缺口，让"这是出口"一眼可见
 	for y in range(13, HEIGHT):
 		_ground(tm, 21, y, "path" if y % 2 == 0 else "path_alt")
-	# 散树
-	for p in [[9, 9], [10, 9], [18, 9], [19, 9], [8, 16], [24, 16], [26, 10]]:
+	# 散树：避开新商店的位置（防具店占 25-28,9-11）
+	for p in [[9, 9], [10, 9], [18, 9], [19, 9], [8, 16], [24, 16], [26, 13]]:
 		_object(tm, p[0], p[1], "tree")
 	# 山洞入口 + 路牌；商店门口立招牌当标识
 	_ground(tm, 14, 0, "cave_entrance")
 	_ground(tm, 15, 0, "cave_entrance")
 	_object(tm, 13, 1, "sign")
 	_object(tm, 24, 7, "sign")
-	# 外墙用途图标：旅馆挂 INN 木牌（门右侧），商店挂道具袋（门右侧）
+	# 外墙用途图标：旅馆挂 INN 木牌（门右侧），道具店挂道具袋，三家新店各挂自己的招牌
 	_decal(root, Vector2i(8, 11), "res://assets/images/ui/sign_inn.png")
 	_decal(root, Vector2i(24, 6), "res://assets/images/ui/sign_item.png")
+	_decal(root, Vector2i(23, 11), "res://assets/images/ui/sign_weapon.png")
+	_decal(root, Vector2i(28, 11), "res://assets/images/ui/sign_armor.png")
+	_decal(root, Vector2i(4, 11), "res://assets/images/ui/sign_magic.png")
 
 	root.add_child(_instance("res://scenes/entities/player.tscn", Vector2(14 * TILE + 32, 15 * TILE + 32)))
 	# 传送点在门上：村长家门格 (7,6)，商店门格 (23,6)，踩上门格才进屋
@@ -324,6 +377,16 @@ func _build_village() -> void:
 	root.add_child(_transition(Vector2(7 * TILE + 32, 11 * TILE + 32),
 			"res://scenes/world/house_inn.tscn", Vector2(8 * TILE + 32, 8 * TILE + 32),
 			Vector2i(1, 1), "进入旅馆"))
+	# 三家新商店的门：踩上门格进店，各自的店内是 12×8 小地图
+	root.add_child(_transition(Vector2(22 * TILE + 32, 11 * TILE + 32),
+			"res://scenes/world/house_weapon.tscn", Vector2(5 * TILE + 32, 5 * TILE + 32),
+			Vector2i(1, 1), "进入武器店"))
+	root.add_child(_transition(Vector2(27 * TILE + 32, 11 * TILE + 32),
+			"res://scenes/world/house_armor.tscn", Vector2(5 * TILE + 32, 5 * TILE + 32),
+			Vector2i(1, 1), "进入防具店"))
+	root.add_child(_transition(Vector2(3 * TILE + 32, 11 * TILE + 32),
+			"res://scenes/world/house_magic.tscn", Vector2(5 * TILE + 32, 5 * TILE + 32),
+			Vector2i(1, 1), "进入魔法店"))
 	# 村民沿横路来回溜达：路线每条都逐格相邻且无障碍，玩家靠近会自动停下
 	var villager_route: Array[Vector2i] = [
 		Vector2i(18, 14), Vector2i(19, 14), Vector2i(20, 14), Vector2i(21, 14),

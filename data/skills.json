@@ -52,5 +52,38 @@
     "target": "none",
     "element": "none",
     "description": "尝试逃离战斗，Boss 战不可逃跑。"
+  },
+  "thunder": {
+    "name": "雷击术",
+    "type": "magic",
+    "power": 2.0,
+    "mp_cost": 10,
+    "target": "enemy",
+    "element": "none",
+    "role": "mage",
+    "price": 180,
+    "description": "魔法师的进阶攻击魔法，威力比火球术更高。"
+  },
+  "heal_plus": {
+    "name": "强效治疗",
+    "type": "heal",
+    "power": 45,
+    "mp_cost": 12,
+    "target": "self",
+    "element": "none",
+    "role": "mage",
+    "price": 150,
+    "description": "回复 45 点生命值，治疗术的强化版。"
+  },
+  "cleave": {
+    "name": "破斩",
+    "type": "physical",
+    "power": 1.4,
+    "mp_cost": 5,
+    "target": "enemy",
+    "element": "none",
+    "role": "warrior",
+    "price": 120,
+    "description": "战士的斩击技，比重击更省 MP。"
   }
 }

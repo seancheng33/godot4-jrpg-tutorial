@@ -11,10 +11,16 @@ var _showing := false
 
 func _ready() -> void:
 	visible = false
+	# 黑底 + 白色线框，屏幕正中央弹出，跟 FF 的窗口一个味
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.08, 0.13, 0.9)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(10)
+	style.bg_color = Color(0.04, 0.04, 0.09, 0.94)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(14)
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = Color(0.92, 0.95, 1, 1)
 	panel.add_theme_stylebox_override("panel", style)
 	message_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.96))
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

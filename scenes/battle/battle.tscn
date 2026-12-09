@@ -143,6 +143,20 @@ flat = true
 alignment = 0
 text = "逃跑"
 custom_minimum_size = Vector2(0, 24)
+[node name="BtnExtra1" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
+visible = false
+text = ""
+custom_minimum_size = Vector2(0, 24)
+[node name="BtnExtra2" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
+layout_mode = 2
+flat = true
+alignment = 0
+visible = false
+text = ""
+custom_minimum_size = Vector2(0, 24)
 [node name="BtnAuto" type="Button" parent="CommandWindow/Margin/Rows/CommandMenu"]
 layout_mode = 2
 flat = true

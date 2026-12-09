@@ -109,6 +109,53 @@ func _rebuild_tabs() -> void:
 		tabs.set_tab_title(tab_index, String(def.get("name", "商品")))
 		for item_id in def.get("items", []):
 			page.add_child(_make_buy_row(String(item_id)))
+	# 魔法店：技能也能买，买到的技能直接进对应队员的已学列表
+	if not shop.get("skills", []).is_empty():
+		var page := VBoxContainer.new()
+		page.name = "SkillTab"
+		tabs.add_child(page)
+		tabs.set_tab_title(tab_defs.size(), "技能")
+		for entry in shop.get("skills", []):
+			page.add_child(_make_skill_row(String(entry.get("id", "")), int(entry.get("price", 0))))
+
+
+## 技能商品行：名称/MP 消耗/说明 + 售价。选中键用 "skill:技能id" 与物品区分。
+## 队伍里没有对应职业的队员时整行禁选。
+func _make_skill_row(skill_id: String, price: int) -> HBoxContainer:
+	var skill := DataLoader.get_skill(skill_id)
+	var row := HBoxContainer.new()
+	row.name = "Skill_" + skill_id
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.custom_minimum_size = Vector2(32, 32)
+	row.add_child(icon)
+	var name_label := Label.new()
+	name_label.name = "NameLabel"
+	name_label.text = "%s　%d G　MP %d　%s" % [
+		String(skill.get("name", skill_id)), price, int(skill.get("mp_cost", 0)),
+		String(skill.get("description", "")),
+	]
+	var learner := _skill_learner(skill_id)
+	if learner == "":
+		name_label.text += "（队伍里没有能学它的队员）"
+	elif GameState.knows_skill(learner, skill_id):
+		name_label.text += "［已学会］"
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_label)
+	if learner != "" and not GameState.knows_skill(learner, skill_id):
+		row.add_child(_make_spin("skill:" + skill_id, 1))
+	return row
+
+
+## 谁能学这项技能：按技能的 role 找队伍里第一个该职业的队员。
+func _skill_learner(skill_id: String) -> String:
+	var role := String(DataLoader.get_skill(skill_id).get("role", ""))
+	if role == "":
+		return ""
+	for member_id in GameState.party:
+		if GameState.role_of(member_id) == role:
+			return member_id
+	return ""
 
 
 ## 出售模式只有一个页签：背包里所有可卖物品（钥匙/任务道具不列）。
@@ -213,17 +260,26 @@ func _on_count_changed(item_id: String, count: int) -> void:
 	_refresh_total()
 
 
-## 底部合计：购买算支出，出售算收入；选中件数为 0 时确认键禁用。
+## 底部合计：购买算支出（物品按单价、技能按标价），出售算收入；选中件数为 0 时确认键禁用。
 func _refresh_total() -> void:
 	var total := 0
 	var pieces := 0
-	for item_id in _selections.keys():
-		var count := int(_selections[item_id])
+	for key in _selections.keys():
+		var sel_id := String(key)
+		var count := int(_selections[key])
 		if count <= 0:
 			continue
 		pieces += count
-		var unit := DataLoader.item_sell_price(String(item_id)) if _mode == Mode.SELL \
-			else int(DataLoader.get_item(String(item_id)).get("price", 0))
+		var unit := 0
+		if sel_id.begins_with("skill:"):
+			var shop := DataLoader.get_shop(_shop_id)
+			for entry in shop.get("skills", []):
+				if String(entry.get("id", "")) == sel_id.trim_prefix("skill:"):
+					unit = int(entry.get("price", 0))
+					break
+		else:
+			unit = DataLoader.item_sell_price(sel_id) if _mode == Mode.SELL \
+				else int(DataLoader.get_item(sel_id).get("price", 0))
 		total += unit * count
 	var gold := int(GameState.player.get("gold", 0))
 	total_label.text = "合计：%d G（%d 件）　持有：%d G" % [total, pieces, gold]
@@ -244,20 +300,37 @@ func _buy_all() -> void:
 		return
 	var total := 0
 	var bought: Array[String] = []
-	for item_id in _selections.keys():
-		var id := String(item_id)
-		var count := int(_selections[id])
+	var skills_to_learn: Array[String] = []
+	for key in _selections.keys():
+		var sel_id := String(key)
+		var count := int(_selections[key])
 		if count <= 0:
 			continue
-		var item := DataLoader.get_item(id)
+		if sel_id.begins_with("skill:"):
+			var skill_id := sel_id.trim_prefix("skill:")
+			if skills_to_learn.has(skill_id):
+				continue
+			var learner := _skill_learner(skill_id)
+			if learner == "":
+				continue
+			# 技能一次只能学一项，数量框最大值就是 1
+			var shop := DataLoader.get_shop(_shop_id)
+			for entry in shop.get("skills", []):
+				if String(entry.get("id", "")) == skill_id:
+					total += int(entry.get("price", 0))
+					break
+			skills_to_learn.append(skill_id)
+			bought.append(String(DataLoader.get_skill(skill_id).get("name", skill_id)))
+			continue
+		var item := DataLoader.get_item(sel_id)
 		if item.is_empty():
 			continue
 		if String(item.get("type", "")) == "equipment":
 			count = 1
-			if GameState.has_item(id, 1) or GameState.is_item_equipped(id):
+			if GameState.has_item(sel_id, 1) or GameState.is_item_equipped(sel_id):
 				continue
 		total += int(item.get("price", 0)) * count
-		bought.append("%s×%d" % [DataLoader.item_name(id), count])
+		bought.append("%s×%d" % [DataLoader.item_name(sel_id), count])
 	if bought.is_empty():
 		AudioManager.play("menu_error")
 		EventBus.toast.emit("没有可买的商品")
@@ -267,16 +340,20 @@ func _buy_all() -> void:
 		EventBus.toast.emit("金币不够，买不了这么多")
 		return
 	GameState.add_gold(-total)
-	for item_id in _selections.keys():
-		var id := String(item_id)
-		var count := int(_selections[id])
+	for skill_id in skills_to_learn:
+		GameState.learn_skill(_skill_learner(skill_id), skill_id)
+	for key in _selections.keys():
+		var sel_id := String(key)
+		if sel_id.begins_with("skill:"):
+			continue
+		var count := int(_selections[key])
 		if count <= 0:
 			continue
-		if String(DataLoader.get_item(id).get("type", "")) == "equipment":
+		if String(DataLoader.get_item(sel_id).get("type", "")) == "equipment":
 			count = 1
-		if GameState.has_item(id, 1) and String(DataLoader.get_item(id).get("type", "")) == "equipment":
+		if GameState.has_item(sel_id, 1) and String(DataLoader.get_item(sel_id).get("type", "")) == "equipment":
 			continue
-		GameState.add_item(id, count, true)
+		GameState.add_item(sel_id, count, true)
 	AudioManager.play("coin")
 	EventBus.toast.emit("买下了%s，共 %d G" % ["、".join(bought), total])
 	_selections.clear()
@@ -303,13 +380,13 @@ func _sell_all() -> void:
 		AudioManager.play("menu_error")
 		EventBus.toast.emit("没有可卖的物品")
 		return
-	for item_id in _selections.keys():
-		var id := String(item_id)
-		var count := int(_selections[id])
+	for key in _selections.keys():
+		var id := String(key)
+		var count := int(_selections[key])
 		if count <= 0 or not DataLoader.item_sellable(id):
 			continue
 		if GameState.is_item_equipped(id):
-			GameState.unequip_item(id)
+			GameState.unequip_item_everywhere(id)
 		GameState.consume_item(id, mini(count, int(GameState.inventory.get(id, 0))))
 	GameState.add_gold(total)
 	AudioManager.play("coin")

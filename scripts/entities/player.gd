@@ -54,16 +54,20 @@ func _ready() -> void:
 	_refresh_occupancy()
 
 
-## 相机范围跟着 TileMap 实际大小走：屋内场景比野外小，写死界限会看到地图外的黑边
+## 相机范围跟着 TileMap 实际大小走。地图比视口还小的时候（新商店 12×8 的室内），
+## 把界限向四周对称外扩，让相机始终停在地图中心——小地图居中显示，四周留黑边。
 func _set_camera_limits(map: TileMap) -> void:
 	var cam := get_node_or_null("Camera2D") as Camera2D
 	if cam == null:
 		return
 	var rect := map.get_used_rect()
-	cam.limit_left = rect.position.x * int(TILE_SIZE)
-	cam.limit_top = rect.position.y * int(TILE_SIZE)
-	cam.limit_right = rect.end.x * int(TILE_SIZE)
-	cam.limit_bottom = rect.end.y * int(TILE_SIZE)
+	var view := get_viewport_rect().size
+	var map_size := Vector2(rect.size.x * TILE_SIZE, rect.size.y * TILE_SIZE)
+	var pad := Vector2(maxf(0.0, (view.x - map_size.x) * 0.5), maxf(0.0, (view.y - map_size.y) * 0.5))
+	cam.limit_left = int(rect.position.x * TILE_SIZE - pad.x)
+	cam.limit_top = int(rect.position.y * TILE_SIZE - pad.y)
+	cam.limit_right = int(rect.end.x * TILE_SIZE + pad.x)
+	cam.limit_bottom = int(rect.end.y * TILE_SIZE + pad.y)
 
 
 ## 每帧刷新一次动态障碍（NPC/怪物所在格）。实体不多，遍历成本可忽略。

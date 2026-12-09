@@ -14,6 +14,8 @@ enum Phase { PLAYER_TURN, RESOLVE, ENEMY_TURN, FINISHED }
 enum MenuStep { NONE, ITEM_LIST, ITEM_TARGET, ENEMY_TARGET }
 
 const BUTTON_SLOTS: Array[String] = ["BtnAttack", "BtnMagic", "BtnHeal", "BtnDefend", "BtnItem", "BtnRun"]
+## 商店买来的扩展技能槽：放不下六个固定槽的已学技能，按键 8 / 9。
+const EXTRA_SLOTS: Array[String] = ["BtnExtra1", "BtnExtra2"]
 ## 左列是队员（贴左）；怪物按"每列 2 只、从左到右"的网格站位。
 const ALLY_X := 90.0
 const ALLY_SPACING := 84.0
@@ -241,7 +243,7 @@ func _enemy_group_name() -> String:
 
 
 func _build_slot_skills(member_id: String) -> Array[String]:
-	var slots: Array[String] = ["", "", "", "", "", ""]
+	var slots: Array[String] = ["", "", "", "", "", "", "", ""]
 	var ids := GameState.skills_for(member_id)
 	if ids.has("attack"):
 		slots[0] = "attack"
@@ -257,6 +259,14 @@ func _build_slot_skills(member_id: String) -> Array[String]:
 		slots[4] = "item"
 	if ids.has("run"):
 		slots[5] = "run"
+	# 商店买来的技能进扩展槽（按键 8/9），固定槽装不下的顺位往后排
+	var standard := ["attack", "power_attack", "fireball", "heal", "defend", "item", "run"]
+	var extra_idx := 6
+	for skill_id in ids:
+		if skill_id in standard or extra_idx >= slots.size():
+			continue
+		slots[extra_idx] = skill_id
+		extra_idx += 1
 	return slots
 
 
@@ -691,6 +701,18 @@ func _apply_slot_buttons(unit: Dictionary) -> void:
 			continue
 		var label := "道具" if skill_id == "item" else String(DataLoader.get_skill(skill_id).get("name", skill_id))
 		btn.text = "%d %s" % [i + 1, label]
+	# 扩展槽：按键 8 / 9
+	for i in range(EXTRA_SLOTS.size()):
+		var btn: Button = command_menu.get_node_or_null(EXTRA_SLOTS[i]) as Button
+		if btn == null:
+			continue
+		var slot_idx := BUTTON_SLOTS.size() + i
+		var skill_id := slots[slot_idx] if slot_idx < slots.size() else ""
+		btn.visible = skill_id != ""
+		btn.set_meta("skill_id", skill_id)
+		if skill_id == "":
+			continue
+		btn.text = "%d %s" % [slot_idx + 1, String(DataLoader.get_skill(skill_id).get("name", skill_id))]
 	var btn_auto := command_menu.get_node_or_null("BtnAuto") as Button
 	if btn_auto != null:
 		btn_auto.visible = true
@@ -751,11 +773,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if btn != null:
 			btn.pressed.emit()
 		return
-	if digit >= 1 and digit <= BUTTON_SLOTS.size():
+	if digit >= 1 and digit <= BUTTON_SLOTS.size() + EXTRA_SLOTS.size():
 		var active := _active_unit()
 		if active.is_empty():
 			return
 		var slots: Array[String] = active["slot_skills"]
+		if digit - 1 >= slots.size():
+			return
 		var skill_id := slots[digit - 1]
 		if skill_id == "":
 			return

@@ -1,26 +1,70 @@
 {
-  "village_shop": {
-    "name": "村里的杂货铺",
+  "shop_item": {
+    "name": "道具店",
     "tabs": [
       {
         "name": "道具",
-        "items": ["potion", "herb"]
-      },
-      {
-        "name": "魔法",
-        "items": ["ether"]
-      },
+        "items": [
+          "herb",
+          "potion",
+          "ether"
+        ]
+      }
+    ]
+  },
+  "shop_weapon": {
+    "name": "武器店",
+    "tabs": [
       {
         "name": "武器",
-        "items": ["bronze_sword", "sword", "steel_sword"]
-      },
+        "items": [
+          "bronze_sword",
+          "sword",
+          "steel_sword"
+        ]
+      }
+    ]
+  },
+  "shop_armor": {
+    "name": "防具店",
+    "tabs": [
       {
         "name": "防具",
-        "items": ["cloth_armor", "shield", "leather_armor", "iron_shield"]
+        "items": [
+          "cloth_armor",
+          "leather_armor",
+          "shield",
+          "iron_shield",
+          "helmet_leather",
+          "helmet_iron",
+          "boots_leather",
+          "boots_iron"
+        ]
       },
       {
         "name": "饰品",
-        "items": ["amulet", "power_ring", "silver_amulet"]
+        "items": [
+          "amulet",
+          "power_ring",
+          "silver_amulet"
+        ]
+      }
+    ]
+  },
+  "shop_magic": {
+    "name": "魔法店",
+    "skills": [
+      {
+        "id": "cleave",
+        "price": 120
+      },
+      {
+        "id": "heal_plus",
+        "price": 150
+      },
+      {
+        "id": "thunder",
+        "price": 180
       }
     ]
   }

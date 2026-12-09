@@ -38,14 +38,22 @@ var inventory: Dictionary = {"potion": 3}
 var quests: Dictionary = {"cave_investigation": 0}
 ## 剧情旗标：供分支对话判断
 var flags: Dictionary = {}
-## 装备槽：武器 / 盾牌（防具位） / 饰品，值是 items.json 里的物品 id
-const EQUIPMENT_SLOTS: Array[String] = ["weapon", "shield", "accessory"]
+## 装备槽：FF 式六格——左右手（武器/盾都能进）、身体、头盔、鞋子、饰品。
+## 每名队员各自一份装备表，存 member_equipment[member_id]。
+const EQUIPMENT_SLOTS: Array[String] = ["hand_r", "hand_l", "body", "head", "feet", "accessory"]
 const SLOT_NAMES: Dictionary = {
-	"weapon": "武器",
-	"shield": "盾牌",
+	"hand_r": "右手",
+	"hand_l": "左手",
+	"body": "衣服",
+	"head": "头盔",
+	"feet": "鞋子",
 	"accessory": "饰品",
 }
-var equipment: Dictionary = {"weapon": "", "shield": "", "accessory": ""}
+## 队员装备表：member_id -> {槽位: 物品id}。主角和同伴各穿各的。
+var member_equipment: Dictionary = {}
+## 已购买的技能：member_id -> Array[String]。商店买到的新技能记在这里，
+## 战斗指令菜单会把它追加到该队员的技能列表后面。
+var known_skills: Dictionary = {}
 ## 队伍：主角永远在 0 号位，同伴按加入顺序填满四个横向位置
 const PARTY_SLOTS: int = 4
 var party: Array[String] = ["hero"]
@@ -77,6 +85,18 @@ var defeated_monsters: Dictionary = {}
 var current_monster_cell: Vector2i = Vector2i.ZERO
 ## 已击败的剧情怪/Boss：永久保留，切地图也不会复活（宝箱封印靠它）
 var permanent_defeated: Dictionary = {}
+
+
+## 一份空装备表：六个槽位全空。
+func _empty_equipment() -> Dictionary:
+	return {"hand_r": "", "hand_l": "", "body": "", "head": "", "feet": "", "accessory": ""}
+
+
+## 取某队员的装备表，没有就补一份空的再返回（引用，可直接改）。
+func member_equipment_of(member_id: String) -> Dictionary:
+	if not member_equipment.has(member_id):
+		member_equipment[member_id] = _empty_equipment()
+	return member_equipment[member_id]
 
 
 func is_monster_defeated(key: String) -> bool:
@@ -171,7 +191,8 @@ func reset_to_new() -> void:
 	flags = {}
 	party = ["hero"]
 	companion_stats = {}
-	equipment = {"weapon": "", "shield": "", "accessory": ""}
+	member_equipment = {"hero": _empty_equipment()}
+	known_skills = {}
 	defeated_monsters = {}
 	permanent_defeated = {}
 	current_scene = "res://scenes/world/village.tscn"
@@ -267,19 +288,34 @@ func readiness_of(member_id: String) -> int:
 
 ## 治疗：加血但不能超过上限。返回实际回复量。
 func heal_hp(amount: int) -> int:
-	var before := int(player["hp"])
-	player["hp"] = mini(before + amount, int(player["max_hp"]))
-	var healed := int(player["hp"]) - before
+	return heal_member_hp("hero", amount)
+
+
+## 回复 MP，不超过上限。返回实际回复量。
+func heal_mp(amount: int) -> int:
+	return heal_member_mp("hero", amount)
+
+
+## 给指定队员回 HP/MP：菜单用药可选目标，战斗结算也走这里。
+func heal_member_hp(member_id: String, amount: int) -> int:
+	var st := member_state(member_id)
+	if st.is_empty() or amount <= 0:
+		return 0
+	var before := int(st.get("hp", 0))
+	st["hp"] = mini(before + amount, int(st.get("max_hp", 1)))
+	var healed := int(st["hp"]) - before
 	if healed > 0:
 		EventBus.player_stats_changed.emit()
 	return healed
 
 
-## 回复 MP，不超过上限。返回实际回复量。
-func heal_mp(amount: int) -> int:
-	var before := int(player["mp"])
-	player["mp"] = mini(before + amount, int(player["max_mp"]))
-	var healed := int(player["mp"]) - before
+func heal_member_mp(member_id: String, amount: int) -> int:
+	var st := member_state(member_id)
+	if st.is_empty() or amount <= 0:
+		return 0
+	var before := int(st.get("mp", 0))
+	st["mp"] = mini(before + amount, int(st.get("max_mp", 1)))
+	var healed := int(st["mp"]) - before
 	if healed > 0:
 		EventBus.player_stats_changed.emit()
 	return healed
@@ -327,71 +363,150 @@ func _party_mp_total() -> int:
 	return total
 
 
-## 这件装备属于哪个槽位；非装备或没配 slot 的返回空串。
+## 这件装备属于哪类槽位：武器/盾 → "hand"（左右手都行），其余是身体/头盔/鞋子/饰品。
+## 非装备或没配 slot 的返回空串。
 func equipment_slot_of(item_id: String) -> String:
 	var item := DataLoader.get_item(item_id)
 	if String(item.get("type", "")) != "equipment":
 		return ""
-	var slot := String(item.get("slot", ""))
-	return slot if EQUIPMENT_SLOTS.has(slot) else ""
+	return String(item.get("slot", ""))
 
 
+## 这件装备能穿进哪些具体槽位。武器和盾牌左右手都可以。
+func item_slots_of(item_id: String) -> Array[String]:
+	var slots: Array[String] = []
+	var category := equipment_slot_of(item_id)
+	if category == "":
+		return slots
+	if category == "hand":
+		slots.append_array(["hand_r", "hand_l"])
+	elif EQUIPMENT_SLOTS.has(category):
+		slots.append(category)
+	return slots
+
+
+## 有没有任何队员穿着这件装备（商店"已装备"标签、出售前卸下都用它）
 func is_item_equipped(item_id: String) -> bool:
-	return item_id != "" and String(equipment.get(equipment_slot_of(item_id), "")) == item_id
+	if item_id == "":
+		return false
+	for member_id in member_equipment.keys():
+		var eq: Dictionary = member_equipment[member_id]
+		for slot in EQUIPMENT_SLOTS:
+			if String(eq.get(slot, "")) == item_id:
+				return true
+	return false
 
 
-## 穿上背包里的装备。同槽位已有装备会先脱下，属性一减一增，不会叠加。
-func equip_item(item_id: String) -> bool:
-	var slot := equipment_slot_of(item_id)
-	if slot == "" or not has_item(item_id, 1):
+## 指定队员是否穿着这件装备
+func is_item_equipped_by(member_id: String, item_id: String) -> bool:
+	if item_id == "":
 		return false
-	var old_id := String(equipment.get(slot, ""))
-	if old_id == item_id:
+	var eq := member_equipment_of(member_id)
+	for slot in EQUIPMENT_SLOTS:
+		if String(eq.get(slot, "")) == item_id:
+			return true
+	return false
+
+
+## 这件装备现在穿在谁身上，没人穿返回空串。
+func wearer_of(item_id: String) -> String:
+	if item_id == "":
+		return ""
+	for member_id in member_equipment.keys():
+		if is_item_equipped_by(member_id, item_id):
+			return member_id
+	return ""
+
+
+## 给指定队员穿上背包里的装备。
+## 武器/盾默认先进空的那只手（右手优先），两手都满才替换右手；
+## 其余类型只有唯一槽位，同槽已有别的装备会先脱下。
+func equip_item(member_id: String, item_id: String, slot_hint: String = "") -> bool:
+	var slots := item_slots_of(item_id)
+	if slots.is_empty() or not has_item(item_id, 1) or member_state(member_id).is_empty():
 		return false
+	if is_item_equipped(item_id):
+		EventBus.toast.emit("%s 正被%s穿着，先卸下再换" % [
+			DataLoader.item_name(item_id), member_display_name(wearer_of(item_id)),
+		])
+		return false
+	# 选目标槽位：提示槽位合法就用提示，否则挑第一个空槽，全满退回第一格
+	var slot := ""
+	if slot_hint != "" and slots.has(slot_hint):
+		slot = slot_hint
+	else:
+		for candidate in slots:
+			if String(member_equipment_of(member_id).get(candidate, "")) == "":
+				slot = candidate
+				break
+		if slot == "":
+			slot = slots[0]
+	var eq := member_equipment_of(member_id)
+	var old_id := String(eq.get(slot, ""))
 	if old_id != "":
-		_apply_equipment_stat(old_id, -1)
-		flags.erase("equipped_" + old_id)
-	equipment[slot] = item_id
-	_apply_equipment_stat(item_id, 1)
-	flags["equipped_" + item_id] = true
+		_apply_equipment_stat(member_id, old_id, -1)
+	eq[slot] = item_id
+	_apply_equipment_stat(member_id, item_id, 1)
 	EventBus.player_stats_changed.emit()
 	EventBus.inventory_changed.emit()
-	EventBus.toast.emit("装备了%s" % DataLoader.item_name(item_id))
+	EventBus.toast.emit("%s装备了%s（%s）" % [
+		member_display_name(member_id), DataLoader.item_name(item_id),
+		String(SLOT_NAMES.get(slot, slot)),
+	])
 	return true
 
 
-## 卸下指定装备，只处理真正穿在身上的那件。
-func unequip_item(item_id: String) -> bool:
-	var slot := equipment_slot_of(item_id)
-	if slot == "" or String(equipment.get(slot, "")) != item_id:
+## 指定队员卸下装备。
+func unequip_item(member_id: String, item_id: String) -> bool:
+	var eq := member_equipment_of(member_id)
+	for slot in EQUIPMENT_SLOTS:
+		if String(eq.get(slot, "")) != item_id:
+			continue
+		eq[slot] = ""
+		_apply_equipment_stat(member_id, item_id, -1)
+		EventBus.player_stats_changed.emit()
+		EventBus.inventory_changed.emit()
+		EventBus.toast.emit("%s卸下了%s" % [member_display_name(member_id), DataLoader.item_name(item_id)])
+		return true
+	return false
+
+
+## 谁穿着就卸谁的：商店卖装备前调用，避免装备栏指向已消失的物品。
+func unequip_item_everywhere(item_id: String) -> bool:
+	var wearer := wearer_of(item_id)
+	if wearer == "":
 		return false
-	equipment[slot] = ""
-	flags.erase("equipped_" + item_id)
-	_apply_equipment_stat(item_id, -1)
-	EventBus.player_stats_changed.emit()
-	EventBus.inventory_changed.emit()
-	EventBus.toast.emit("卸下了%s" % DataLoader.item_name(item_id))
-	return true
+	return unequip_item(wearer, item_id)
 
 
-## 旧接口保留：现在装备先进入背包，再由菜单选择穿上。
+## 旧接口保留：装备先进背包，再由菜单选择给谁穿上。
 func equip(item_id: String, _stat: String, _value: int) -> bool:
-	return equip_item(item_id)
+	return equip_item("hero", item_id)
+
+
+## 队员显示名：主角用玩家改过的名字，同伴用 companions.json 的名字。
+func member_display_name(member_id: String) -> String:
+	if member_id == "hero":
+		return String(player.get("name", "小勇者"))
+	return DataLoader.companion_name(member_id)
 
 
 ## sign=1 穿上，sign=-1 脱下。生命上限变化时同步调整当前 HP。
-func _apply_equipment_stat(item_id: String, sign: int) -> void:
+func _apply_equipment_stat(member_id: String, item_id: String, sign: int) -> void:
+	var st := member_state(member_id)
+	if st.is_empty():
+		return
 	var item := DataLoader.get_item(item_id)
 	var stat := String(item.get("stat", ""))
 	var value := int(item.get("value", 0)) * sign
-	if stat not in ["atk", "def", "max_hp"] or value == 0:
+	if stat not in ["atk", "def", "max_hp", "speed"] or value == 0:
 		return
-	player[stat] = maxi(0, int(player.get(stat, 0)) + value)
+	st[stat] = maxi(0, int(st.get(stat, 0)) + value)
 	if stat == "max_hp":
 		if sign > 0:
-			player["hp"] = int(player.get("hp", 0)) + value
+			st["hp"] = int(st.get("hp", 0)) + value
 		else:
-			player["hp"] = mini(int(player.get("hp", 0)), int(player["max_hp"]))
+			st["hp"] = mini(int(st.get("hp", 0)), int(st["max_hp"]))
 
 
 ## 队员职业：主角固定战士，同伴看 companions.json 的 role 字段
@@ -406,16 +521,43 @@ func role_name_of(member_id: String) -> String:
 
 
 ## 该队员在战斗里能用的指令 id 列表。道具/逃跑人人都有，攻击人人都有。
+## 商店里买来的技能追加在基础列表后面（去重）。
 func skills_for(member_id: String) -> Array[String]:
+	var ids: Array[String] = []
 	if member_id == "hero":
-		return HERO_SKILLS.duplicate()
-	var data := DataLoader.get_companion(member_id)
-	var ids: Array[String] = ["attack", "defend", "item", "run"]
-	if data.has("skills"):
-		ids.clear()
-		for entry in data.get("skills", []):
-			ids.append(String(entry))
+		ids.append_array(HERO_SKILLS)
+	else:
+		ids.append_array(["attack", "defend", "item", "run"])
+		var data := DataLoader.get_companion(member_id)
+		if data.has("skills"):
+			ids.clear()
+			for entry in data.get("skills", []):
+				ids.append(String(entry))
+	for learned in known_skills.get(member_id, []):
+		var skill_id := String(learned)
+		if not ids.has(skill_id):
+			ids.append(skill_id)
 	return ids
+
+
+## 队员是否已学会某技能（含基础列表里的）
+func knows_skill(member_id: String, skill_id: String) -> bool:
+	return skills_for(member_id).has(skill_id)
+
+
+## 商店购入技能：记进该队员的已学列表。队伍里没有能学它的队员时返回 false。
+func learn_skill(member_id: String, skill_id: String) -> bool:
+	if member_state(member_id).is_empty() or DataLoader.get_skill(skill_id).is_empty():
+		return false
+	if knows_skill(member_id, skill_id):
+		return false
+	if not known_skills.has(member_id):
+		known_skills[member_id] = []
+	var list: Array = known_skills[member_id]
+	list.append(skill_id)
+	EventBus.toast.emit("%s学会了%s" % [member_display_name(member_id), String(DataLoader.get_skill(skill_id).get("name", skill_id))])
+	EventBus.player_stats_changed.emit()
+	return true
 
 
 ## 队员数值字典：主角读 player，同伴读 companion_stats。
@@ -562,7 +704,32 @@ func restore_from_save(data: Dictionary) -> void:
 			var saved: Dictionary = (saved_stats as Dictionary)[key]
 			for field in saved.keys():
 				st[field] = saved[field]
-	_restore_equipment(_dict_copy(data.get("equipment", {})))
+	# 已购技能（旧档没有就保持空表）
+	known_skills = {}
+	var saved_skills: Variant = data.get("known_skills", {})
+	if saved_skills is Dictionary:
+		for key in (saved_skills as Dictionary).keys():
+			var list: Array = []
+			for entry in (saved_skills as Dictionary)[key]:
+				list.append(String(entry))
+			known_skills[String(key)] = list
+	# 装备：新档存 member_equipment；旧档只有 hero 的 equipment 三槽，逐件迁移
+	member_equipment = {}
+	var saved_eq: Variant = data.get("member_equipment", {})
+	if saved_eq is Dictionary and not (saved_eq as Dictionary).is_empty():
+		for key in (saved_eq as Dictionary).keys():
+			var member_id := String(key)
+			if member_id != "hero" and not party.has(member_id):
+				continue
+			var eq := _empty_equipment()
+			var saved_slots: Dictionary = (saved_eq as Dictionary)[key]
+			for slot in EQUIPMENT_SLOTS:
+				var item_id := String(saved_slots.get(slot, ""))
+				if item_id != "" and item_slots_of(item_id).has(slot):
+					eq[slot] = item_id
+			member_equipment[member_id] = eq
+	else:
+		_restore_equipment(_dict_copy(data.get("equipment", {})))
 	current_scene = String(data.get("current_scene", "res://scenes/world/village.tscn"))
 	var pos: Variant = data.get("return_position", [0, 0])
 	if pos is Array and (pos as Array).size() >= 2:
@@ -577,34 +744,61 @@ func restore_from_save(data: Dictionary) -> void:
 		EventBus.quest_changed.emit(String(quest_id), int(quests[quest_id]))
 
 
-## 读档时重建装备槽。旧存档没有 equipment 字段，只有 equipped_xxx 旗标，
-## 这里顺手迁移；属性值已经在存档的 player 里，绝不能再加一次。
+## 旧存档迁移：equipment 是主角一人的三槽表（weapon/shield/accessory）。
+## 按物品现在的类别逐件挪进新六槽表；穿的衣服/头盔按类别放对应槽。
+## 旧属性值已经写在存档的 player 里，这里绝不重复加属性。
 func _restore_equipment(saved: Dictionary) -> void:
-	equipment = {"weapon": "", "shield": "", "accessory": ""}
-	for slot in EQUIPMENT_SLOTS:
-		var item_id := String(saved.get(slot, ""))
-		if equipment_slot_of(item_id) == slot:
-			equipment[slot] = item_id
-	for key in flags.keys():
-		var flag := String(key)
-		if not flag.begins_with("equipped_"):
+	member_equipment = {}
+	if saved.is_empty() and not flags.is_empty():
+		# 更老的存档连 equipment 都没有，只有 equipped_xxx 旗标，先拼出旧表
+		for key in flags.keys():
+			var flag := String(key)
+			if flag.begins_with("equipped_"):
+				var old_id := flag.trim_prefix("equipped_")
+				var category := equipment_slot_of(old_id)
+				var legacy_slot := category if category != "hand" else "weapon"
+				if legacy_slot != "":
+					saved[legacy_slot] = old_id
+	if saved.is_empty():
+		member_equipment["hero"] = _empty_equipment()
+		return
+	var eq := _empty_equipment()
+	var hand_taken := false
+	for legacy_slot in saved.keys():
+		var item_id := String(saved[legacy_slot])
+		if item_id == "":
 			continue
-		var old_id := flag.trim_prefix("equipped_")
-		var old_slot := equipment_slot_of(old_id)
-		if old_slot != "" and String(equipment.get(old_slot, "")) == "":
-			equipment[old_slot] = old_id
+		var category := equipment_slot_of(item_id)
+		match category:
+			"body":
+				eq["body"] = item_id
+			"head":
+				eq["head"] = item_id
+			"feet":
+				eq["feet"] = item_id
+			"accessory":
+				eq["accessory"] = item_id
+			"hand":
+				if legacy_slot == "shield" and not hand_taken:
+					eq["hand_l"] = item_id
+					hand_taken = true
+				elif not hand_taken:
+					eq["hand_r"] = item_id
+					hand_taken = true
+				else:
+					eq["hand_l"] = item_id
+			_:
+				pass  # 未知类别丢弃，不让坏数据进装备栏
+	member_equipment["hero"] = eq
 	# 装备必须留在背包里，否则卸下来就凭空消失
 	for slot in EQUIPMENT_SLOTS:
-		var equipped_id := String(equipment.get(slot, ""))
+		var equipped_id := String(eq.get(slot, ""))
 		if equipped_id != "" and not has_item(equipped_id, 1):
 			inventory[equipped_id] = maxi(1, int(inventory.get(equipped_id, 0)))
+	# 清掉旧版用来记穿着状态的旗标，现在装备表自己就是事实来源
 	for key in flags.keys():
 		if String(key).begins_with("equipped_"):
 			flags.erase(key)
-	for slot in EQUIPMENT_SLOTS:
-		var final_id := String(equipment.get(slot, ""))
-		if final_id != "":
-			flags["equipped_" + final_id] = true
 
 
 func _dict_copy(value: Variant) -> Dictionary:
