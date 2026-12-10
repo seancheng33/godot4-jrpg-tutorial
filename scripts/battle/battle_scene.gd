@@ -11,7 +11,7 @@ extends Control
 ## 和系统数值（等级/独立经验）。胜利经验按人头结算，不再全队共享。
 
 enum Phase { PLAYER_TURN, RESOLVE, ENEMY_TURN, FINISHED }
-enum MenuStep { NONE, ITEM_LIST, ITEM_TARGET, ENEMY_TARGET }
+enum MenuStep { NONE, ITEM_LIST, ITEM_TARGET, ENEMY_TARGET, ALLY_TARGET }
 
 const BUTTON_SLOTS: Array[String] = ["BtnAttack", "BtnMagic", "BtnHeal", "BtnDefend", "BtnItem", "BtnRun"]
 ## 商店买来的扩展技能槽：放不下六个固定槽的已学技能，按键 8 / 9。
@@ -34,6 +34,10 @@ var _busy := false
 var _enemy_acted := false
 var _enemy_target_index := 0
 var _turn := 0
+## A6 速度排位：同阵营内按 speed 从快到慢行动（快者先出手），
+## 跨阵营沿用「最快方抢先手」的传统判定，不破坏自动战斗与指令菜单流程。
+var _ally_order: Array[int] = []  # 按 speed 降序排列的己方下标
+var _ally_cursor := -1  # 当前推进到 _ally_order 的哪一位；active_index 仍是 ally_units 真实下标
 var _result_victory := false
 var _result_reward: Dictionary = {}
 var active_index := -1
@@ -146,6 +150,8 @@ func _setup_allies() -> void:
 			"magic": int(st.get("magic", 0)), "spirit": int(st.get("spirit", 0)),
 			"luck": int(st.get("luck", 0)),
 			"readiness": int(st.get("readiness", 0)),
+			## A3 战斗内的异常状态：status_id -> 剩余回合数，战后清空不进存档。
+			"statuses": {},
 			"defending": false,
 			"sprite": sprite,
 			"slot_skills": _build_slot_skills(member_id),
@@ -188,8 +194,18 @@ func _setup_enemies() -> void:
 		for i in range(3):
 			ids.append(BOSS_MINIONS[i % BOSS_MINIONS.size()])
 	else:
-		for _i in range(_roll_enemy_count()):
-			ids.append(_monster_id)
+		# A7：数量规则不变（4/6/8 或 2/4），但组里掺入同层系别的怪，
+		# 不再是清一色同一只贴 A/B/C 后缀，更接近传统 JRPG 的混编队伍。
+		var count := _roll_enemy_count()
+		var raw_pool: Array = enemy_data.get("mix_with", [])
+		var pool: Array[String] = []
+		for item in raw_pool:
+			pool.append(String(item))
+		for i in range(count):
+			if not pool.is_empty() and i > 0 and randf() < 0.35:
+				ids.append(pool[randi() % pool.size()])
+			else:
+				ids.append(_monster_id)
 	_spawn_enemy_ids(ids)
 
 
@@ -224,6 +240,11 @@ func _spawn_enemy_ids(ids: Array[String]) -> void:
 			"exp": int(data.get("exp", 0)), "gold": int(data.get("gold", 0)),
 			"drop": String(data.get("drop", "")), "drop_rate": float(data.get("drop_rate", 0.0)),
 			"is_boss": bool(data.get("is_boss", false)),
+			"weakness": (data.get("weakness", {}) as Dictionary).duplicate(),
+			"magic": int(data.get("magic", 4)),
+			"luck": int(data.get("luck", 0)),
+			"skill_defs": (data.get("skills", []) as Array).duplicate(),
+			"statuses": {},
 			"sprite": sprite, "ui": {},
 		})
 
@@ -566,6 +587,13 @@ func _start_turn() -> void:
 	_turn += 1
 	_enemy_acted = false
 	_acted.clear()
+	# A6：己方每回合按速度重排行动顺序，速度快的人先选指令
+	_ally_order.clear()
+	for i in range(ally_units.size()):
+		_ally_order.append(i)
+	_ally_order.sort_custom(func(a: int, b: int) -> bool:
+		return int(ally_units[a]["speed"]) > int(ally_units[b]["speed"])
+	)
 	for unit in ally_units:
 		unit["defending"] = false
 		_acted.append(false)
@@ -583,19 +611,30 @@ func _start_turn() -> void:
 		if _check_end():
 			return
 	active_index = -1
+	_ally_cursor = -1
 	_next_ally()
 
 
+## A6：按 _ally_order（速度降序）推进己方行动，不再固定按队伍下标顺序。
+## active_index 始终指向 ally_units 的真实下标，_ally_cursor 只负责遍历速度队列。
 func _next_ally() -> void:
 	if _check_end():
 		return
 	while true:
-		active_index += 1
-		if active_index >= ally_units.size():
+		_ally_cursor += 1
+		if _ally_cursor >= _ally_order.size():
 			_after_ally_sequence()
 			return
-		var unit: Dictionary = ally_units[active_index]
-		if int(unit["hp"]) > 0 and not _acted[active_index]:
+		var idx := _ally_order[_ally_cursor]
+		var unit: Dictionary = ally_units[idx]
+		if int(unit["hp"]) > 0 and not _acted[idx]:
+			active_index = idx
+			# 麻痹的队员跳过这一回合（A3）
+			if (unit["statuses"] as Dictionary).has("paralyze"):
+				_log("%s 处于麻痹，无法行动！" % unit["name"])
+				_tick_status(unit)
+				continue
+			_tick_status(unit)
 			_open_player_menu(unit)
 			return
 
@@ -736,6 +775,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if phase != Phase.PLAYER_TURN or _busy:
 		return
 	var keycode: int = (event as InputEventKey).keycode
+	# A1：治疗选人时 ESC/0 取消回指令菜单
+	if _menu_step == MenuStep.ALLY_TARGET and (keycode == KEY_ESCAPE or keycode == KEY_0 or keycode == KEY_KP_0):
+		get_viewport().set_input_as_handled()
+		_cancel_heal_target()
+		return
 	if keycode == KEY_W or keycode == KEY_S:
 		get_viewport().set_input_as_handled()
 		_move_menu_focus(-1 if keycode == KEY_W else 1)
@@ -857,9 +901,15 @@ func on_command(skill_id: String) -> void:
 		_log("MP 不够！")
 		AudioManager.play("menu_error")
 		return
-	if String(skill.get("target", "enemy")) == "enemy":
+	var target_kind := String(skill.get("target", "enemy"))
+	if target_kind == "enemy":
 		_pending_skill_id = skill_id
 		_show_enemy_target_menu()
+		return
+	# A1：治疗从「只能自奶」改为选一名队友；在指令区复用队友列表。
+	if target_kind == "ally":
+		_pending_skill_id = skill_id
+		_show_heal_target_menu()
 		return
 	_acted[active_index] = true
 	_set_menu_enabled(false)
@@ -961,12 +1011,23 @@ func _resolve_action(unit: Dictionary, skill_id: String, skill: Dictionary, enem
 			_acted[active_index] = false
 			_open_player_menu(unit)
 			return
-		var chance := escape_chance(int(unit["speed"]), _fastest_enemy_speed(), int(unit.get("luck", 0)))
+		# A10：逃跑是整队一次性指令——用全队最快速度和最高幸运判定，
+		# 成功全队一起撤，失败本回合全体都留在场上，不再每人各浪费一个回合。
+		var best_speed := 0
+		var best_luck := 0
+		for ally in ally_units:
+			if int(ally["hp"]) <= 0:
+				continue
+			best_speed = maxi(best_speed, int(ally["speed"]))
+			best_luck = maxi(best_luck, int(ally.get("luck", 0)))
+		var chance := escape_chance(best_speed, _fastest_enemy_speed(), best_luck)
 		if randf() <= chance:
-			_log("成功逃走了！")
-			_show_result(false, {"escaped": true}, ["成功逃走了！", "这次不算数，下次再来。"])
+			_log("全队成功逃走了！")
+			_show_result(false, {"escaped": true}, ["全队成功逃走了！", "这次不算数，下次再来。"])
 			return
-		_log("逃跑失败！被挡住了。")
+		_log("逃跑失败！全队被挡住了。")
+		for i in range(ally_units.size()):
+			_acted[i] = true
 		await _animate_shake(sprite)
 	elif kind == "defend":
 		unit["defending"] = true
@@ -1003,17 +1064,25 @@ func _attack_enemy(unit: Dictionary, skill: Dictionary, enemy_index: int, sprite
 		return
 	var enemy: Dictionary = enemy_units[enemy_index]
 	var element := String(skill.get("element", ""))
-	if element == "fire" and String(enemy["base_name"]).contains("骷髅"):
-		_log("火属性克制%s！" % enemy["base_name"])
-	var dmg := calculate_damage(unit, enemy, skill)
+	var weakness: Dictionary = enemy.get("weakness", {})
+	if weakness.has(element) and float(weakness.get(element, 1.0)) > 1.0:
+		_log("%s 克制 %s！" % [element, enemy["base_name"]])
+	var roll := _attack_damage(unit, enemy, skill)
+	var dmg := int(roll["damage"])
 	var charged := false
 	if int(unit["readiness"]) >= 50:
 		unit["readiness"] = int(unit["readiness"]) - 50
 		dmg = maxi(roundi(float(dmg) * 1.25), 1)
 		charged = true
 	enemy["hp"] = maxi(int(enemy["hp"]) - dmg, 0)
+	var tags: Array[String] = []
+	if charged:
+		tags.append("蓄势一击")
+	if bool(roll["crit"]):
+		tags.append("会心一击")
 	_log("%s 对 %s 造成 %d 点伤害！%s" % [
-		unit["name"], enemy["name"], dmg, "（蓄势一击）" if charged else "",
+		unit["name"], enemy["name"], dmg,
+		"（%s）" % "·".join(tags) if not tags.is_empty() else "",
 	])
 	if int(enemy["hp"]) <= 0:
 		_dismiss_enemy(enemy)
@@ -1049,17 +1118,61 @@ func _after_ally_sequence() -> void:
 	_start_turn()
 
 
+## 基础伤害：确定性部分（属性 + 技能威力 − 防御 + 数据驱动的弱点倍率）。
+## 保持纯函数便于断言；随机浮动和暴击放在 _attack_damage 里另算。
 func calculate_damage(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> int:
 	var power := float(skill.get("power", 1.0))
-	# B4：法术吃魔力，物理吃攻击；怪物没有 magic 字段时退回 atk，避免旧数据算出 0 伤害。
+	# B4：法术吃魔力，物理吃攻击；怪物没有 magic 字段时退回 atk。
 	var attack := float(attacker.get("atk", 1))
 	if String(skill.get("type", "physical")) == "magic":
 		attack = float(attacker.get("magic", attack))
+	# A3：虚弱状态让攻击力打折
+	if (attacker.get("statuses", {}) as Dictionary).has("weak"):
+		attack *= 0.7
 	var dmg := attack * power - float(defender.get("def", 0))
+	# A5：弱点从怪物数据读，不再硬编码「名字里有没有骷髅」
 	var element := String(skill.get("element", "none"))
-	if element == "fire" and String(defender.get("base_name", defender.get("name", ""))).contains("骷髅"):
-		dmg *= 2.0
+	var weakness: Dictionary = defender.get("weakness", {})
+	if weakness.has(element):
+		dmg *= float(weakness.get(element, 1.0))
 	return maxi(int(floor(dmg)), 1)
+
+
+## A4 纯数学辅助：variance 落在 0.92~1.08，幸运每点给 0.3% 暴击（2%~15%）。
+## 拆成纯函数是为了 headless 里能稳定断言上下界和幸运的作用。
+static func damage_roll(luck: int, variance_roll: float, crit_roll: float) -> Dictionary:
+	var variance := 0.92 + clampf(variance_roll, 0.0, 1.0) * 0.16
+	var chance := clampf(0.02 + float(luck) * 0.003, 0.02, 0.15)
+	return {"variance": variance, "crit": crit_roll < chance, "chance": chance}
+
+
+## 实际伤害：基础值 × 浮动 × 暴击（1.5 倍）。返回伤害和是否暴击供日志用。
+func _attack_damage(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> Dictionary:
+	var base := calculate_damage(attacker, defender, skill)
+	var roll := damage_roll(int(attacker.get("luck", 0)), randf(), randf())
+	var factor := float(roll["variance"]) * (1.5 if bool(roll["crit"]) else 1.0)
+	return {"damage": maxi(roundi(float(base) * factor), 1), "crit": bool(roll["crit"])}
+
+
+## A8 选目标权重：血越少权重越高（1~4），策划可在测试里断言单调性。
+static func target_weight(hp: int, max_hp: int) -> float:
+	var ratio := clampf(float(hp) / maxf(float(max_hp), 1.0), 0.0, 1.0)
+	return 1.0 + 3.0 * (1.0 - ratio)
+
+
+func _pick_enemy_target(targets: Array[Dictionary]) -> Dictionary:
+	var weights: Array[float] = []
+	var total := 0.0
+	for unit in targets:
+		var w := target_weight(int(unit["hp"]), int(unit["max_hp"]))
+		weights.append(w)
+		total += w
+	var pick := randf() * total
+	for i in range(targets.size()):
+		pick -= weights[i]
+		if pick <= 0.0:
+			return targets[i]
+	return targets[targets.size() - 1]
 
 
 func _has_boss() -> bool:
@@ -1077,15 +1190,47 @@ func _fastest_enemy_speed() -> int:
 	return fastest
 
 
-## 每只怪依次挑一名存活队员。准备值越高减伤越多，防御姿态再叠一层。
+## A3 状态结算：中毒每回合扣 tick 点血，然后所有状态剩余回合 -1，到 0 自动解除。
+func _tick_status(unit: Dictionary) -> void:
+	var statuses: Dictionary = unit["statuses"]
+	if statuses.is_empty():
+		return
+	for status_id in statuses.keys():
+		var def := DataLoader.get_status(String(status_id))
+		if def.is_empty():
+			statuses.erase(status_id)
+			continue
+		if String(def.get("tick_kind", "")) == "damage" and int(unit["hp"]) > 0:
+			var tick := int(def.get("tick", 0))
+			unit["hp"] = maxi(int(unit["hp"]) - tick, 0)
+			_log("%s 受到%s影响，损失 %d 点 HP。" % [
+				unit["name"], String(def.get("name", status_id)), tick,
+			])
+		var left := int(statuses[status_id]) - 1
+		if left <= 0:
+			statuses.erase(status_id)
+		else:
+			statuses[status_id] = left
+
+
+## 敌方回合：按速度队列逐只行动（A6），血少的目标更容易被盯上（A8），
+## 怪物按数据里的技能表随机放特技（A2），命中后可能施加异常（A3）。
 func _enemy_turn() -> void:
 	phase = Phase.ENEMY_TURN
 	_enemy_acted = true
 	await _wait(0.35)
 	if phase == Phase.FINISHED:
 		return
+	# A6：敌方内部也按速度从快到慢行动，不再按数组顺序
+	var ordered: Array[Dictionary] = []
 	for enemy in enemy_units:
-		if int(enemy["hp"]) <= 0:
+		if int(enemy["hp"]) > 0:
+			ordered.append(enemy)
+	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["speed"]) > int(b["speed"])
+	)
+	for enemy in ordered:
+		if int(enemy["hp"]) <= 0 or phase == Phase.FINISHED:
 			continue
 		var targets: Array[Dictionary] = []
 		for unit in ally_units:
@@ -1093,23 +1238,64 @@ func _enemy_turn() -> void:
 				targets.append(unit)
 		if targets.is_empty():
 			return
-		var target: Dictionary = targets[_enemy_target_index % targets.size()]
-		_enemy_target_index += 1
-		var dmg := calculate_damage(enemy, target, DataLoader.get_skill("attack"))
+		# A3：麻痹的怪物跳过这一动
+		if (enemy["statuses"] as Dictionary).has("paralyze"):
+			_log("%s 处于麻痹，无法行动！" % enemy["name"])
+			_tick_status(enemy)
+			continue
+		var target: Dictionary = _pick_enemy_target(targets)
+		var skill := _pick_enemy_skill(enemy)
+		var roll := _attack_damage(enemy, target, skill)
+		var dmg := int(roll["damage"])
 		var reduction := 0.30 if bool(target["defending"]) else 1.0
 		reduction = maxf(0.20, reduction - float(target["readiness"]) * 0.003)
 		dmg = maxi(roundi(float(dmg) * reduction), 1)
 		if bool(target["defending"]):
 			target["defending"] = false
 		target["hp"] = maxi(int(target["hp"]) - dmg, 0)
-		_log("%s 攻击 %s，造成 %d 点伤害！" % [enemy["name"], target["name"], dmg])
+		var crit := "（会心一击！）" if bool(roll["crit"]) else ""
+		_log("%s 对 %s 使用%s，造成 %d 点伤害！%s" % [
+			enemy["name"], target["name"], String(skill.get("name", "攻击")), dmg, crit,
+		])
 		_flash_hit()
 		await _animate_melee(enemy["sprite"], target["sprite"], dmg, "hit_punch")
+		# A3：技能带 inflict 时按几率挂状态
+		_try_inflict(target, skill)
+		_tick_status(enemy)
 		if _check_end():
 			return
 	_sync_units_to_state()
 	_refresh_bars()
 	_update_info()
+
+
+## 怪物技能选择：按数据里的 chance 逐个掷骰，都没中就普攻。
+func _pick_enemy_skill(enemy: Dictionary) -> Dictionary:
+	for entry in (enemy.get("skill_defs", []) as Array):
+		if not entry is Dictionary:
+			continue
+		var def: Dictionary = entry
+		if randf() > float(def.get("chance", 0.0)):
+			continue
+		var skill := DataLoader.get_skill(String(def.get("id", "")))
+		if not skill.is_empty():
+			return skill
+	return DataLoader.get_skill("attack")
+
+
+## 给目标挂异常：技能声明 inflict 且掷骰命中时，写入剩余回合数。
+func _try_inflict(target: Dictionary, skill: Dictionary) -> void:
+	var status_id := String(skill.get("inflict", ""))
+	if status_id == "" or int(target["hp"]) <= 0:
+		return
+	if randf() > float(skill.get("inflict_chance", 0.0)):
+		return
+	var def := DataLoader.get_status(status_id)
+	if def.is_empty():
+		return
+	var statuses: Dictionary = target["statuses"]
+	statuses[status_id] = int(def.get("duration", 3))
+	_log("%s 陷入了%s状态！" % [target["name"], String(def.get("name", status_id))])
 
 
 func _check_end() -> bool:
@@ -1275,6 +1461,59 @@ func _show_item_target_menu() -> void:
 	item_menu.visible = true
 	command_menu.visible = false
 	_focus_first_menu_button()
+
+
+## A1：治疗术选人窗口——和道具目标共用一套按钮列表，但确认后走 _resolve_action 的治疗分支。
+func _show_heal_target_menu() -> void:
+	_clear_menu_buttons()
+	for unit in ally_units:
+		if int(unit["hp"]) <= 0:
+			continue
+		var member_id := String(unit["member_id"])
+		var btn := Button.new()
+		btn.name = "HealTarget_%s" % member_id
+		btn.text = "%s（HP %d/%d）" % [unit["name"], int(unit["hp"]), int(unit["max_hp"])]
+		btn.flat = true
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(1, 0)
+		btn.pressed.connect(func(): on_heal_target_picked(member_id))
+		item_menu.add_child(btn)
+	var back := Button.new()
+	back.text = "取消（ESC）"
+	back.flat = true
+	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	back.pressed.connect(_cancel_heal_target)
+	item_menu.add_child(back)
+	_menu_step = MenuStep.ALLY_TARGET
+	item_menu.visible = true
+	command_menu.visible = false
+	_focus_first_menu_button()
+
+
+func on_heal_target_picked(member_id: String) -> void:
+	if phase != Phase.PLAYER_TURN or _busy or _menu_step != MenuStep.ALLY_TARGET:
+		return
+	var unit := _active_unit()
+	var target := _unit_by_id(member_id)
+	if unit.is_empty() or target.is_empty():
+		return
+	var skill_id := _pending_skill_id
+	if skill_id == "":
+		return
+	_pending_skill_id = ""
+	_menu_step = MenuStep.NONE
+	_close_item_menu()
+	_acted[active_index] = true
+	_set_menu_enabled(false)
+	await _resolve_action(unit, skill_id, DataLoader.get_skill(skill_id), -1, target)
+
+
+func _cancel_heal_target() -> void:
+	_pending_skill_id = ""
+	_close_item_menu()
+	var unit := _active_unit()
+	if not unit.is_empty():
+		_open_player_menu(unit)
 
 
 func _on_item_picked(item_id: String) -> void:

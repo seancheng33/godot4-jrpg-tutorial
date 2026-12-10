@@ -9,6 +9,8 @@ var dialogues: Dictionary = {}
 var quests: Dictionary = {}
 var shops: Dictionary = {}
 var companions: Dictionary = {}
+## A3 异常状态定义（中毒/麻痹/虚弱），由 statuses.json 驱动。
+var statuses: Dictionary = {}
 
 
 func _ready() -> void:
@@ -19,6 +21,7 @@ func _ready() -> void:
 	quests = _load("res://data/quests.json")
 	shops = _load("res://data/shop.json")
 	companions = _load("res://data/companions.json")
+	statuses = _load("res://data/statuses.json")
 
 
 func _load(path: String) -> Dictionary:
@@ -44,6 +47,10 @@ func get_skill(id: String) -> Dictionary:
 
 func get_item(id: String) -> Dictionary:
 	return items.get(id, {})
+
+
+func get_status(id: String) -> Dictionary:
+	return statuses.get(id, {})
 
 
 func get_dialogue(id: String) -> Dictionary:

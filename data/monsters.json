@@ -10,7 +10,14 @@
     "drop": "potion",
     "drop_rate": 0.3,
     "battle_sprite": "res://assets/images/monsters/slime_battle.png",
-    "overworld_sprite": "res://assets/images/monsters/slime_sheet.png"
+    "overworld_sprite": "res://assets/images/monsters/slime_sheet.png",
+    "weakness": {
+      "fire": 1.5
+    },
+    "skills": [],
+    "mix_with": [
+      "bat"
+    ]
   },
   "bat": {
     "name": "蝙蝠",
@@ -23,7 +30,14 @@
     "drop": "herb",
     "drop_rate": 0.4,
     "battle_sprite": "res://assets/images/monsters/bat_battle.png",
-    "overworld_sprite": "res://assets/images/monsters/bat_sheet.png"
+    "overworld_sprite": "res://assets/images/monsters/bat_sheet.png",
+    "weakness": {
+      "fire": 1.5
+    },
+    "skills": [],
+    "mix_with": [
+      "slime"
+    ]
   },
   "skeleton": {
     "name": "骷髅兵",
@@ -37,7 +51,24 @@
     "drop_rate": 0.2,
     "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
     "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png",
-    "rank": "elite"
+    "rank": "elite",
+    "weakness": {
+      "fire": 2.0
+    },
+    "skills": [
+      {
+        "id": "enemy_weaken",
+        "chance": 0.3
+      },
+      {
+        "id": "enemy_paralyze",
+        "chance": 0.2
+      }
+    ],
+    "mix_with": [
+      "bat",
+      "slime"
+    ]
   },
   "skeleton_king": {
     "name": "骷髅王",
@@ -52,7 +83,21 @@
     "drop_rate": 1.0,
     "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
     "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png",
-    "is_boss": true
+    "is_boss": true,
+    "weakness": {
+      "fire": 2.0
+    },
+    "skills": [
+      {
+        "id": "enemy_dark",
+        "chance": 0.45
+      },
+      {
+        "id": "enemy_weaken",
+        "chance": 0.3
+      }
+    ],
+    "mix_with": []
   },
   "b2_slime": {
     "name": "洞底史莱姆",
@@ -65,7 +110,19 @@
     "drop": "potion",
     "drop_rate": 0.35,
     "battle_sprite": "res://assets/images/monsters/slime_battle.png",
-    "overworld_sprite": "res://assets/images/monsters/slime_sheet.png"
+    "overworld_sprite": "res://assets/images/monsters/slime_sheet.png",
+    "weakness": {
+      "fire": 1.5
+    },
+    "skills": [
+      {
+        "id": "enemy_poison",
+        "chance": 0.25
+      }
+    ],
+    "mix_with": [
+      "b2_bat"
+    ]
   },
   "b2_bat": {
     "name": "洞底蝙蝠",
@@ -78,7 +135,19 @@
     "drop": "herb",
     "drop_rate": 0.4,
     "battle_sprite": "res://assets/images/monsters/bat_battle.png",
-    "overworld_sprite": "res://assets/images/monsters/bat_sheet.png"
+    "overworld_sprite": "res://assets/images/monsters/bat_sheet.png",
+    "weakness": {
+      "fire": 1.5
+    },
+    "skills": [
+      {
+        "id": "enemy_poison",
+        "chance": 0.25
+      }
+    ],
+    "mix_with": [
+      "b2_slime"
+    ]
   },
   "b2_skeleton": {
     "name": "洞底骷髅",
@@ -92,6 +161,23 @@
     "drop": "key",
     "drop_rate": 0.25,
     "battle_sprite": "res://assets/images/monsters/skeleton_battle.png",
-    "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png"
+    "overworld_sprite": "res://assets/images/monsters/skeleton_sheet.png",
+    "weakness": {
+      "fire": 2.0
+    },
+    "skills": [
+      {
+        "id": "enemy_weaken",
+        "chance": 0.35
+      },
+      {
+        "id": "enemy_paralyze",
+        "chance": 0.25
+      }
+    ],
+    "mix_with": [
+      "b2_bat",
+      "b2_slime"
+    ]
   }
 }

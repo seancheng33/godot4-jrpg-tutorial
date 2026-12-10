@@ -1,0 +1,22 @@
+{
+  "poison": {
+    "name": "中毒",
+    "duration": 3,
+    "tick": 5,
+    "tick_kind": "damage",
+    "description": "每回合损失 5 点 HP，持续 3 回合。"
+  },
+  "paralyze": {
+    "name": "麻痹",
+    "duration": 2,
+    "skip_turn": true,
+    "description": "无法行动，持续 2 回合。"
+  },
+  "weak": {
+    "name": "虚弱",
+    "duration": 3,
+    "stat": "atk",
+    "mult": 0.7,
+    "description": "攻击力降低 30%，持续 3 回合。"
+  }
+}

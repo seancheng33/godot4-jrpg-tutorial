@@ -31,9 +31,9 @@
     "type": "heal",
     "power": 25,
     "mp_cost": 8,
-    "target": "self",
+    "target": "ally",
     "element": "none",
-    "description": "回复生命值，效果随施法者精神提升。"
+    "description": "选择一名队友回复生命值，效果随施法者精神提升。"
   },
   "defend": {
     "name": "防御",
@@ -69,11 +69,53 @@
     "type": "heal",
     "power": 45,
     "mp_cost": 12,
-    "target": "self",
+    "target": "ally",
     "element": "none",
     "role": "mage",
     "price": 150,
-    "description": "回复大量生命值，效果随精神提升，治疗术的强化版。"
+    "description": "选择一名队友回复大量生命值，效果随精神提升，治疗术的强化版。"
+  },
+  "enemy_poison": {
+    "name": "毒液喷吐",
+    "type": "magic",
+    "power": 1.0,
+    "mp_cost": 0,
+    "target": "enemy",
+    "element": "poison",
+    "inflict": "poison",
+    "inflict_chance": 0.5,
+    "description": "敌人的毒属性攻击，命中有几率让目标中毒。"
+  },
+  "enemy_paralyze": {
+    "name": "麻痹突刺",
+    "type": "physical",
+    "power": 1.1,
+    "mp_cost": 0,
+    "target": "enemy",
+    "element": "none",
+    "inflict": "paralyze",
+    "inflict_chance": 0.35,
+    "description": "敌人的突刺，命中有几率让目标麻痹。"
+  },
+  "enemy_weaken": {
+    "name": "破甲嘶吼",
+    "type": "physical",
+    "power": 1.0,
+    "mp_cost": 0,
+    "target": "enemy",
+    "element": "none",
+    "inflict": "weak",
+    "inflict_chance": 0.5,
+    "description": "敌人的嘶吼，命中有几率削弱目标的攻击力。"
+  },
+  "enemy_dark": {
+    "name": "暗影波动",
+    "type": "magic",
+    "power": 1.4,
+    "mp_cost": 0,
+    "target": "enemy",
+    "element": "dark",
+    "description": "Boss 的暗属性法术，威力由魔力决定。"
   },
   "cleave": {
     "name": "破斩",
