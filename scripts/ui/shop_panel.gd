@@ -192,18 +192,16 @@ func _make_buy_row(item_id: String) -> HBoxContainer:
 		String(item.get("name", item_id)), price,
 		String(item.get("description", "")), DataLoader.item_effect_text(item_id),
 	]
+	# 同种装备可以买多件（两位队员各穿一件），因此装备也开放数量框
 	var tag := ""
 	if kind == "equipment":
-		if GameState.is_item_equipped(item_id):
-			tag = "[已装备]"
-		elif GameState.has_item(item_id, 1):
-			tag = "[已拥有]"
+		var owned := int(GameState.inventory.get(item_id, 0))
+		tag = "[持有 %d]" % owned if owned > 0 else ""
 	if tag != "":
 		name_label.text += " " + tag
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
-	if tag == "":
-		row.add_child(_make_spin(item_id, 1 if kind == "equipment" else 99))
+	row.add_child(_make_spin(item_id, 9 if kind == "equipment" else 99))
 	return row
 
 
@@ -325,10 +323,6 @@ func _buy_all() -> void:
 		var item := DataLoader.get_item(sel_id)
 		if item.is_empty():
 			continue
-		if String(item.get("type", "")) == "equipment":
-			count = 1
-			if GameState.has_item(sel_id, 1) or GameState.is_item_equipped(sel_id):
-				continue
 		total += int(item.get("price", 0)) * count
 		bought.append("%s×%d" % [DataLoader.item_name(sel_id), count])
 	if bought.is_empty():
@@ -348,10 +342,6 @@ func _buy_all() -> void:
 			continue
 		var count := int(_selections[key])
 		if count <= 0:
-			continue
-		if String(DataLoader.get_item(sel_id).get("type", "")) == "equipment":
-			count = 1
-		if GameState.has_item(sel_id, 1) and String(DataLoader.get_item(sel_id).get("type", "")) == "equipment":
 			continue
 		GameState.add_item(sel_id, count, true)
 	AudioManager.play("coin")
@@ -385,8 +375,8 @@ func _sell_all() -> void:
 		var count := int(_selections[key])
 		if count <= 0 or not DataLoader.item_sellable(id):
 			continue
-		if GameState.is_item_equipped(id):
-			GameState.unequip_item_everywhere(id)
+		# 同种装备可能有多件、穿在不同人身上：卖几件就卸几件，避免装备栏指向已消失物品
+		GameState.unequip_item_everywhere(id, count)
 		GameState.consume_item(id, mini(count, int(GameState.inventory.get(id, 0))))
 	GameState.add_gold(total)
 	AudioManager.play("coin")

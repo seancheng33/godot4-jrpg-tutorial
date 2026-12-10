@@ -4,17 +4,21 @@ extends CanvasLayer
 ## 读档先把状态恢复进 GameState，再切到 Main；Main 会按存档里的地图落点开局。
 
 const MAIN_SCENE := "res://scenes/main.tscn"
-const SLOT_LABELS: Array[String] = ["自动存档", "存档 1", "存档 2", "存档 3"]
+## 0 号自动存档 + 1~9 手动存档，共十项；标签由槽位序号生成，跟 SaveSystem 保持一致。
+var slot_labels: Array[String] = []
 
 @onready var menu: VBoxContainer = $MenuPanel/Margin/Menu
 @onready var sub_panel: PanelContainer = $SubPanel
-@onready var sub_box: VBoxContainer = $SubPanel/Margin/Box
+@onready var sub_box: VBoxContainer = $SubPanel/Margin/Scroll/Box
 @onready var continue_btn: Button = $MenuPanel/Margin/Menu/ContinueButton
 
 var _busy := false
 
 
 func _ready() -> void:
+	slot_labels = ["自动存档"]
+	for slot in range(1, SaveSystem.SLOT_COUNT + 1):
+		slot_labels.append("存档 %d" % slot)
 	AudioManager.play_bgm("title")
 	_connect_button("NewGameButton", _on_new_game)
 	_connect_button("ContinueButton", _on_continue)
@@ -74,7 +78,7 @@ func _show_slots(mode: String) -> void:
 	_clear_sub()
 	for slot in range(0, SaveSystem.SLOT_COUNT + 1):
 		var exists := SaveSystem.has_save_slot(slot)
-		var text := SLOT_LABELS[slot]
+		var text := slot_labels[slot]
 		if exists:
 			var info := SaveSystem.peek_slot(slot)
 			text += "　Lv.%d　%d G　%s　%s" % [

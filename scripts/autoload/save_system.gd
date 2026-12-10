@@ -2,15 +2,15 @@ extends Node
 ## 存档系统：把 GameState 的完整状态序列化成 JSON，写到 user://。
 ## 读档时反向恢复所有字段，并广播信号让 UI 刷新。
 ##
-## 三个独立存档槽（save_1/2/3.json），互不覆盖；
+## 九个独立手动存档槽（save_1..9.json），互不覆盖；加上 0 号自动存档共十项。
 ## user:// 是每个平台的可写用户目录，游戏安装目录通常不可写，
 ## 所以存档必须放这里，不能放 res://。
 
 signal save_written()
 signal save_loaded()
 
-const SLOT_COUNT := 3
-## 0 号槽专门给自动存档，手动存档仍是 1~3，互不覆盖。
+const SLOT_COUNT := 9
+## 0 号槽专门给自动存档，手动存档是 1~9，互不覆盖。
 const AUTO_SLOT := 0
 const SAVE_VERSION := 2
 

@@ -387,14 +387,20 @@ func item_slots_of(item_id: String) -> Array[String]:
 
 ## 有没有任何队员穿着这件装备（商店"已装备"标签、出售前卸下都用它）
 func is_item_equipped(item_id: String) -> bool:
+	return equipped_count(item_id) > 0
+
+
+## 这件装备被穿在几个槽位上。同种装备可以买多件，多人各穿一件也算合法。
+func equipped_count(item_id: String) -> int:
 	if item_id == "":
-		return false
+		return 0
+	var used := 0
 	for member_id in member_equipment.keys():
 		var eq: Dictionary = member_equipment[member_id]
 		for slot in EQUIPMENT_SLOTS:
 			if String(eq.get(slot, "")) == item_id:
-				return true
-	return false
+				used += 1
+	return used
 
 
 ## 指定队员是否穿着这件装备
@@ -425,10 +431,9 @@ func equip_item(member_id: String, item_id: String, slot_hint: String = "") -> b
 	var slots := item_slots_of(item_id)
 	if slots.is_empty() or not has_item(item_id, 1) or member_state(member_id).is_empty():
 		return false
-	if is_item_equipped(item_id):
-		EventBus.toast.emit("%s 正被%s穿着，先卸下再换" % [
-			DataLoader.item_name(item_id), member_display_name(wearer_of(item_id)),
-		])
+	# 同种装备可买多件：穿在身上的件数不能超过背包持有数，保证卸下后能收回一件
+	if equipped_count(item_id) >= int(inventory.get(item_id, 0)):
+		EventBus.toast.emit("背包里没有多余的%s了" % DataLoader.item_name(item_id))
 		return false
 	# 选目标槽位：提示槽位合法就用提示，否则挑第一个空槽，全满退回第一格
 	var slot := ""
@@ -471,12 +476,18 @@ func unequip_item(member_id: String, item_id: String) -> bool:
 	return false
 
 
-## 谁穿着就卸谁的：商店卖装备前调用，避免装备栏指向已消失的物品。
-func unequip_item_everywhere(item_id: String) -> bool:
-	var wearer := wearer_of(item_id)
-	if wearer == "":
-		return false
-	return unequip_item(wearer, item_id)
+## 最多卸下 want 件穿在身上的同种装备：商店卖装备前调用，避免装备栏指向已消失的物品。
+## 同种装备可买多件，卖几件就最多卸几件。
+func unequip_item_everywhere(item_id: String, want: int = 1) -> int:
+	var done := 0
+	while done < want:
+		var wearer := wearer_of(item_id)
+		if wearer == "":
+			break
+		if not unequip_item(wearer, item_id):
+			break
+		done += 1
+	return done
 
 
 ## 旧接口保留：装备先进背包，再由菜单选择给谁穿上。

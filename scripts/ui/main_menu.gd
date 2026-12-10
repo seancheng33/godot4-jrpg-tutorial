@@ -12,9 +12,11 @@ extends CanvasLayer
 @onready var quests_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/QuestsScroll
 @onready var save_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/SaveScroll
 @onready var settings_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/SettingsScroll
+@onready var quit_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/QuitScroll
 @onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/QuestsScroll/QuestsTab
 @onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/SaveScroll/SaveTab
 @onready var settings_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/SettingsScroll/SettingsTab
+@onready var quit_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/QuitScroll/QuitTab
 @onready var command_list: VBoxContainer = $Panel/Margin/Rows/Body/CommandPanel/CommandList
 @onready var party_strip: HBoxContainer = $Panel/Margin/Rows/PartyStrip
 @onready var header_gold: Label = $Panel/Margin/Rows/Header/GoldLabel
@@ -24,7 +26,7 @@ extends CanvasLayer
 var _gold_label: Label = null
 var _waiting_rebind: String = ""  # 正在等玩家按键的动作名，空串表示没在等
 ## FC FF3 式菜单：左侧竖排命令，右侧内容子窗口，底部队伍摘要
-const COMMANDS: Array[String] = ["状态", "道具", "任务", "存档", "设置"]
+const COMMANDS: Array[String] = ["状态", "道具", "任务", "存档", "设置", "退出游戏"]
 var _sub_pages: Array[Control] = []
 var _current_tab: int = 0
 var _cmd_normal_style: StyleBoxFlat = null
@@ -35,7 +37,7 @@ var _selected_member: String = "hero"
 
 func _ready() -> void:
 	visible = false
-	_sub_pages = [status_scroll, items_scroll, quests_scroll, save_scroll, settings_scroll]
+	_sub_pages = [status_scroll, items_scroll, quests_scroll, save_scroll, settings_scroll, quit_scroll]
 	_build_commands()
 	_show_tab(0)
 	var close_btn := get_node_or_null("Panel/Margin/Rows/CloseButton") as Button
@@ -206,6 +208,7 @@ func _refresh_all() -> void:
 	_refresh_quests()
 	_refresh_save()
 	_refresh_settings()
+	_refresh_quit()
 
 
 ## 状态页：顶部四个角色横向站位（可点选/左右键切换），下面显示「当前查看队员」的独立数值。
@@ -534,12 +537,12 @@ func _item_slot(item_id: String) -> PanelContainer:
 		use_btn.pressed.connect(func(): _use_item(item_id))
 		actions.add_child(use_btn)
 	elif kind == "equipment":
-		var wearing := GameState.is_item_equipped(item_id)
 		var equip_btn := Button.new()
 		equip_btn.name = "EquipButton"
-		equip_btn.text = "卸下" if wearing else "装备"
+		equip_btn.text = "更换" if GameState.is_item_equipped(item_id) else "装备"
 		equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		equip_btn.pressed.connect(func(): _on_equipment_pressed(item_id, wearing))
+		# 装备也要选人：弹出队员列表，而不是默认穿到最近查看的角色身上
+		equip_btn.pressed.connect(func(): _show_member_picker(item_id, true))
 		actions.add_child(equip_btn)
 	return slot
 
@@ -572,13 +575,15 @@ func _use_item(item_id: String) -> void:
 
 
 var _pending_use_item: String = ""
+var _pending_equip_item: String = ""  # 非空表示这个选择窗是给装备选人的
 var _member_picker: PanelContainer = null
 
 
 ## 弹出目标选择小窗：列队伍成员各自当前的 HP/MP，选中就用药。
-func _show_member_picker(item_id: String) -> void:
+func _show_member_picker(item_id: String, for_equip: bool = false) -> void:
 	_close_member_picker()
 	_pending_use_item = item_id
+	_pending_equip_item = item_id if for_equip else ""
 	var picker := PanelContainer.new()
 	picker.name = "MemberPicker"
 	var style := StyleBoxFlat.new()
@@ -601,17 +606,35 @@ func _show_member_picker(item_id: String) -> void:
 	box.add_theme_constant_override("separation", 6)
 	picker.add_child(box)
 	var title := Label.new()
-	title.text = "%s：给谁使用？" % DataLoader.item_name(item_id)
+	title.text = "%s：%s" % [DataLoader.item_name(item_id), "给谁装备？" if _pending_equip_item != "" else "给谁使用？"]
 	box.add_child(title)
 	for member_id in GameState.party:
 		var st := GameState.member_state(member_id)
 		var btn := Button.new()
-		btn.text = "%s（%s　HP %d/%d　MP %d/%d）" % [
-			GameState.member_display_name(member_id), GameState.role_name_of(member_id),
-			int(st.get("hp", 0)), int(st.get("max_hp", 1)),
-			int(st.get("mp", 0)), int(st.get("max_mp", 0)),
-		]
-		btn.pressed.connect(func(): call_deferred("_apply_item_to", member_id, _pending_use_item))
+		if _pending_equip_item != "":
+			# 装备：显示这名队员会穿进哪个槽（已穿则提示卸下，方便换人）
+			var worn := GameState.is_item_equipped_by(member_id, item_id)
+			var slots := GameState.item_slots_of(item_id)
+			var slot_text := ""
+			if not worn:
+				for candidate in slots:
+					if String(GameState.member_equipment_of(member_id).get(candidate, "")) == "":
+						slot_text = String(GameState.SLOT_NAMES.get(candidate, candidate))
+						break
+				if slot_text == "" and not slots.is_empty():
+					slot_text = String(GameState.SLOT_NAMES.get(slots[0], slots[0]))
+			btn.text = "%s（%s）%s" % [
+				GameState.member_display_name(member_id), GameState.role_name_of(member_id),
+				"　已穿着·点击卸下" if worn else ("　装备到" + slot_text),
+			]
+			btn.pressed.connect(func(): call_deferred("_apply_equip_to", member_id, _pending_equip_item))
+		else:
+			btn.text = "%s（%s　HP %d/%d　MP %d/%d）" % [
+				GameState.member_display_name(member_id), GameState.role_name_of(member_id),
+				int(st.get("hp", 0)), int(st.get("max_hp", 1)),
+				int(st.get("mp", 0)), int(st.get("max_mp", 0)),
+			]
+			btn.pressed.connect(func(): call_deferred("_apply_item_to", member_id, _pending_use_item))
 		box.add_child(btn)
 	var cancel := Button.new()
 	cancel.text = "取消（ESC）"
@@ -626,6 +649,32 @@ func _close_member_picker() -> void:
 		_member_picker.queue_free()
 	_member_picker = null
 	_pending_use_item = ""
+	_pending_equip_item = ""
+
+
+## 装备选择窗里点某队员：已穿着就卸下，否则穿上（含左右手选择）
+func _apply_equip_to(member_id: String, item_id: String) -> void:
+	_close_member_picker()
+	if item_id == "":
+		return
+	if GameState.is_item_equipped_by(member_id, item_id):
+		var ok_off: bool = GameState.unequip_item(member_id, item_id)
+		if not ok_off:
+			AudioManager.play("menu_error")
+			return
+	else:
+		var slot_hint := ""
+		var slots := GameState.item_slots_of(item_id)
+		for candidate in slots:
+			if String(GameState.member_equipment_of(member_id).get(candidate, "")) == "":
+				slot_hint = candidate
+				break
+		var ok_on: bool = GameState.equip_item(member_id, item_id, slot_hint)
+		if not ok_on:
+			AudioManager.play("menu_error")
+			return
+	AudioManager.play("menu_confirm")
+	_refresh_all()
 
 
 func _cancel_use() -> void:
@@ -679,7 +728,7 @@ func _refresh_quests() -> void:
 		quests_tab.add_child(_hint("目前没有任务。"))
 
 
-## 存档页：三个存档槽各自一行，显示摘要与保存/读取/删除按钮
+## 存档页：九个手动存档槽各自一行，显示摘要与保存/读取/删除按钮
 func _refresh_save() -> void:
 	_clear(save_tab)
 	for slot in range(1, SaveSystem.SLOT_COUNT + 1):
@@ -812,6 +861,34 @@ func _refresh_settings() -> void:
 	reset_btn.text = "恢复默认设置"
 	reset_btn.pressed.connect(func(): Settings.reset_to_defaults())
 	settings_tab.add_child(reset_btn)
+
+
+## 退出游戏页：提示先存档，再确认退出（菜单打开时游戏是暂停的，退出要先恢复）
+func _refresh_quit() -> void:
+	_clear(quit_tab)
+	quit_tab.add_child(_hint("退出后回到桌面。未保存的进度会丢失，建议先去存档页保存。"))
+	var save_hint := _hint("当前地图：%s　金币：%d" % [
+		SaveSystem.scene_display_name(GameState.current_scene),
+		int(GameState.player.get("gold", 0)),
+	])
+	quit_tab.add_child(save_hint)
+	var quit_btn := Button.new()
+	quit_btn.name = "QuitGameButton"
+	quit_btn.text = "确认退出游戏"
+	quit_btn.custom_minimum_size = Vector2(260, 48)
+	quit_btn.pressed.connect(_on_quit_game)
+	quit_tab.add_child(quit_btn)
+	var back_btn := Button.new()
+	back_btn.text = "取消（返回状态页）"
+	back_btn.custom_minimum_size = Vector2(260, 44)
+	back_btn.pressed.connect(func(): _show_tab(0))
+	quit_tab.add_child(back_btn)
+
+
+func _on_quit_game() -> void:
+	AudioManager.play("menu_cancel")
+	get_tree().paused = false
+	get_tree().quit()
 
 
 func _start_rebind(action: String) -> void:

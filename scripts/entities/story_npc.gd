@@ -13,6 +13,8 @@ extends Area2D
 ## 商店老板卖的货：对应 shop.json 里的商店 id（道具店/武器店/防具店/魔法店）。
 @export var shop_id: String = ""
 @export var dialogue_id: String = "villager_chat"
+## 交互半径（曼哈顿距离）：普通 NPC 相邻一格；店主隔柜台也能说话，设 2。
+@export var interact_radius: int = 1
 ## 巡逻路线（格坐标，逐格相邻）。留空则不巡逻。
 @export var patrol_points: Array[Vector2i] = []
 ## 形象贴图。用根节点导出属性而不是直接改子节点，
@@ -36,6 +38,9 @@ var _step_to := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("npc")
+	# 店主站在柜台后，主角站柜台前（隔一格）就该能搭话，不用绕到背后
+	if role == "shop" and interact_radius < 2:
+		interact_radius = 2
 	if sprite_texture != null:
 		sprite.texture = sprite_texture
 	_setup_sprite()
@@ -134,12 +139,13 @@ func _get_player() -> Node2D:
 	return nodes[0] as Node2D
 
 
-## 上下左右相邻一格（含同格）才算靠近；斜角不算，符合四方向移动
+## 曼哈顿距离内算靠近；斜角不算，符合四方向移动。
+## 默认 1 格；店主用 2 格，这样隔着柜台（桌前）也能触发对话。
 func _is_adjacent(player_pos: Vector2) -> bool:
 	var a := _world_to_cell(global_position)
 	var b := _world_to_cell(player_pos)
 	var d := a - b
-	return absi(d.x) + absi(d.y) <= 1
+	return absi(d.x) + absi(d.y) <= interact_radius
 
 
 func _unhandled_input(event: InputEvent) -> void:

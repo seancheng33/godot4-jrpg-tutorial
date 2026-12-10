@@ -292,7 +292,8 @@ func _create_enemy_sprite(index: int) -> Sprite2D:
 
 
 func _connect_commands() -> void:
-	for btn_name in BUTTON_SLOTS:
+	# 固定槽与扩展槽都要接点击：买来的技能就放在扩展槽，漏接会点不动
+	for btn_name in BUTTON_SLOTS + EXTRA_SLOTS:
 		var btn: Button = command_menu.get_node_or_null(btn_name) as Button
 		if btn == null:
 			continue
@@ -712,7 +713,8 @@ func _apply_slot_buttons(unit: Dictionary) -> void:
 		btn.set_meta("skill_id", skill_id)
 		if skill_id == "":
 			continue
-		btn.text = "%d %s" % [slot_idx + 1, String(DataLoader.get_skill(skill_id).get("name", skill_id))]
+		# 自动战斗固定占 7，扩展槽从 8 起编号，避免两个技能都显示成 7
+		btn.text = "%d %s" % [slot_idx + 2, String(DataLoader.get_skill(skill_id).get("name", skill_id))]
 	var btn_auto := command_menu.get_node_or_null("BtnAuto") as Button
 	if btn_auto != null:
 		btn_auto.visible = true
@@ -773,14 +775,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if btn != null:
 			btn.pressed.emit()
 		return
-	if digit >= 1 and digit <= BUTTON_SLOTS.size() + EXTRA_SLOTS.size():
+	# 1~6 是固定槽；7 留给自动战斗；8/9 对应两个扩展槽
+	if digit >= 1 and digit <= 9 and digit != 7:
+		var slot_idx := digit - 1 if digit <= BUTTON_SLOTS.size() else digit - 2
 		var active := _active_unit()
 		if active.is_empty():
 			return
 		var slots: Array[String] = active["slot_skills"]
-		if digit - 1 >= slots.size():
+		if slot_idx >= slots.size():
 			return
-		var skill_id := slots[digit - 1]
+		var skill_id := slots[slot_idx]
 		if skill_id == "":
 			return
 		if skill_id == "item":
