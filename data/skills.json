@@ -24,7 +24,7 @@
     "mp_cost": 6,
     "target": "enemy",
     "element": "fire",
-    "description": "火属性魔法，对骷髅兵伤害翻倍。"
+    "description": "火属性魔法，威力由魔力决定，对骷髅兵伤害翻倍。"
   },
   "heal": {
     "name": "治疗术",
@@ -33,7 +33,7 @@
     "mp_cost": 8,
     "target": "self",
     "element": "none",
-    "description": "回复 25 点生命值。"
+    "description": "回复生命值，效果随施法者精神提升。"
   },
   "defend": {
     "name": "防御",
@@ -62,7 +62,7 @@
     "element": "none",
     "role": "mage",
     "price": 180,
-    "description": "魔法师的进阶攻击魔法，威力比火球术更高。"
+    "description": "魔法师的进阶攻击魔法，威力由魔力决定，比火球术更高。"
   },
   "heal_plus": {
     "name": "强效治疗",
@@ -73,7 +73,7 @@
     "element": "none",
     "role": "mage",
     "price": 150,
-    "description": "回复 45 点生命值，治疗术的强化版。"
+    "description": "回复大量生命值，效果随精神提升，治疗术的强化版。"
   },
   "cleave": {
     "name": "破斩",

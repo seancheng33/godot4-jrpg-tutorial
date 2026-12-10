@@ -18,17 +18,29 @@ const DEFAULT_PLAYER := {
 	"atk": 12,
 	"def": 6,
 	"speed": 10,
+	## B4 扩展属性：魔力加强法术、精神加强治疗、幸运提高逃跑成功率。
+	"magic": 4,
+	"spirit": 5,
+	"luck": 5,
 	## 准备数值：防御时积累，可用于减伤和强化下一击。每人一条，不共用。
 	"readiness": 0,
 	"gold": 100,
 }
 
-## 职业成长表：状态数值各自涨，魔法师 MP 涨得快、战士 HP/攻击涨得快。
+## 职业成长表：状态数值各自涨，魔法师 MP/魔力涨得快、战士 HP/攻击涨得快。
 const ROLE_GROWTH: Dictionary = {
-	"warrior": {"hp": 8, "mp": 3, "atk": 2, "def": 1, "speed": 0},
-	"mage": {"hp": 5, "mp": 6, "atk": 1, "def": 1, "speed": 1},
+	"warrior": {"hp": 8, "mp": 3, "atk": 2, "def": 1, "speed": 0, "magic": 1, "spirit": 1, "luck": 1},
+	"mage": {"hp": 5, "mp": 6, "atk": 1, "def": 1, "speed": 1, "magic": 3, "spirit": 2, "luck": 1},
 }
 const READINESS_MAX := 100
+## B2 等级上限：到顶后不再升级，经验停在满级状态。教程规模定 20 级足够通关。
+const MAX_LEVEL := 20
+## B4 扩展属性清单与初始值：旧档缺字段时按职业补齐，不用重新练。
+const EXTRA_STATS: Array[String] = ["magic", "spirit", "luck"]
+const BASE_EXTRA_STATS: Dictionary = {
+	"warrior": {"magic": 4, "spirit": 5, "luck": 5},
+	"mage": {"magic": 14, "spirit": 10, "luck": 7},
+}
 
 var state: State = State.EXPLORE
 var player: Dictionary = DEFAULT_PLAYER.duplicate()
@@ -226,43 +238,60 @@ func add_exp(amount: int) -> int:
 
 
 ## 给指定队员加经验，按他自己的职业表和成长数值升级。返回升了几级。
+## B2：满级后不再吃经验；B3：升级只按上限增量补 HP/MP，不再无条件回满。
 func add_member_exp(member_id: String, amount: int) -> int:
 	if amount <= 0:
 		return 0
 	var st := member_state(member_id)
 	if st.is_empty():
 		return 0
+	if int(st.get("level", 1)) >= MAX_LEVEL:
+		st["exp"] = 0
+		return 0
 	st["exp"] = int(st.get("exp", 0)) + amount
 	var levels := 0
 	var guard := 0
-	while int(st["exp"]) >= exp_to_next_for(member_id) and guard < 100:
+	while int(st["exp"]) >= exp_to_next_for(member_id) and int(st["level"]) < MAX_LEVEL and guard < 100:
 		st["exp"] = int(st["exp"]) - exp_to_next_for(member_id)
 		st["level"] = int(st.get("level", 1)) + 1
 		var growth: Dictionary = ROLE_GROWTH.get(role_of(member_id), ROLE_GROWTH["warrior"])
-		for stat in ["hp", "mp", "atk", "def", "speed"]:
+		var hp_gain := 0
+		var mp_gain := 0
+		for stat in ["hp", "mp", "atk", "def", "speed", "magic", "spirit", "luck"]:
 			var delta := int(growth.get(stat, 0))
 			if delta == 0:
 				continue
 			if stat == "hp" or stat == "mp":
 				st["max_" + stat] = int(st.get("max_" + stat, 0)) + delta
+				if stat == "hp":
+					hp_gain = delta
+				else:
+					mp_gain = delta
 			else:
 				st[stat] = int(st.get(stat, 0)) + delta
-		st["hp"] = int(st.get("max_hp", 1))
-		st["mp"] = int(st.get("max_mp", 0))
+		# B3：升级不等于免费住旅馆。只把本次上限增量补给当前值，
+		# 战斗中受的伤照旧留着，想回满还得去旅馆或用药。
+		st["hp"] = mini(int(st.get("hp", 0)) + hp_gain, int(st.get("max_hp", 1)))
+		st["mp"] = mini(int(st.get("mp", 0)) + mp_gain, int(st.get("max_mp", 0)))
 		levels += 1
 		guard += 1
+	if int(st.get("level", 1)) >= MAX_LEVEL:
+		st["exp"] = 0
 	if levels > 0:
 		EventBus.player_stats_changed.emit()
-		EventBus.toast.emit("%s 升到 Lv.%d" % [
+		EventBus.toast.emit("%s 升到 Lv.%d%s" % [
 			DataLoader.companion_name(member_id), int(st["level"]),
+			"（已满级）" if int(st["level"]) >= MAX_LEVEL else "",
 		])
 	return levels
 
 
-## 每名角色自己的升级经验：魔法师略快，战士略慢。
+## 每名角色自己的升级经验：魔法师略快，战士略慢。满级返回 0，UI 据此显示 MAX。
 func exp_to_next_for(member_id: String) -> int:
 	var st := member_state(member_id)
 	var lv := int(st.get("level", 1)) if not st.is_empty() else 1
+	if lv >= MAX_LEVEL:
+		return 0
 	if role_of(member_id) == "mage":
 		return 16 + lv * 8
 	return 20 + lv * 10
@@ -575,12 +604,29 @@ func learn_skill(member_id: String, skill_id: String) -> bool:
 ## 返回的是字典引用，战斗场景可以直接改 hp/mp，退出战斗就生效。
 func member_state(member_id: String) -> Dictionary:
 	if member_id == "hero":
+		_ensure_extra_stats(player, "hero")
 		return player
 	if not companion_stats.has(member_id):
 		_init_companion_state(member_id)
 	if not companion_stats.has(member_id):
 		return {}
-	return companion_stats[member_id]
+	var st: Dictionary = companion_stats[member_id]
+	_ensure_extra_stats(st, member_id)
+	return st
+
+
+## 旧档兼容：没有魔力/精神/幸运时按职业补初始值；
+## 超出等级上限的旧档压回上限（已经长出来的属性保留，不倒扣）。
+func _ensure_extra_stats(st: Dictionary, member_id: String) -> void:
+	if st.is_empty():
+		return
+	var base: Dictionary = BASE_EXTRA_STATS.get(role_of(member_id), BASE_EXTRA_STATS["warrior"])
+	for stat in EXTRA_STATS:
+		if not st.has(stat):
+			st[stat] = int(base.get(stat, 0))
+	if int(st.get("level", 1)) > MAX_LEVEL:
+		st["level"] = MAX_LEVEL
+		st["exp"] = 0
 
 
 ## 同伴首次入队时按数据表建立一份可变的战斗数值，之后不再从表里重造
@@ -601,6 +647,9 @@ func _init_companion_state(member_id: String) -> void:
 		"atk": int(data.get("atk", 1)), "def": int(data.get("def", 0)),
 		"speed": int(data.get("speed", 1)),
 	}
+	var base: Dictionary = BASE_EXTRA_STATS.get(role_of(member_id), BASE_EXTRA_STATS["warrior"])
+	for stat in EXTRA_STATS:
+		companion_stats[member_id][stat] = int(base.get(stat, 0))
 
 
 ## 队伍里是否已有某个同伴
@@ -683,6 +732,7 @@ func restore_from_save(data: Dictionary) -> void:
 	var p: Dictionary = data.get("player", {})
 	if not p.is_empty():
 		player = p.duplicate(true)
+	_ensure_extra_stats(player, "hero")
 	inventory = _dict_copy(data.get("inventory", {}))
 	quests = _dict_copy(data.get("quests", {}))
 	flags = _dict_copy(data.get("flags", {}))
@@ -715,6 +765,7 @@ func restore_from_save(data: Dictionary) -> void:
 			var saved: Dictionary = (saved_stats as Dictionary)[key]
 			for field in saved.keys():
 				st[field] = saved[field]
+			_ensure_extra_stats(st, member_id)
 	# 已购技能（旧档没有就保持空表）
 	known_skills = {}
 	var saved_skills: Variant = data.get("known_skills", {})

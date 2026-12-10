@@ -143,6 +143,8 @@ func _setup_allies() -> void:
 			"mp": int(st.get("mp", 0)), "max_mp": int(st.get("max_mp", 0)),
 			"atk": int(st.get("atk", 1)), "def": int(st.get("def", 0)),
 			"speed": int(st.get("speed", 1)),
+			"magic": int(st.get("magic", 0)), "spirit": int(st.get("spirit", 0)),
+			"luck": int(st.get("luck", 0)),
 			"readiness": int(st.get("readiness", 0)),
 			"defending": false,
 			"sprite": sprite,
@@ -959,7 +961,7 @@ func _resolve_action(unit: Dictionary, skill_id: String, skill: Dictionary, enem
 			_acted[active_index] = false
 			_open_player_menu(unit)
 			return
-		var chance := escape_chance(int(unit["speed"]), _fastest_enemy_speed())
+		var chance := escape_chance(int(unit["speed"]), _fastest_enemy_speed(), int(unit.get("luck", 0)))
 		if randf() <= chance:
 			_log("成功逃走了！")
 			_show_result(false, {"escaped": true}, ["成功逃走了！", "这次不算数，下次再来。"])
@@ -976,7 +978,8 @@ func _resolve_action(unit: Dictionary, skill_id: String, skill: Dictionary, enem
 		await _animate_buff(sprite, Color(0.45, 0.8, 1.0, 1.0), "准备+%d" % gain)
 	elif kind == "heal":
 		var target: Dictionary = unit if heal_target.is_empty() else heal_target
-		var heal := int(skill.get("power", 0))
+		# B4：精神属性直接加到治疗量上，法师升级后治疗越来越好用。
+		var heal := int(skill.get("power", 0)) + int(unit.get("spirit", 0))
 		var before := int(target["hp"])
 		target["hp"] = mini(before + heal, int(target["max_hp"]))
 		var restored := int(target["hp"]) - before
@@ -1032,8 +1035,10 @@ func _dismiss_enemy(enemy: Dictionary) -> void:
 		(ui["label"] as Label).hide()
 
 
-static func escape_chance(player_speed: int, enemy_speed: int) -> float:
-	return clampf(0.5 + float(player_speed - enemy_speed) * 0.02, 0.2, 0.9)
+## B4：幸运每点给逃跑率 +0.5%，仍守在 20%~90% 之间，Boss 另有无条件拦截。
+static func escape_chance(player_speed: int, enemy_speed: int, luck: int = 0) -> float:
+	var chance := 0.5 + float(player_speed - enemy_speed) * 0.02 + float(luck) * 0.005
+	return clampf(chance, 0.2, 0.9)
 
 
 func _after_ally_sequence() -> void:
@@ -1046,7 +1051,11 @@ func _after_ally_sequence() -> void:
 
 func calculate_damage(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> int:
 	var power := float(skill.get("power", 1.0))
-	var dmg := float(attacker.get("atk", 1)) * power - float(defender.get("def", 0))
+	# B4：法术吃魔力，物理吃攻击；怪物没有 magic 字段时退回 atk，避免旧数据算出 0 伤害。
+	var attack := float(attacker.get("atk", 1))
+	if String(skill.get("type", "physical")) == "magic":
+		attack = float(attacker.get("magic", attack))
+	var dmg := attack * power - float(defender.get("def", 0))
 	var element := String(skill.get("element", "none"))
 	if element == "fire" and String(defender.get("base_name", defender.get("name", ""))).contains("骷髅"):
 		dmg *= 2.0

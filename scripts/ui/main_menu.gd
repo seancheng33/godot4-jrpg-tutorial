@@ -235,29 +235,36 @@ func _refresh_status() -> void:
 	# 当前查看谁 —— FF3 状态页的核心：选谁看谁
 	var who := Label.new()
 	who.name = "SelectedName"
-	who.text = "▸ %s · %s　Lv.%d" % [
+	var maxed := int(st.get("level", 1)) >= GameState.MAX_LEVEL
+	who.text = "▸ %s · %s　Lv.%d%s" % [
 		display_name, GameState.role_name_of(member), int(st.get("level", 1)),
+		"（MAX）" if maxed else "",
 	]
 	status_tab.add_child(who)
 
-	var info := HBoxContainer.new()
-	info.add_child(_hint("经验 %d/%d" % [int(st.get("exp", 0)), GameState.exp_to_next_for(member)]))
-	info.add_child(_hint("职业：%s" % GameState.role_name_of(member)))
-	status_tab.add_child(info)
-
-	status_tab.add_child(_stat_bar("HP", int(st.get("hp", 0)), int(st.get("max_hp", 1)), Color(0.85, 0.25, 0.25)))
-	status_tab.add_child(_stat_bar("MP", int(st.get("mp", 0)), int(st.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
-
+	# 八项属性排 4 列 2 行，紧跟角色名，第一屏就能看完，不必滚动才看到魔力/精神/幸运
 	var stats := GridContainer.new()
-	stats.columns = 2
+	stats.columns = 4
 	for pair in [
 		["攻击", int(st.get("atk", 0))], ["防御", int(st.get("def", 0))],
 		["速度", int(st.get("speed", 0))], ["准备", int(st.get("readiness", 0))],
+		["魔力", int(st.get("magic", 0))], ["精神", int(st.get("spirit", 0))],
+		["幸运", int(st.get("luck", 0))], ["等级上限", GameState.MAX_LEVEL],
 	]:
 		var label := Label.new()
 		label.text = "%s　%d" % [pair[0], pair[1]]
 		stats.add_child(label)
 	status_tab.add_child(stats)
+
+	var info := HBoxContainer.new()
+	info.add_child(_hint("经验 MAX" if maxed else "经验 %d/%d" % [
+		int(st.get("exp", 0)), GameState.exp_to_next_for(member),
+	]))
+	info.add_child(_hint("职业：%s" % GameState.role_name_of(member)))
+	status_tab.add_child(info)
+
+	status_tab.add_child(_stat_bar("HP", int(st.get("hp", 0)), int(st.get("max_hp", 1)), Color(0.85, 0.25, 0.25)))
+	status_tab.add_child(_stat_bar("MP", int(st.get("mp", 0)), int(st.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
 
 	# 装备：FF 式六槽，每名队员自己的一套，看谁显示谁的
 	status_tab.add_child(_hint("装备（武器和盾左右手都能放；同槽换装自动替换）："))
