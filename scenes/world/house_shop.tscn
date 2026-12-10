@@ -1,45 +1,47 @@
 [gd_scene load_steps=10 format=3]
 
-[ext_resource type="TileSet" path="res://assets/tilesets/world.tres" id="1_4c3o8"]
-[ext_resource type="PackedScene" path="res://scenes/entities/npc.tscn" id="2_an0rj"]
-[ext_resource type="Script" path="res://scripts/entities/story_npc.gd" id="3_a7fn7"]
-[ext_resource type="Texture2D" path="res://assets/images/characters/npc_shop.png" id="4_fgsmq"]
-[ext_resource type="PackedScene" path="res://scenes/entities/player.tscn" id="5_b7wcu"]
-[ext_resource type="Script" path="res://scripts/entities/player.gd" id="6_riwif"]
-[ext_resource type="Texture2D" path="res://assets/images/characters/hero.png" id="7_5k78t"]
-[ext_resource type="PackedScene" path="res://scenes/entities/transition_point.tscn" id="8_t5gob"]
-[ext_resource type="Script" path="res://scripts/entities/transition_point.gd" id="9_qws3i"]
+[ext_resource type="TileSet" path="res://assets/tilesets/world.tres" id="1_uxba5"]
+[ext_resource type="PackedScene" path="res://scenes/entities/npc.tscn" id="2_6rgq0"]
+[ext_resource type="Script" path="res://scripts/entities/story_npc.gd" id="3_ai7ah"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/npc_shop.png" id="4_4rrbq"]
+[ext_resource type="PackedScene" path="res://scenes/entities/player.tscn" id="5_kkd8m"]
+[ext_resource type="Script" path="res://scripts/entities/player.gd" id="6_fjs8m"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/hero.png" id="7_ct0dp"]
+[ext_resource type="PackedScene" path="res://scenes/entities/transition_point.tscn" id="8_7ooe2"]
+[ext_resource type="Script" path="res://scripts/entities/transition_point.gd" id="9_0gcmv"]
 
 [node name="house_shop" type="Node2D"]
 
 [node name="TileMap" type="TileMap" parent="."]
-tile_set = ExtResource("1_4c3o8")
+tile_set = ExtResource("1_uxba5")
 format = 2
 layer_0/name = "Ground"
 layer_0/tile_data = PackedInt32Array(0, 4, 0, 1, 3, 0, 2, 3, 0, 3, 3, 0, 4, 3, 0, 5, 3, 0, 6, 3, 0, 7, 3, 0, 8, 3, 0, 9, 3, 0, 10, 3, 0, 11, 3, 0, 12, 3, 0, 13, 3, 0, 14, 3, 0, 15, 3, 0, 16, 3, 0, 17, 4, 0, 65536, 3, 0, 65537, 3, 0, 65538, 3, 0, 65539, 3, 0, 65540, 3, 0, 65541, 3, 0, 65542, 3, 0, 65543, 3, 0, 65544, 3, 0, 65545, 3, 0, 65546, 3, 0, 65547, 3, 0, 65548, 3, 0, 65549, 4, 0, 65550, 3, 0, 65551, 3, 0, 65552, 3, 0, 65553, 3, 0, 131072, 3, 0, 131073, 3, 0, 131074, 3, 0, 131075, 3, 0, 131076, 3, 0, 131077, 3, 0, 131078, 3, 0, 131079, 3, 0, 131080, 3, 0, 131081, 3, 0, 131082, 3, 0, 131083, 3, 0, 131084, 3, 0, 131085, 3, 0, 131086, 3, 0, 131087, 3, 0, 131088, 3, 0, 131089, 3, 0, 196608, 3, 0, 196609, 3, 0, 196610, 3, 0, 196611, 3, 0, 196612, 3, 0, 196613, 3, 0, 196614, 3, 0, 196615, 3, 0, 196616, 3, 0, 196617, 3, 0, 196618, 3, 0, 196619, 3, 0, 196620, 4, 0, 196621, 3, 0, 196622, 3, 0, 196623, 3, 0, 196624, 3, 0, 196625, 3, 0, 262144, 3, 0, 262145, 3, 0, 262146, 3, 0, 262147, 3, 0, 262148, 3, 0, 262149, 3, 0, 262150, 3, 0, 262151, 3, 0, 262152, 4, 0, 262153, 3, 0, 262154, 3, 0, 262155, 3, 0, 262156, 3, 0, 262157, 3, 0, 262158, 3, 0, 262159, 3, 0, 262160, 3, 0, 262161, 3, 0, 327680, 3, 0, 327681, 4, 0, 327682, 3, 0, 327683, 3, 0, 327684, 3, 0, 327685, 3, 0, 327686, 3, 0, 327687, 3, 0, 327688, 3, 0, 327689, 3, 0, 327690, 3, 0, 327691, 3, 0, 327692, 3, 0, 327693, 3, 0, 327694, 3, 0, 327695, 3, 0, 327696, 3, 0, 327697, 3, 0, 393216, 3, 0, 393217, 3, 0, 393218, 3, 0, 393219, 3, 0, 393220, 3, 0, 393221, 3, 0, 393222, 4, 0, 393223, 3, 0, 393224, 3, 0, 393225, 3, 0, 393226, 3, 0, 393227, 3, 0, 393228, 3, 0, 393229, 3, 0, 393230, 3, 0, 393231, 3, 0, 393232, 3, 0, 393233, 3, 0, 458752, 3, 0, 458753, 3, 0, 458754, 3, 0, 458755, 3, 0, 458756, 3, 0, 458757, 3, 0, 458758, 3, 0, 458759, 3, 0, 458760, 3, 0, 458761, 4, 0, 458762, 3, 0, 458763, 3, 0, 458764, 3, 0, 458765, 3, 0, 458766, 3, 0, 458767, 3, 0, 458768, 3, 0, 458769, 3, 0, 524288, 3, 0, 524289, 3, 0, 524290, 3, 0, 524291, 3, 0, 524292, 3, 0, 524293, 3, 0, 524294, 3, 0, 524295, 3, 0, 524296, 3, 0, 524297, 3, 0, 524298, 3, 0, 524299, 4, 0, 524300, 3, 0, 524301, 3, 0, 524302, 3, 0, 524303, 3, 0, 524304, 3, 0, 524305, 3, 0, 589824, 3, 0, 589825, 3, 0, 589826, 3, 0, 589827, 3, 0, 589828, 3, 0, 589829, 3, 0, 589830, 3, 0, 589831, 3, 0, 589832, 3, 0, 589833, 3, 0, 589834, 4, 0, 589835, 3, 0, 589836, 3, 0, 589837, 3, 0, 589838, 3, 0, 589839, 3, 0, 589840, 3, 0, 589841, 3, 0, 655360, 3, 0, 655361, 3, 0, 655362, 3, 0, 655363, 3, 0, 655364, 3, 0, 655365, 4, 0, 655366, 3, 0, 655367, 3, 0, 655368, 3, 0, 655369, 3, 0, 655370, 3, 0, 655371, 3, 0, 655372, 3, 0, 655373, 3, 0, 655374, 3, 0, 655375, 3, 0, 655376, 3, 0, 655377, 3, 0)
 layer_1/name = "Objects"
 layer_1/tile_data = PackedInt32Array(0, 6, 0, 1, 6, 0, 2, 6, 0, 3, 6, 0, 4, 8, 0, 5, 6, 0, 6, 6, 0, 7, 6, 0, 8, 6, 0, 9, 6, 0, 10, 6, 0, 11, 6, 0, 12, 6, 0, 13, 8, 0, 14, 6, 0, 15, 6, 0, 16, 6, 0, 17, 6, 0, 65536, 6, 0, 65553, 6, 0, 131072, 6, 0, 131089, 6, 0, 196608, 6, 0, 196625, 6, 0, 262144, 6, 0, 262161, 6, 0, 327680, 6, 0, 327697, 6, 0, 393216, 6, 0, 393233, 6, 0, 458752, 6, 0, 458769, 6, 0, 524288, 6, 0, 524305, 6, 0, 589824, 6, 0, 589841, 6, 0, 655360, 6, 0, 655361, 6, 0, 655362, 6, 0, 655363, 6, 0, 655364, 6, 0, 655365, 6, 0, 655366, 6, 0, 655367, 6, 0, 655368, 7, 0, 655369, 7, 0, 655370, 6, 0, 655371, 6, 0, 655372, 6, 0, 655373, 6, 0, 655374, 6, 0, 655375, 6, 0, 655376, 6, 0, 655377, 6, 0, 262150, 19, 0, 262151, 19, 0, 262152, 19, 0, 262153, 19, 0, 327687, 20, 0, 327689, 20, 0, 65549, 21, 0, 65550, 21, 0, 65538, 22, 0, 524303, 23, 0, 393231, 22, 0)
 
-[node name="NPC" type="Area2D" parent="." instance=ExtResource("2_an0rj")]
+[node name="NPC" type="Area2D" parent="." instance=ExtResource("2_6rgq0")]
 position = Vector2(544, 224)
 collision_layer = 4
-script = ExtResource("3_a7fn7")
+script = ExtResource("3_ai7ah")
 role = "shop"
 shop_id = "shop_item"
 dialogue_id = "villager_chat"
+interact_radius = 1
 patrol_points = Array[Vector2i]([])
-sprite_texture = ExtResource("4_fgsmq")
+sprite_texture = ExtResource("4_4rrbq")
 
-[node name="Player" type="CharacterBody2D" parent="." groups=["player"] instance=ExtResource("5_b7wcu")]
+[node name="Player" type="CharacterBody2D" parent="." groups=["player"] instance=ExtResource("5_kkd8m")]
 position = Vector2(544, 544)
 collision_mask = 2
-script = ExtResource("6_riwif")
-sprite_sheet = ExtResource("7_5k78t")
+script = ExtResource("6_fjs8m")
+sprite_sheet = ExtResource("7_ct0dp")
 
-[node name="TransitionPoint" type="Node2D" parent="." instance=ExtResource("8_t5gob")]
+[node name="TransitionPoint" type="Node2D" parent="." instance=ExtResource("8_7ooe2")]
 position = Vector2(544, 672)
-script = ExtResource("9_qws3i")
+script = ExtResource("9_0gcmv")
 target_scene = "res://scenes/world/village.tscn"
 spawn_position = Vector2(1504, 480)
 hint = "回到村里"
 trigger_size = Vector2i(2, 1)
+confirm_required = false

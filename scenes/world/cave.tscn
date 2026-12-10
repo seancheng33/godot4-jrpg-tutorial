@@ -1,100 +1,102 @@
 [gd_scene load_steps=12 format=3]
 
-[ext_resource type="TileSet" path="res://assets/tilesets/world.tres" id="1_vjq2f"]
-[ext_resource type="PackedScene" path="res://scenes/entities/player.tscn" id="2_6nx18"]
-[ext_resource type="Script" path="res://scripts/entities/player.gd" id="3_3uv4w"]
-[ext_resource type="Texture2D" path="res://assets/images/characters/hero.png" id="4_v386b"]
-[ext_resource type="PackedScene" path="res://scenes/entities/monster.tscn" id="5_6lxby"]
-[ext_resource type="Script" path="res://scripts/entities/monster_overworld.gd" id="6_xcrnr"]
-[ext_resource type="Texture2D" path="res://assets/images/monsters/slime_sheet.png" id="7_8g4xo"]
-[ext_resource type="Texture2D" path="res://assets/images/monsters/bat_sheet.png" id="8_cbtkl"]
-[ext_resource type="Texture2D" path="res://assets/images/monsters/skeleton_sheet.png" id="9_oddqx"]
-[ext_resource type="PackedScene" path="res://scenes/entities/transition_point.tscn" id="10_y0ocm"]
-[ext_resource type="Script" path="res://scripts/entities/transition_point.gd" id="11_bowoc"]
+[ext_resource type="TileSet" path="res://assets/tilesets/world.tres" id="1_o4f27"]
+[ext_resource type="PackedScene" path="res://scenes/entities/player.tscn" id="2_wsaf3"]
+[ext_resource type="Script" path="res://scripts/entities/player.gd" id="3_phe5s"]
+[ext_resource type="Texture2D" path="res://assets/images/characters/hero.png" id="4_ijwur"]
+[ext_resource type="PackedScene" path="res://scenes/entities/monster.tscn" id="5_l4awv"]
+[ext_resource type="Script" path="res://scripts/entities/monster_overworld.gd" id="6_q8c84"]
+[ext_resource type="Texture2D" path="res://assets/images/monsters/slime_sheet.png" id="7_bf588"]
+[ext_resource type="Texture2D" path="res://assets/images/monsters/bat_sheet.png" id="8_t3iq0"]
+[ext_resource type="Texture2D" path="res://assets/images/monsters/skeleton_sheet.png" id="9_20usj"]
+[ext_resource type="PackedScene" path="res://scenes/entities/transition_point.tscn" id="10_m0bna"]
+[ext_resource type="Script" path="res://scripts/entities/transition_point.gd" id="11_fk4xr"]
 
 [node name="Cave" type="Node2D"]
 
 [node name="TileMap" type="TileMap" parent="."]
-tile_set = ExtResource("1_vjq2f")
+tile_set = ExtResource("1_o4f27")
 format = 2
 layer_0/name = "Ground"
 layer_0/tile_data = PackedInt32Array(0, 16, 0, 1, 15, 0, 2, 15, 0, 3, 15, 0, 4, 15, 0, 5, 15, 0, 6, 15, 0, 7, 15, 0, 8, 15, 0, 9, 15, 0, 10, 15, 0, 11, 15, 0, 12, 15, 0, 13, 15, 0, 14, 14, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 15, 0, 19, 15, 0, 20, 15, 0, 21, 15, 0, 22, 15, 0, 23, 15, 0, 24, 15, 0, 25, 15, 0, 26, 15, 0, 27, 15, 0, 28, 15, 0, 29, 15, 0, 65536, 15, 0, 65537, 15, 0, 65538, 15, 0, 65539, 15, 0, 65540, 15, 0, 65541, 15, 0, 65542, 15, 0, 65543, 15, 0, 65544, 15, 0, 65545, 15, 0, 65546, 15, 0, 65547, 15, 0, 65548, 15, 0, 65549, 16, 0, 65550, 15, 0, 65551, 15, 0, 65552, 15, 0, 65553, 15, 0, 65554, 15, 0, 65555, 15, 0, 65556, 15, 0, 65557, 15, 0, 65558, 15, 0, 65559, 15, 0, 65560, 15, 0, 65561, 15, 0, 65562, 15, 0, 65563, 15, 0, 65564, 15, 0, 65565, 15, 0, 131072, 15, 0, 131073, 15, 0, 131074, 15, 0, 131075, 15, 0, 131076, 15, 0, 131077, 15, 0, 131078, 15, 0, 131079, 15, 0, 131080, 15, 0, 131081, 15, 0, 131082, 15, 0, 131083, 15, 0, 131084, 15, 0, 131085, 15, 0, 131086, 15, 0, 131087, 15, 0, 131088, 15, 0, 131089, 15, 0, 131090, 15, 0, 131091, 15, 0, 131092, 15, 0, 131093, 15, 0, 131094, 15, 0, 131095, 15, 0, 131096, 15, 0, 131097, 15, 0, 131098, 15, 0, 131099, 15, 0, 131100, 15, 0, 131101, 15, 0, 196608, 15, 0, 196609, 15, 0, 196610, 15, 0, 196611, 15, 0, 196612, 15, 0, 196613, 15, 0, 196614, 15, 0, 196615, 15, 0, 196616, 15, 0, 196617, 15, 0, 196618, 15, 0, 196619, 15, 0, 196620, 16, 0, 196621, 15, 0, 196622, 15, 0, 196623, 15, 0, 196624, 15, 0, 196625, 15, 0, 196626, 15, 0, 196627, 15, 0, 196628, 15, 0, 196629, 15, 0, 196630, 15, 0, 196631, 15, 0, 196632, 15, 0, 196633, 15, 0, 196634, 15, 0, 196635, 15, 0, 196636, 15, 0, 196637, 16, 0, 262144, 15, 0, 262145, 15, 0, 262146, 15, 0, 262147, 15, 0, 262148, 15, 0, 262149, 15, 0, 262150, 15, 0, 262151, 15, 0, 262152, 16, 0, 262153, 15, 0, 262154, 15, 0, 262155, 15, 0, 262156, 15, 0, 262157, 15, 0, 262158, 15, 0, 262159, 15, 0, 262160, 15, 0, 262161, 15, 0, 262162, 15, 0, 262163, 15, 0, 262164, 15, 0, 262165, 15, 0, 262166, 15, 0, 262167, 15, 0, 262168, 15, 0, 262169, 16, 0, 262170, 15, 0, 262171, 15, 0, 262172, 15, 0, 262173, 15, 0, 327680, 15, 0, 327681, 16, 0, 327682, 15, 0, 327683, 15, 0, 327684, 15, 0, 327685, 15, 0, 327686, 15, 0, 327687, 15, 0, 327688, 15, 0, 327689, 15, 0, 327690, 15, 0, 327691, 15, 0, 327692, 15, 0, 327693, 15, 0, 327694, 15, 0, 327695, 15, 0, 327696, 15, 0, 327697, 15, 0, 327698, 16, 0, 327699, 15, 0, 327700, 15, 0, 327701, 15, 0, 327702, 15, 0, 327703, 15, 0, 327704, 15, 0, 327705, 15, 0, 327706, 15, 0, 327707, 15, 0, 327708, 15, 0, 327709, 15, 0, 393216, 15, 0, 393217, 15, 0, 393218, 15, 0, 393219, 15, 0, 393220, 15, 0, 393221, 15, 0, 393222, 16, 0, 393223, 15, 0, 393224, 15, 0, 393225, 15, 0, 393226, 15, 0, 393227, 15, 0, 393228, 15, 0, 393229, 15, 0, 393230, 15, 0, 393231, 15, 0, 393232, 15, 0, 393233, 15, 0, 393234, 15, 0, 393235, 15, 0, 393236, 15, 0, 393237, 15, 0, 393238, 15, 0, 393239, 16, 0, 393240, 15, 0, 393241, 15, 0, 393242, 15, 0, 393243, 15, 0, 393244, 15, 0, 393245, 15, 0, 458752, 15, 0, 458753, 15, 0, 458754, 15, 0, 458755, 15, 0, 458756, 15, 0, 458757, 15, 0, 458758, 15, 0, 458759, 15, 0, 458760, 15, 0, 458761, 16, 0, 458762, 15, 0, 458763, 15, 0, 458764, 15, 0, 458765, 15, 0, 458766, 15, 0, 458767, 15, 0, 458768, 15, 0, 458769, 15, 0, 458770, 15, 0, 458771, 15, 0, 458772, 15, 0, 458773, 15, 0, 458774, 15, 0, 458775, 15, 0, 458776, 15, 0, 458777, 15, 0, 458778, 16, 0, 458779, 15, 0, 458780, 15, 0, 458781, 15, 0, 524288, 15, 0, 524289, 15, 0, 524290, 15, 0, 524291, 15, 0, 524292, 15, 0, 524293, 15, 0, 524294, 15, 0, 524295, 15, 0, 524296, 15, 0, 524297, 15, 0, 524298, 15, 0, 524299, 16, 0, 524300, 15, 0, 524301, 15, 0, 524302, 15, 0, 524303, 15, 0, 524304, 15, 0, 524305, 15, 0, 524306, 15, 0, 524307, 15, 0, 524308, 15, 0, 524309, 15, 0, 524310, 15, 0, 524311, 15, 0, 524312, 15, 0, 524313, 15, 0, 524314, 15, 0, 524315, 15, 0, 524316, 16, 0, 524317, 15, 0, 589824, 15, 0, 589825, 15, 0, 589826, 15, 0, 589827, 15, 0, 589828, 15, 0, 589829, 15, 0, 589830, 15, 0, 589831, 15, 0, 589832, 15, 0, 589833, 15, 0, 589834, 16, 0, 589835, 15, 0, 589836, 15, 0, 589837, 15, 0, 589838, 15, 0, 589839, 15, 0, 589840, 15, 0, 589841, 15, 0, 589842, 15, 0, 589843, 15, 0, 589844, 15, 0, 589845, 15, 0, 589846, 15, 0, 589847, 15, 0, 589848, 15, 0, 589849, 15, 0, 589850, 15, 0, 589851, 16, 0, 589852, 15, 0, 589853, 15, 0, 655360, 15, 0, 655361, 15, 0, 655362, 15, 0, 655363, 15, 0, 655364, 15, 0, 655365, 16, 0, 655366, 15, 0, 655367, 15, 0, 655368, 15, 0, 655369, 15, 0, 655370, 15, 0, 655371, 15, 0, 655372, 15, 0, 655373, 15, 0, 655374, 15, 0, 655375, 15, 0, 655376, 15, 0, 655377, 15, 0, 655378, 15, 0, 655379, 15, 0, 655380, 15, 0, 655381, 15, 0, 655382, 16, 0, 655383, 15, 0, 655384, 15, 0, 655385, 15, 0, 655386, 15, 0, 655387, 15, 0, 655388, 15, 0, 655389, 15, 0, 720896, 15, 0, 720897, 15, 0, 720898, 15, 0, 720899, 16, 0, 720900, 15, 0, 720901, 15, 0, 720902, 15, 0, 720903, 15, 0, 720904, 15, 0, 720905, 15, 0, 720906, 15, 0, 720907, 15, 0, 720908, 15, 0, 720909, 15, 0, 720910, 15, 0, 720911, 15, 0, 720912, 15, 0, 720913, 15, 0, 720914, 15, 0, 720915, 15, 0, 720916, 16, 0, 720917, 15, 0, 720918, 15, 0, 720919, 15, 0, 720920, 15, 0, 720921, 15, 0, 720922, 15, 0, 720923, 15, 0, 720924, 15, 0, 720925, 15, 0, 786432, 15, 0, 786433, 15, 0, 786434, 15, 0, 786435, 15, 0, 786436, 15, 0, 786437, 15, 0, 786438, 15, 0, 786439, 15, 0, 786440, 15, 0, 786441, 15, 0, 786442, 15, 0, 786443, 15, 0, 786444, 15, 0, 786445, 15, 0, 786446, 15, 0, 786447, 16, 0, 786448, 15, 0, 786449, 15, 0, 786450, 15, 0, 786451, 15, 0, 786452, 15, 0, 786453, 15, 0, 786454, 15, 0, 786455, 15, 0, 786456, 15, 0, 786457, 15, 0, 786458, 15, 0, 786459, 15, 0, 786460, 15, 0, 786461, 15, 0, 851968, 15, 0, 851969, 15, 0, 851970, 15, 0, 851971, 15, 0, 851972, 15, 0, 851973, 15, 0, 851974, 15, 0, 851975, 15, 0, 851976, 15, 0, 851977, 15, 0, 851978, 15, 0, 851979, 15, 0, 851980, 15, 0, 851981, 15, 0, 851982, 16, 0, 851983, 15, 0, 851984, 15, 0, 851985, 15, 0, 851986, 15, 0, 851987, 15, 0, 851988, 15, 0, 851989, 15, 0, 851990, 15, 0, 851991, 15, 0, 851992, 15, 0, 851993, 15, 0, 851994, 15, 0, 851995, 15, 0, 851996, 15, 0, 851997, 15, 0, 917504, 15, 0, 917505, 15, 0, 917506, 15, 0, 917507, 15, 0, 917508, 15, 0, 917509, 15, 0, 917510, 15, 0, 917511, 15, 0, 917512, 15, 0, 917513, 15, 0, 917514, 15, 0, 917515, 15, 0, 917516, 15, 0, 917517, 15, 0, 917518, 15, 0, 917519, 15, 0, 917520, 16, 0, 917521, 15, 0, 917522, 15, 0, 917523, 15, 0, 917524, 15, 0, 917525, 15, 0, 917526, 15, 0, 917527, 15, 0, 917528, 15, 0, 917529, 15, 0, 917530, 15, 0, 917531, 15, 0, 917532, 15, 0, 917533, 15, 0, 983040, 15, 0, 983041, 15, 0, 983042, 16, 0, 983043, 15, 0, 983044, 15, 0, 983045, 15, 0, 983046, 15, 0, 983047, 15, 0, 983048, 15, 0, 983049, 15, 0, 983050, 15, 0, 983051, 15, 0, 983052, 15, 0, 983053, 15, 0, 983054, 15, 0, 983055, 15, 0, 983056, 15, 0, 983057, 15, 0, 983058, 15, 0, 983059, 16, 0, 983060, 15, 0, 983061, 15, 0, 983062, 15, 0, 983063, 15, 0, 983064, 15, 0, 983065, 15, 0, 983066, 15, 0, 983067, 15, 0, 983068, 15, 0, 983069, 15, 0, 1048576, 15, 0, 1048577, 15, 0, 1048578, 15, 0, 1048579, 15, 0, 1048580, 15, 0, 1048581, 15, 0, 1048582, 15, 0, 1048583, 16, 0, 1048584, 15, 0, 1048585, 15, 0, 1048586, 15, 0, 1048587, 15, 0, 1048588, 15, 0, 1048589, 15, 0, 1048590, 15, 0, 1048591, 15, 0, 1048592, 15, 0, 1048593, 15, 0, 1048594, 15, 0, 1048595, 15, 0, 1048596, 15, 0, 1048597, 15, 0, 1048598, 15, 0, 1048599, 15, 0, 1048600, 16, 0, 1048601, 15, 0, 1048602, 24, 0, 1048603, 24, 0, 1048604, 15, 0, 1048605, 15, 0, 1114112, 16, 0, 1114113, 15, 0, 1114114, 15, 0, 1114115, 15, 0, 1114116, 15, 0, 1114117, 15, 0, 1114118, 15, 0, 1114119, 15, 0, 1114120, 15, 0, 1114121, 15, 0, 1114122, 15, 0, 1114123, 15, 0, 1114124, 15, 0, 1114125, 15, 0, 1114126, 15, 0, 1114127, 15, 0, 1114128, 15, 0, 1114129, 16, 0, 1114130, 15, 0, 1114131, 15, 0, 1114132, 15, 0, 1114133, 15, 0, 1114134, 15, 0, 1114135, 15, 0, 1114136, 15, 0, 1114137, 15, 0, 1114138, 15, 0, 1114139, 15, 0, 1114140, 15, 0, 1114141, 15, 0)
 layer_1/name = "Objects"
 layer_1/tile_data = PackedInt32Array(0, 17, 0, 1114112, 17, 0, 1, 17, 0, 1114113, 17, 0, 2, 17, 0, 1114114, 17, 0, 3, 17, 0, 1114115, 17, 0, 4, 17, 0, 1114116, 17, 0, 5, 17, 0, 1114117, 17, 0, 6, 17, 0, 1114118, 17, 0, 7, 17, 0, 1114119, 17, 0, 8, 17, 0, 1114120, 17, 0, 9, 17, 0, 1114121, 17, 0, 10, 17, 0, 1114122, 17, 0, 11, 17, 0, 1114123, 17, 0, 12, 17, 0, 1114124, 17, 0, 13, 17, 0, 1114125, 17, 0, 1114126, 17, 0, 1114127, 17, 0, 16, 17, 0, 1114128, 17, 0, 17, 17, 0, 1114129, 17, 0, 18, 17, 0, 1114130, 17, 0, 19, 17, 0, 1114131, 17, 0, 20, 17, 0, 1114132, 17, 0, 21, 17, 0, 1114133, 17, 0, 22, 17, 0, 1114134, 17, 0, 23, 17, 0, 1114135, 17, 0, 24, 17, 0, 1114136, 17, 0, 25, 17, 0, 1114137, 17, 0, 26, 17, 0, 1114138, 17, 0, 27, 17, 0, 1114139, 17, 0, 28, 17, 0, 1114140, 17, 0, 29, 17, 0, 1114141, 17, 0, 65536, 17, 0, 65565, 17, 0, 131072, 17, 0, 131101, 17, 0, 196608, 17, 0, 196637, 17, 0, 262144, 17, 0, 262173, 17, 0, 327680, 17, 0, 327709, 17, 0, 393216, 17, 0, 393245, 17, 0, 458752, 17, 0, 458781, 17, 0, 524288, 17, 0, 524317, 17, 0, 589824, 17, 0, 589853, 17, 0, 655360, 17, 0, 655389, 17, 0, 720896, 17, 0, 720925, 17, 0, 786432, 17, 0, 786461, 17, 0, 851968, 17, 0, 851997, 17, 0, 917504, 17, 0, 917533, 17, 0, 983040, 17, 0, 983069, 17, 0, 1048576, 17, 0, 1048605, 17, 0, 327684, 18, 0, 327685, 18, 0, 327686, 18, 0, 327687, 18, 0, 327688, 18, 0, 327689, 18, 0, 327690, 18, 0, 327691, 18, 0, 327697, 17, 0, 327698, 17, 0, 327699, 17, 0, 327700, 17, 0, 327701, 17, 0, 327702, 17, 0, 327703, 17, 0, 327704, 17, 0, 327705, 17, 0, 524308, 17, 0, 589844, 17, 0, 655380, 17, 0, 720916, 17, 0, 786452, 17, 0, 851988, 17, 0, 655367, 18, 0, 655368, 18, 0, 655369, 18, 0, 655370, 18, 0, 655371, 18, 0, 655372, 18, 0, 655373, 18, 0)
 
-[node name="Player" type="CharacterBody2D" parent="." groups=["player"] instance=ExtResource("2_6nx18")]
+[node name="Player" type="CharacterBody2D" parent="." groups=["player"] instance=ExtResource("2_wsaf3")]
 position = Vector2(928, 992)
 collision_mask = 2
-script = ExtResource("3_3uv4w")
-sprite_sheet = ExtResource("4_v386b")
+script = ExtResource("3_phe5s")
+sprite_sheet = ExtResource("4_ijwur")
 
-[node name="Monster" type="Area2D" parent="." instance=ExtResource("5_6lxby")]
+[node name="Monster" type="Area2D" parent="." instance=ExtResource("5_l4awv")]
 position = Vector2(608, 224)
 collision_layer = 4
-script = ExtResource("6_xcrnr")
+script = ExtResource("6_q8c84")
 monster_id = "slime"
 instance_key = "cave_slime_1"
-sprite_texture = ExtResource("7_8g4xo")
+sprite_texture = ExtResource("7_bf588")
 patrol_points = Array[Vector2i]([Vector2i(9, 3), Vector2i(10, 3), Vector2i(11, 3)])
 respawn_sec = 60.0
 chase_radius = 0
 
-[node name="@Area2D@23" type="Area2D" parent="." instance=ExtResource("5_6lxby")]
+[node name="@Area2D@27" type="Area2D" parent="." instance=ExtResource("5_l4awv")]
 position = Vector2(1504, 224)
 collision_layer = 4
-script = ExtResource("6_xcrnr")
+script = ExtResource("6_q8c84")
 monster_id = "bat"
 instance_key = "cave_bat_1"
-sprite_texture = ExtResource("8_cbtkl")
+sprite_texture = ExtResource("8_t3iq0")
 patrol_points = Array[Vector2i]([Vector2i(23, 3), Vector2i(24, 3), Vector2i(25, 3)])
 respawn_sec = 60.0
 chase_radius = 0
 
-[node name="@Area2D@24" type="Area2D" parent="." instance=ExtResource("5_6lxby")]
+[node name="@Area2D@28" type="Area2D" parent="." instance=ExtResource("5_l4awv")]
 position = Vector2(544, 544)
 collision_layer = 4
-script = ExtResource("6_xcrnr")
+script = ExtResource("6_q8c84")
 monster_id = "slime"
 instance_key = "cave_slime_2"
-sprite_texture = ExtResource("7_8g4xo")
+sprite_texture = ExtResource("7_bf588")
 patrol_points = Array[Vector2i]([Vector2i(8, 8), Vector2i(8, 7), Vector2i(8, 6)])
 respawn_sec = 60.0
 chase_radius = 0
 
-[node name="@Area2D@25" type="Area2D" parent="." instance=ExtResource("5_6lxby")]
+[node name="@Area2D@29" type="Area2D" parent="." instance=ExtResource("5_l4awv")]
 position = Vector2(1056, 480)
 collision_layer = 4
-script = ExtResource("6_xcrnr")
+script = ExtResource("6_q8c84")
 monster_id = "bat"
 instance_key = "cave_bat_2"
-sprite_texture = ExtResource("8_cbtkl")
+sprite_texture = ExtResource("8_t3iq0")
 patrol_points = Array[Vector2i]([Vector2i(16, 7), Vector2i(16, 6), Vector2i(15, 6)])
 respawn_sec = 60.0
 chase_radius = 0
 
-[node name="@Area2D@26" type="Area2D" parent="." instance=ExtResource("5_6lxby")]
+[node name="@Area2D@30" type="Area2D" parent="." instance=ExtResource("5_l4awv")]
 position = Vector2(736, 864)
 collision_layer = 4
-script = ExtResource("6_xcrnr")
+script = ExtResource("6_q8c84")
 monster_id = "skeleton"
 instance_key = "cave_skeleton_1"
-sprite_texture = ExtResource("9_oddqx")
+sprite_texture = ExtResource("9_20usj")
 patrol_points = Array[Vector2i]([])
 respawn_sec = 60.0
 chase_radius = 0
 
-[node name="TransitionPoint" type="Node2D" parent="." instance=ExtResource("10_y0ocm")]
+[node name="TransitionPoint" type="Node2D" parent="." instance=ExtResource("10_m0bna")]
 position = Vector2(1696, 1056)
-script = ExtResource("11_bowoc")
+script = ExtResource("11_fk4xr")
 target_scene = "res://scenes/world/cave_b2.tscn"
 spawn_position = Vector2(928, 160)
 hint = "下到山洞二层"
 trigger_size = Vector2i(2, 1)
+confirm_required = true
 
-[node name="@Node2D@27" type="Node2D" parent="." instance=ExtResource("10_y0ocm")]
+[node name="@Node2D@31" type="Node2D" parent="." instance=ExtResource("10_m0bna")]
 position = Vector2(928, 32)
-script = ExtResource("11_bowoc")
-target_scene = "res://scenes/world/village.tscn"
-spawn_position = Vector2(928, 160)
-hint = "回村庄"
+script = ExtResource("11_fk4xr")
+target_scene = "res://scenes/world/world_map.tscn"
+spawn_position = Vector2(1440, 416)
+hint = "回到大地图"
 trigger_size = Vector2i(2, 1)
+confirm_required = true

@@ -166,7 +166,8 @@ func _resolve_dialogue_id() -> String:
 	if role == "inn":
 		return "inn_rest"
 	if role == "guard":
-		return "gate_guard"
+		# 大地图上的指路守卫/北关隘守卫用各自的 dialogue_id
+		return dialogue_id if dialogue_id != "villager_chat" else "gate_guard"
 	if role != "chief":
 		return dialogue_id
 	var quest_state := int(GameState.quests.get("cave_investigation", 0))

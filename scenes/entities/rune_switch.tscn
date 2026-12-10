@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/rune_switch.gd" id="1_rune"]
+
+[node name="RuneSwitch" type="Node2D"]
+script = ExtResource("1_rune")
+
+[node name="Prompt" type="Label" parent="."]
+offset_left = -60.0
+offset_top = -84.0
+offset_right = 60.0
+offset_bottom = -60.0
+text = "空格 调查符文石板"
+horizontal_alignment = 1

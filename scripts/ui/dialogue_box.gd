@@ -21,11 +21,16 @@ var _options: Array = []
 var _current_id: String = ""
 var _choosing := false
 var _option_idx := 0
+## 跨图传送确认框：复用同一块对话框，但选项和关闭逻辑与普通剧情对话分开
+var _confirm_mode := false
+var _confirm_target: String = ""
+var _confirm_spawn := Vector2.ZERO
 
 
 func _ready() -> void:
 	visible = false
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
+	EventBus.teleport_confirm_requested.connect(_on_teleport_confirm_requested)
 
 
 func _on_dialogue_requested(dialogue_id: String) -> void:
@@ -34,6 +39,7 @@ func _on_dialogue_requested(dialogue_id: String) -> void:
 		push_warning("DialogueBox: 未知对话 %s" % dialogue_id)
 		return
 	_current_id = dialogue_id
+	_confirm_mode = false
 	_lines = data.get("lines", [])
 	_options = data.get("options", [])
 	_index = 0
@@ -47,6 +53,26 @@ func _on_dialogue_requested(dialogue_id: String) -> void:
 	GameState.set_state(GameState.State.DIALOGUE)
 	_show_current()
 	AudioManager.play("menu_click")
+
+
+## 洞口/楼梯的传送确认：显示两块选项，不读 dialogues.json，也不触发剧情 effect。
+func _on_teleport_confirm_requested(text: String, target: String, spawn: Vector2) -> void:
+	_confirm_mode = true
+	_confirm_target = target
+	_confirm_spawn = spawn
+	_lines = []
+	_index = 0
+	_effect = {}
+	_options = [{"text": "前往"}, {"text": "取消"}]
+	_choosing = false
+	_option_idx = 0
+	_clear_options()
+	dialog_panel.offset_top = PANEL_TOP_CHOICE
+	speaker_label.text = "传送点"
+	text_label.text = text
+	visible = true
+	GameState.set_state(GameState.State.DIALOGUE)
+	_show_options()
 
 
 func _show_current() -> void:
@@ -113,6 +139,18 @@ func _clear_options() -> void:
 func _pick_option(idx: int) -> void:
 	if not _choosing or idx < 0 or idx >= _options.size():
 		return
+	if _confirm_mode:
+		var go := idx == 0
+		_choosing = false
+		_confirm_mode = false
+		_clear_options()
+		visible = false
+		GameState.set_state(GameState.State.EXPLORE)
+		if go:
+			EventBus.scene_change_requested.emit(_confirm_target, _confirm_spawn)
+		else:
+			EventBus.teleport_confirm_cancelled.emit()
+		return
 	_choosing = false
 	var entry: Variant = _options[idx]
 	var next_id := String(entry.get("next", "")) if entry is Dictionary else ""
@@ -133,6 +171,11 @@ func _pick_option(idx: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed():
+		return
+	# 传送确认框按 ESC 等同「取消」，普通剧情对话不拦截 ESC（菜单另有处理）
+	if _confirm_mode and (event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.keycode == KEY_ESCAPE)):
+		get_viewport().set_input_as_handled()
+		call_deferred("_pick_option", 1)
 		return
 	if _choosing:
 		if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):

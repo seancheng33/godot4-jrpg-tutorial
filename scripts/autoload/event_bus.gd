@@ -22,7 +22,13 @@ signal inventory_changed()
 signal player_stats_changed()
 ## 请求切换地图场景：path 是场景路径，spawn 是主角落点
 signal scene_change_requested(path: String, spawn: Vector2)
+## 跨图传送前的确认弹窗：由洞口/楼梯发出，DialogueBox 接管显示
+signal teleport_confirm_requested(text: String, target_scene: String, spawn: Vector2)
+## 玩家在确认框选了「取消」：通知发出请求的传送点解除锁定
+signal teleport_confirm_cancelled()
 ## 转场动画：true 淡出遮黑，false 淡入显画面
 signal transition_fade(fade_out: bool)
+## 迷宫机关触发：flag_key 对应的暗墙/隐藏通路随之开启
+signal secret_revealed(flag_key: String)
 ## 通用提示文字（战斗飘字、获得物品等）
 signal toast(text: String)

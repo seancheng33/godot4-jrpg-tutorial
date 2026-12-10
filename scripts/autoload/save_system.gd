@@ -119,6 +119,7 @@ func _read_slot(slot: int) -> Dictionary:
 static func scene_display_name(path: String) -> String:
 	match path.get_file().get_basename():
 		"village": return "村庄"
+		"world_map": return "大地图"
 		"cave": return "山洞一层"
 		"cave_b2": return "山洞二层"
 		"house_chief": return "村长家"

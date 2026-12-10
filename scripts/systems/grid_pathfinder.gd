@@ -27,6 +27,11 @@ func setup(map: TileMap) -> void:
 	_rebuild_blocked()
 
 
+## 地图图块被机关擦掉后调用，重建静态障碍缓存
+func refresh_blocked() -> void:
+	_rebuild_blocked()
+
+
 func _rebuild_blocked() -> void:
 	_blocked.clear()
 	if tile_map == null or tile_map.tile_set == null:

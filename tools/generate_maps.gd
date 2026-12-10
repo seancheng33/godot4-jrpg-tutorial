@@ -23,6 +23,8 @@ const TILE_FILES := [
 	"bed",
 	# 追加图块：二层专用橙棕岩壁与深绿石板，放末尾保证已有 source_id 不变
 	"cave_wall_b2", "cave_wall_b2_crack", "cave_floor_b2",
+	# D4 迷宫机关：可踩的符文石板（非 solid），同样只追加
+	"rune_switch",
 ]
 
 var _ids: Dictionary = {}
@@ -34,6 +36,7 @@ func _ready() -> void:
 	ResourceSaver.save(_tile_set, "res://assets/tilesets/world.tres")
 	# 重新加载，让场景引用外部资源而不是把整个 TileSet 嵌进每份场景
 	_tile_set = load("res://assets/tilesets/world.tres")
+	_build_world_map()
 	_build_village()
 	_build_cave()
 	_build_cave_b2()
@@ -165,7 +168,7 @@ func _monster(pos: Vector2, monster_id: String, key: String, patrol: Array[Vecto
 	return m
 
 
-func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = Vector2i(1, 1), hint: String = "前往下一张地图") -> Node2D:
+func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = Vector2i(1, 1), hint: String = "前往下一张地图", confirm: bool = false) -> Node2D:
 	var packed: PackedScene = load("res://scenes/entities/transition_point.tscn")
 	var t: Node2D = packed.instantiate()
 	t.position = pos
@@ -174,6 +177,8 @@ func _transition(pos: Vector2, target: String, spawn: Vector2, size: Vector2i = 
 	t.set("hint", hint)
 	# 洞口画了几格，触发区就覆盖几格，避免只认其中一格
 	t.set("trigger_size", size)
+	# 跨图洞口/楼梯要确认；屋门保持踩上即进
+	t.set("confirm_required", confirm)
 	return t
 
 
@@ -307,6 +312,78 @@ func _set_owner_recursive(node: Node, owner: Node) -> void:
 		_set_owner_recursive(child, owner)
 
 
+## D2 简化大地图：村庄南口与山洞口两大出入口，北边关隘仍剧情锁住。
+## 大地图本身不放复杂迷宫，只承担“连接两张小地图”的传统 JRPG 枢纽作用。
+func _build_world_map() -> void:
+	var root := Node2D.new()
+	root.name = "WorldMap"
+	var tm := _new_tilemap()
+	tm.name = "TileMap"
+	root.add_child(tm)
+
+	_fill_ground(tm, "grass", "grass_flower", "grass_tuft")
+	# 四周边界：南边留 (14,17) 一个缺口通村庄
+	for x in range(WIDTH):
+		_object(tm, x, 0, "tree")
+		_object(tm, x, HEIGHT - 1, "tree")
+	for y in range(1, HEIGHT - 1):
+		_object(tm, 0, y, "tree")
+		_object(tm, WIDTH - 1, y, "tree")
+	tm.set_cell(1, Vector2i(14, HEIGHT - 1), -1)
+	# 北边关隘：一整排树墙只留 (14,2)，守卫站在缺口处，后面章节再开放
+	for x in range(WIDTH):
+		if x != 14:
+			_object(tm, x, 2, "tree")
+
+	# 村庄缩影：一座 4×3 的房子，门在 (13,14)
+	_house(tm, 11, 12)
+	for x in range(13, 23):
+		_ground(tm, x, 15, "path" if x % 2 == 0 else "path_alt")
+	for y in range(5, 16):
+		_ground(tm, 21, y, "path" if y % 2 == 0 else "path_alt")
+		_ground(tm, 22, y, "path_alt" if y % 2 == 0 else "path")
+	_ground(tm, 14, 15, "path")
+	_ground(tm, 14, 16, "path")
+	_ground(tm, 14, 17, "path")
+	for x in range(21, 24):
+		_ground(tm, x, 5, "path")
+	_ground(tm, 22, 5, "cave_entrance")
+	_ground(tm, 23, 5, "cave_entrance")
+	_object(tm, 15, 15, "sign")
+	_object(tm, 20, 6, "sign")
+
+	root.add_child(_instance("res://scenes/entities/player.tscn",
+			Vector2(14 * TILE + 32, 16 * TILE + 32)))
+	root.add_child(_transition(Vector2(13 * TILE + 32, 14 * TILE + 32),
+			"res://scenes/world/village.tscn", Vector2(21 * TILE + 32, 16 * TILE + 32),
+			Vector2i(1, 1), "回村庄", true))
+	root.add_child(_transition(Vector2(14 * TILE + 32, 17 * TILE + 32),
+			"res://scenes/world/village.tscn", Vector2(21 * TILE + 32, 16 * TILE + 32),
+			Vector2i(1, 1), "回村庄", true))
+	root.add_child(_transition(Vector2(22 * TILE + 32, 5 * TILE + 32),
+			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
+			Vector2i(2, 1), "进入山洞", true))
+
+	var north_guard := _npc(Vector2(14 * TILE + 32, 2 * TILE + 32), "guard",
+			"res://assets/images/characters/npc_guard.png")
+	north_guard.set("dialogue_id", "north_guard")
+	root.add_child(north_guard)
+	var guide := _npc_guard(Vector2(17 * TILE + 32, 14 * TILE + 32), "world_guard")
+	root.add_child(guide)
+	root.add_child(_monster(Vector2(18 * TILE + 32, 10 * TILE + 32), "slime", "world_slime_1", [
+		Vector2i(18, 10), Vector2i(19, 10), Vector2i(20, 10), Vector2i(19, 10),
+	], 60.0))
+
+	_save_scene(root, "res://scenes/world/world_map.tscn")
+
+
+## 大地图指路守卫：复用 guard 贴图，但用自定义对话 id
+func _npc_guard(pos: Vector2, dialogue_id: String) -> Node2D:
+	var npc := _npc(pos, "guard", "res://assets/images/characters/npc_guard.png")
+	npc.set("dialogue_id", dialogue_id)
+	return npc
+
+
 func _build_village() -> void:
 	var root := Node2D.new()
 	root.name = "Village"
@@ -394,10 +471,15 @@ func _build_village() -> void:
 	]
 	root.add_child(_npc(Vector2(18 * TILE + 32, 14 * TILE + 32), "villager",
 			"res://assets/images/characters/npc_villager.png", villager_route))
-	# 大地图出口守卫：站在树线缺口内侧一格，物理上堵死唯一通道，
-	# 对话时说明"当前危险，暂不能出村"；等后续章节开放大地图再撤掉他即可。
-	root.add_child(_npc(Vector2(21 * TILE + 32, 16 * TILE + 32), "guard",
-			"res://assets/images/characters/npc_guard.png"))
+	# 大地图出口守卫改成指路 NPC：挪到出口旁边，不再堵住唯一通道。
+	# 出口本体是下方树线缺口 (21,17)，踩上后弹确认框去大地图。
+	var gate_guide := _npc(Vector2(20 * TILE + 32, 16 * TILE + 32), "guard",
+			"res://assets/images/characters/npc_guard.png")
+	gate_guide.set("dialogue_id", "gate_guard")
+	root.add_child(gate_guide)
+	root.add_child(_transition(Vector2(21 * TILE + 32, 17 * TILE + 32),
+			"res://scenes/world/world_map.tscn", Vector2(14 * TILE + 32, 16 * TILE + 32),
+			Vector2i(1, 1), "前往大地图", true))
 	_object(tm, 22, 15, "sign")
 	# 可招募同伴：站在村道下方草地，对话后加入队伍
 	var companion := _npc(Vector2(11 * TILE + 32, 14 * TILE + 32), "companion",
@@ -407,7 +489,7 @@ func _build_village() -> void:
 	# 顶部两格洞口都能进洞；触发区只覆盖洞口那一行(y=0)，别往下扩到路牌所在行
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
 			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
-			Vector2i(2, 1), "进入山洞"))
+			Vector2i(2, 1), "进入山洞", true))
 
 	_save_scene(root, "res://scenes/world/village.tscn")
 
@@ -459,11 +541,13 @@ func _build_cave() -> void:
 			[], 60.0))
 	# 下行楼梯（右下角）：踩上去去第二层
 	root.add_child(_transition(Vector2(26 * TILE + 32, 16 * TILE + 32),
-			"res://scenes/world/cave_b2.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32), Vector2i(2, 1), "下到山洞二层"))
-	# 回村出口只有顶部洞口一个；下方已取消传送点
+			"res://scenes/world/cave_b2.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
+			Vector2i(2, 1), "下到山洞二层", true))
+	# 出洞先回到大地图山洞口，再由玩家决定去村里还是继续探索；
+	# 这样大地图真正成为村庄与山洞之间的枢纽。
 	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
-			"res://scenes/world/village.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
-			Vector2i(2, 1), "回村庄"))
+			"res://scenes/world/world_map.tscn", Vector2(22 * TILE + 32, 6 * TILE + 32),
+			Vector2i(2, 1), "回到大地图", true))
 
 	_save_scene(root, "res://scenes/world/cave.tscn")
 
@@ -512,7 +596,7 @@ func _build_cave_b2() -> void:
 	_ground(tm, 15, 1, "stairs_up")
 	root.add_child(_transition(Vector2(14 * TILE + 32, 1 * TILE + 32),
 			"res://scenes/world/cave.tscn", Vector2(25 * TILE + 32, 16 * TILE + 32),
-			Vector2i(2, 1), "回到山洞一层"))
+			Vector2i(2, 1), "回到山洞一层", true))
 	# 二层普通怪用专用强化数值（HP/攻防都高一层一档），把守三条主路
 	root.add_child(_monster(Vector2(8 * TILE + 32, 5 * TILE + 32), "b2_skeleton", "cave_b2_skeleton_1", [
 		Vector2i(8, 5), Vector2i(9, 5), Vector2i(10, 5), Vector2i(9, 5),
@@ -533,5 +617,32 @@ func _build_cave_b2() -> void:
 	chest.set("flag_key", "b2_chest_opened")
 	chest.set("open_text", "宝箱获得")
 	root.add_child(chest)
+
+	# D4 隐藏要素：西侧的符文石板 + 一堵看似普通的裂纹墙，后面藏一间小密室。
+	# 石板按空格后擦掉 (5,14) 的墙，状态存旗标，重进地图/读档仍保持开启。
+	for x in range(1, 10):
+		if x != 5:
+			_object(tm, x, 14, "cave_wall_b2_crack")
+	_object(tm, 5, 14, "cave_wall_b2_crack")
+	_object(tm, 9, 15, "cave_wall_b2")
+	_object(tm, 9, 16, "cave_wall_b2")
+	_object(tm, 4, 12, "rune_switch")
+	root.add_child(_instance("res://scenes/entities/rune_switch.tscn",
+			Vector2(4 * TILE + 32, 12 * TILE + 32)))
+	var secret_wall: Node2D = _instance("res://scenes/entities/secret_wall.tscn", Vector2.ZERO)
+	var secret_cells: Array[Vector2i] = [Vector2i(5, 14)]
+	secret_wall.set("flag_key", "b2_secret_open")
+	# 必须是显式 Array[Vector2i]；无类型字面量会静默丢掉这个导出属性
+	secret_wall.set("wall_cells", secret_cells)
+	root.add_child(secret_wall)
+	var hidden_chest: Node2D = _instance("res://scenes/entities/chest.tscn",
+			Vector2(4 * TILE + 32, 16 * TILE + 32))
+	hidden_chest.set("item_id", "ether")
+	hidden_chest.set("item_count", 2)
+	hidden_chest.set("boss_key", "")
+	hidden_chest.set("flag_key", "b2_secret_chest_opened")
+	hidden_chest.set("open_text", "隐藏宝箱获得")
+	hidden_chest.set("sealed_after_quest", false)
+	root.add_child(hidden_chest)
 
 	_save_scene(root, "res://scenes/world/cave_b2.tscn")
