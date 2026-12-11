@@ -139,6 +139,17 @@ anchor_bottom = 1.0
 layout_mode = 3
 size_flags_horizontal = 3
 
+[node name="LoadScroll" type="ScrollContainer" parent="Panel/Margin/Rows/Body/Tabs"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="LoadTab" type="VBoxContainer" parent="Panel/Margin/Rows/Body/Tabs/LoadScroll"]
+layout_mode = 3
+size_flags_horizontal = 3
+
 [node name="SettingsScroll" type="ScrollContainer" parent="Panel/Margin/Rows/Body/Tabs"]
 visible = false
 layout_mode = 1

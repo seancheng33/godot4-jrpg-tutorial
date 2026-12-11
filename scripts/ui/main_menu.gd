@@ -11,10 +11,12 @@ extends CanvasLayer
 @onready var items_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/ItemsScroll/ItemsTab
 @onready var quests_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/QuestsScroll
 @onready var save_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/SaveScroll
+@onready var load_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/LoadScroll
 @onready var settings_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/SettingsScroll
 @onready var quit_scroll: ScrollContainer = $Panel/Margin/Rows/Body/Tabs/QuitScroll
 @onready var quests_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/QuestsScroll/QuestsTab
 @onready var save_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/SaveScroll/SaveTab
+@onready var load_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/LoadScroll/LoadTab
 @onready var settings_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/SettingsScroll/SettingsTab
 @onready var quit_tab: VBoxContainer = $Panel/Margin/Rows/Body/Tabs/QuitScroll/QuitTab
 @onready var command_list: VBoxContainer = $Panel/Margin/Rows/Body/CommandPanel/CommandList
@@ -26,7 +28,7 @@ extends CanvasLayer
 var _gold_label: Label = null
 var _waiting_rebind: String = ""  # 正在等玩家按键的动作名，空串表示没在等
 ## FC FF3 式菜单：左侧竖排命令，右侧内容子窗口，底部队伍摘要
-const COMMANDS: Array[String] = ["状态", "道具", "任务", "存档", "设置", "退出游戏"]
+const COMMANDS: Array[String] = ["状态", "道具", "任务", "存档", "读取", "设置", "退出游戏"]
 var _sub_pages: Array[Control] = []
 var _current_tab: int = 0
 var _cmd_normal_style: StyleBoxFlat = null
@@ -37,7 +39,7 @@ var _selected_member: String = "hero"
 
 func _ready() -> void:
 	visible = false
-	_sub_pages = [status_scroll, items_scroll, quests_scroll, save_scroll, settings_scroll, quit_scroll]
+	_sub_pages = [status_scroll, items_scroll, quests_scroll, save_scroll, load_scroll, settings_scroll, quit_scroll]
 	_build_commands()
 	_show_tab(0)
 	var close_btn := get_node_or_null("Panel/Margin/Rows/CloseButton") as Button
@@ -207,6 +209,7 @@ func _refresh_all() -> void:
 	_refresh_items()
 	_refresh_quests()
 	_refresh_save()
+	_refresh_load()
 	_refresh_settings()
 	_refresh_quit()
 
@@ -735,9 +738,10 @@ func _refresh_quests() -> void:
 		quests_tab.add_child(_hint("目前没有任务。"))
 
 
-## 存档页：九个手动存档槽各自一行，显示摘要与保存/读取/删除按钮
+## 存档页：九个手动槽，只放「保存/删除」；读取搬到了独立的「读取」页。
 func _refresh_save() -> void:
 	_clear(save_tab)
+	save_tab.add_child(_hint("选择存档槽保存当前进度（自动存档由游戏自己写，不在这里操作）："))
 	for slot in range(1, SaveSystem.SLOT_COUNT + 1):
 		save_tab.add_child(_save_slot_row(slot))
 
@@ -745,29 +749,12 @@ func _refresh_save() -> void:
 func _save_slot_row(slot: int) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	var exists := SaveSystem.has_save_slot(slot)
-	if exists:
-		var info := SaveSystem.peek_slot(slot)
-		var saved_at := String(info.get("saved_at", ""))
-		# ISO 时间串取 "MM-DD HH:MM" 段，短一点好读
-		var short_time := ""
-		if saved_at.length() >= 16:
-			short_time = saved_at.substr(5, 11).replace("T", " ")
-		box.add_child(_hint("存档%d：Lv.%d　金币 %d　%s　%s" % [
-			slot, int(info.get("level", 0)), int(info.get("gold", 0)),
-			SaveSystem.scene_display_name(String(info.get("scene", ""))), short_time,
-		]))
-	else:
-		box.add_child(_hint("存档%d：空" % slot))
+	box.add_child(_hint(_slot_summary(slot, "存档%d" % slot)))
 	var btns := HBoxContainer.new()
 	var save_btn := Button.new()
-	save_btn.text = "保存"
+	save_btn.text = "保存到存档%d" % slot
 	save_btn.pressed.connect(func(): _on_save_pressed(slot))
 	btns.add_child(save_btn)
-	var load_btn := Button.new()
-	load_btn.text = "读取"
-	load_btn.disabled = not exists
-	load_btn.pressed.connect(func(): _on_load_pressed(slot))
-	btns.add_child(load_btn)
 	var del_btn := Button.new()
 	del_btn.text = "删除"
 	del_btn.disabled = not exists
@@ -775,6 +762,44 @@ func _save_slot_row(slot: int) -> VBoxContainer:
 	btns.add_child(del_btn)
 	box.add_child(btns)
 	return box
+
+
+## 读取页：0 号自动存档排在最前，随后是 1~9 手动槽。
+## 以前读取按钮混在存档页、且只遍历 1~9，自动存档那一档根本没列出来，所以读不到。
+func _refresh_load() -> void:
+	_clear(load_tab)
+	load_tab.add_child(_hint("选择要读取的存档，读取后会回到存档时的地图："))
+	load_tab.add_child(_load_slot_row(SaveSystem.AUTO_SLOT, "自动存档"))
+	for slot in range(1, SaveSystem.SLOT_COUNT + 1):
+		load_tab.add_child(_load_slot_row(slot, "存档%d" % slot))
+
+
+func _load_slot_row(slot: int, label: String) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	var exists := SaveSystem.has_save_slot(slot)
+	box.add_child(_hint(_slot_summary(slot, label)))
+	var load_btn := Button.new()
+	load_btn.name = "LoadButton_%d" % slot
+	load_btn.text = "读取%s" % label
+	load_btn.disabled = not exists
+	load_btn.pressed.connect(func(): _on_load_pressed(slot))
+	box.add_child(load_btn)
+	return box
+
+
+## 槽位摘要：时间取 "MM-DD HH:MM" 段，短一点好读。空槽直接写空。
+func _slot_summary(slot: int, label: String) -> String:
+	if not SaveSystem.has_save_slot(slot):
+		return "%s：空" % label
+	var info := SaveSystem.peek_slot(slot)
+	var saved_at := String(info.get("saved_at", ""))
+	var short_time := ""
+	if saved_at.length() >= 16:
+		short_time = saved_at.substr(5, 11).replace("T", " ")
+	return "%s：Lv.%d　金币 %d　%s　%s" % [
+		label, int(info.get("level", 0)), int(info.get("gold", 0)),
+		SaveSystem.scene_display_name(String(info.get("scene", ""))), short_time,
+	]
 
 
 func _on_save_pressed(slot: int) -> void:
@@ -788,7 +813,7 @@ func _on_load_pressed(slot: int) -> void:
 	if not SaveSystem.load_game(slot):
 		return
 	AudioManager.play("menu_confirm")
-	EventBus.toast.emit("已读取存档%d" % slot)
+	EventBus.toast.emit("已读取%s" % ("自动存档" if slot == SaveSystem.AUTO_SLOT else "存档%d" % slot))
 	# 读档后回到存档时的地图；用传送信号走现成的淡入淡出流程
 	var target := GameState.current_scene
 	close()

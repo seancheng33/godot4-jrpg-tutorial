@@ -119,21 +119,24 @@ func _rebuild_tabs() -> void:
 			page.add_child(_make_skill_row(String(entry.get("id", "")), int(entry.get("price", 0))))
 
 
-## 技能商品行：名称/MP 消耗/说明 + 售价。选中键用 "skill:技能id" 与物品区分。
-## 队伍里没有对应职业的队员时整行禁选。
-func _make_skill_row(skill_id: String, price: int) -> HBoxContainer:
+## 技能商品行：名称/MP 消耗/售价在一行，说明另起一行自动换行。
+## 选中键用 "skill:技能id" 与物品区分；队伍里没有对应职业时整行禁选。
+## 旧版把说明拼进同一行，长描述会把 HBox 撑出面板，所以拆两行并限定宽度。
+func _make_skill_row(skill_id: String, price: int) -> VBoxContainer:
 	var skill := DataLoader.get_skill(skill_id)
-	var row := HBoxContainer.new()
+	var row := VBoxContainer.new()
 	row.name = "Skill_" + skill_id
+	row.add_theme_constant_override("separation", 2)
+	var head := HBoxContainer.new()
+	head.name = "Head"
 	var icon := TextureRect.new()
 	icon.name = "Icon"
 	icon.custom_minimum_size = Vector2(32, 32)
-	row.add_child(icon)
+	head.add_child(icon)
 	var name_label := Label.new()
 	name_label.name = "NameLabel"
-	name_label.text = "%s　%d G　MP %d　%s" % [
+	name_label.text = "%s　%d G　MP %d" % [
 		String(skill.get("name", skill_id)), price, int(skill.get("mp_cost", 0)),
-		String(skill.get("description", "")),
 	]
 	var learner := _skill_learner(skill_id)
 	if learner == "":
@@ -141,9 +144,18 @@ func _make_skill_row(skill_id: String, price: int) -> HBoxContainer:
 	elif GameState.knows_skill(learner, skill_id):
 		name_label.text += "［已学会］"
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name_label)
+	name_label.custom_minimum_size = Vector2(1, 0)
+	head.add_child(name_label)
 	if learner != "" and not GameState.knows_skill(learner, skill_id):
-		row.add_child(_make_spin("skill:" + skill_id, 1))
+		head.add_child(_make_spin("skill:" + skill_id, 1))
+	row.add_child(head)
+	var desc_label := Label.new()
+	desc_label.name = "DescLabel"
+	desc_label.text = "　" + String(skill.get("description", ""))
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.custom_minimum_size = Vector2(1, 0)
+	desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(desc_label)
 	return row
 
 

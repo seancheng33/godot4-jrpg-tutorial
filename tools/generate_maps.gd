@@ -25,6 +25,8 @@ const TILE_FILES := [
 	"cave_wall_b2", "cave_wall_b2_crack", "cave_floor_b2",
 	# D4 迷宫机关：可踩的符文石板（非 solid），同样只追加
 	"rune_switch",
+	# 大地图专用村落缩影：四格拼成一片村庄，不复用室内的房子图块；只追加保 id 稳定
+	"village_0", "village_1", "village_2", "village_3",
 ]
 
 var _ids: Dictionary = {}
@@ -104,6 +106,15 @@ func _decal(root: Node2D, cell: Vector2i, tex_path: String) -> void:
 	s.position = Vector2(cell.x * TILE + 32, cell.y * TILE + 32)
 	s.z_index = 2
 	root.add_child(s)
+
+
+## 大地图村庄缩影：四格拼成一片村落，放在地面层（不挡路），传送点在它上方。
+## 与 _house 的室内建筑外观区分开——大地图远景该显示村落整体，不是一栋房子的屋顶。
+func _village_marker(tm: TileMap, tx: int, ty: int) -> void:
+	_ground(tm, tx, ty, "village_0")
+	_ground(tm, tx + 1, ty, "village_1")
+	_ground(tm, tx, ty + 1, "village_2")
+	_ground(tm, tx + 1, ty + 1, "village_3")
 
 
 ## 固定“伪随机”花纹，保证每次生成地图一致
@@ -335,8 +346,8 @@ func _build_world_map() -> void:
 		if x != 14:
 			_object(tm, x, 2, "tree")
 
-	# 村庄缩影：一座 4×3 的房子，门在 (13,14)
-	_house(tm, 11, 12)
+	# 村庄缩影：2×2 村落图形，右下角那格 (13,14) 正是回村传送点
+	_village_marker(tm, 12, 13)
 	for x in range(13, 23):
 		_ground(tm, x, 15, "path" if x % 2 == 0 else "path_alt")
 	for y in range(5, 16):
@@ -414,10 +425,9 @@ func _build_village() -> void:
 				_object(tm, x, y, "water")
 	_ground(tm, 4, 15, "bridge")
 	_ground(tm, 4, 16, "bridge")
-	# 树木边界：顶部中间留通往山洞的口子，底部一整行围栏补全
+	# 树木边界：顶部整行封死——村里的山洞入口已去掉，去山洞要走大地图
 	for x in range(WIDTH):
-		if x != 14 and x != 15:
-			_object(tm, x, 0, "tree")
+		_object(tm, x, 0, "tree")
 	for y in range(1, HEIGHT):
 		_object(tm, 0, y, "tree")
 		_object(tm, 29, y, "tree")
@@ -431,10 +441,7 @@ func _build_village() -> void:
 	# 散树：避开新商店的位置（防具店占 25-28,9-11）
 	for p in [[9, 9], [10, 9], [18, 9], [19, 9], [8, 16], [24, 16], [26, 13]]:
 		_object(tm, p[0], p[1], "tree")
-	# 山洞入口 + 路牌；商店门口立招牌当标识
-	_ground(tm, 14, 0, "cave_entrance")
-	_ground(tm, 15, 0, "cave_entrance")
-	_object(tm, 13, 1, "sign")
+	# 村内不再放山洞入口：进山洞统一从大地图东北口走；保留武器店门口路牌
 	_object(tm, 24, 7, "sign")
 	# 外墙用途图标：旅馆挂 INN 木牌（门右侧），道具店挂道具袋，三家新店各挂自己的招牌
 	_decal(root, Vector2i(8, 11), "res://assets/images/ui/sign_inn.png")
@@ -486,11 +493,6 @@ func _build_village() -> void:
 			"res://assets/images/characters/companion_ling.png")
 	companion.set("dialogue_id", "companion_join")
 	root.add_child(companion)
-	# 顶部两格洞口都能进洞；触发区只覆盖洞口那一行(y=0)，别往下扩到路牌所在行
-	root.add_child(_transition(Vector2(14 * TILE + 32, 0 * TILE + 32),
-			"res://scenes/world/cave.tscn", Vector2(14 * TILE + 32, 2 * TILE + 32),
-			Vector2i(2, 1), "进入山洞", true))
-
 	_save_scene(root, "res://scenes/world/village.tscn")
 
 
