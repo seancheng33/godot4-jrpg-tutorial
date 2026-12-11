@@ -350,6 +350,17 @@ func heal_member_mp(member_id: String, amount: int) -> int:
 	return healed
 
 
+## 复活：只把倒下（HP<=0）的队员拉起来，直接设到 amount（不超过上限）。
+## 站着的人用不了复活药，返回 0。返回实际回复量。
+func revive_member(member_id: String, amount: int) -> int:
+	var st := member_state(member_id)
+	if st.is_empty() or amount <= 0 or int(st.get("hp", 0)) > 0:
+		return 0
+	st["hp"] = mini(amount, int(st.get("max_hp", 1)))
+	EventBus.player_stats_changed.emit()
+	return int(st["hp"])
+
+
 ## 旅馆休息：HP/MP 全恢复，并登记旅馆为复活点。
 ## 恢复量直接写进 player 字典，只广播一次状态变化，避免 UI 连刷两遍。
 func rest_at_inn() -> void:

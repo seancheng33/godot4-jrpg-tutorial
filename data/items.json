@@ -23,6 +23,14 @@
     "price": 25,
     "icon": "res://assets/images/items/ether.png"
   },
+  "revive": {
+    "name": "不死鸟羽",
+    "description": "让倒下的同伴复活，并回复一半生命。",
+    "type": "revive",
+    "value": 50,
+    "price": 120,
+    "icon": "res://assets/images/items/revive.png"
+  },
   "sword": {
     "name": "铁剑",
     "description": "武器，攻击力 +3。",

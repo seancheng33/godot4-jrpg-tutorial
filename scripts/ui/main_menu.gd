@@ -539,7 +539,7 @@ func _item_slot(item_id: String) -> PanelContainer:
 	actions.name = "Actions"
 	actions.add_theme_constant_override("separation", 4)
 	box.add_child(actions)
-	if kind == "heal" or kind == "heal_mp":
+	if kind == "heal" or kind == "heal_mp" or kind == "revive":
 		var use_btn := Button.new()
 		use_btn.name = "UseButton"
 		use_btn.text = "使用"
@@ -701,13 +701,22 @@ func _apply_item_to(member_id: String, item_id: String) -> void:
 	var value := int(item.get("value", 0))
 	var healed := 0
 	var unit := "HP"
-	if String(item.get("type", "")) == "heal_mp":
+	var kind := String(item.get("type", ""))
+	var tip := ""
+	if kind == "revive":
+		var st := GameState.member_state(member_id)
+		var gained := maxi(1, roundi(float(int(st.get("max_hp", 1))) * float(value) / 100.0))
+		healed = GameState.revive_member(member_id, gained)
+		tip = "%s 复活了，回复 %d 点 HP" % [GameState.member_display_name(member_id), healed]
+	elif kind == "heal_mp":
 		healed = GameState.heal_member_mp(member_id, value)
 		unit = "MP"
 	else:
 		healed = GameState.heal_member_hp(member_id, value)
 	AudioManager.play("menu_confirm")
-	EventBus.toast.emit("%s回复了 %d 点 %s" % [GameState.member_display_name(member_id), healed, unit])
+	if tip == "":
+		tip = "%s回复了 %d 点 %s" % [GameState.member_display_name(member_id), healed, unit]
+	EventBus.toast.emit(tip)
 	_refresh_items()
 	_refresh_status()
 

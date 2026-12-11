@@ -23,6 +23,9 @@ func slot_path(slot: int) -> String:
 
 ## 玩家数值、背包、任务、旗标、已击败怪物、当前地图与落点全部落盘。
 func save_game(slot: int) -> bool:
+	# 落点必须取场景里 player 节点的真实坐标：GameState.return_position 只在开战前一刻写入，
+	# 平时在地图上走动不会更新，直接用它会把角色存到上次战斗的旧位置（读档看起来"被移位"）。
+	var pos := _capture_player_position()
 	var data := {
 		"version": SAVE_VERSION,
 		"saved_at": Time.get_datetime_string_from_system(false, true),  # "2026-12-07T03:21:45"
@@ -37,7 +40,7 @@ func save_game(slot: int) -> bool:
 		"defeated_monsters": GameState.defeated_monsters.duplicate(true),
 		"permanent_defeated": GameState.permanent_defeated.duplicate(true),
 		"current_scene": GameState.current_scene,
-		"return_position": [GameState.return_position.x, GameState.return_position.y],
+		"return_position": [pos.x, pos.y],
 	}
 	var file := FileAccess.open(slot_path(slot), FileAccess.WRITE)
 	if file == null:
@@ -76,6 +79,18 @@ func peek_slot(slot: int) -> Dictionary:
 
 func has_save_slot(slot: int) -> bool:
 	return FileAccess.file_exists(slot_path(slot))
+
+
+## 取当前地图里主角的真实位置。战斗/标题场景没有 player 节点时回退到 return_position。
+## 顺手把 GameState.return_position 同步成真实位置，供读档后的 teleport 使用。
+func _capture_player_position() -> Vector2:
+	var players := get_tree().get_nodes_in_group("player")
+	if not players.is_empty() and players[0] is Node2D:
+		var p := players[0] as Node2D
+		if is_instance_valid(p):
+			GameState.return_position = p.global_position
+			return p.global_position
+	return GameState.return_position
 
 
 ## 自动存档：过图、战斗胜利、任务完成时静默写 0 号槽，不弹提示。

@@ -701,18 +701,55 @@ func _apply_auto_menu() -> void:
 		btn_auto.text = "停止自动战斗"
 
 
-## 自动行动决策：
-##   1. 辅助角色（会治疗）在队友 HP 低于 1/3 时优先治疗伤最重的队友；
-##   2. 其余情况按该角色"最后一次的进攻方式"攻击，MP 不够降级为普通攻击；
-##   3. 目标按存活顺序取第一只怪。
+## 自动行动决策（谁都能用道具，不限职业）：
+##   1. 有队友倒下且背包有复活道具 → 优先复活；
+##   2. 有队友 HP 低于 1/3：会治疗术且 MP 够就治疗；否则有治疗道具就用药；
+##   3. 其余情况按该角色"最后一次的进攻方式"攻击，MP 不够降级为普通攻击；
+##   4. 攻击目标按存活顺序取第一只怪。
 func _auto_act(unit: Dictionary) -> void:
+	var fallen := _first_fallen_ally()
+	if not fallen.is_empty():
+		var revive_id := _find_item_of_kind("revive")
+		if revive_id != "" and GameState.consume_item(revive_id, 1):
+			_acted[active_index] = true
+			_set_menu_enabled(false)
+			await _apply_item(revive_id, DataLoader.get_item(revive_id), fallen, unit)
+			return
 	var skill_id := _auto_pick_skill(unit)
+	if skill_id == "__heal__":
+		_acted[active_index] = true
+		_set_menu_enabled(false)
+		await _resolve_action(unit, "heal", DataLoader.get_skill("heal"), -1, _most_injured_ally())
+		return
+	# 没人倒下、也没法治疗时，重伤队友交给治疗道具
+	var injured := _most_injured_ally()
+	if not injured.is_empty() and float(injured["hp"]) < float(injured["max_hp"]) / 3.0:
+		var heal_item := _find_item_of_kind("heal")
+		if heal_item != "" and GameState.consume_item(heal_item, 1):
+			_acted[active_index] = true
+			_set_menu_enabled(false)
+			await _apply_item(heal_item, DataLoader.get_item(heal_item), injured, unit)
+			return
 	_acted[active_index] = true
 	_set_menu_enabled(false)
-	if skill_id == "__heal__":
-		await _resolve_action(unit, "heal", DataLoader.get_skill("heal"), -1, _most_injured_ally())
-	else:
-		await _resolve_action(unit, skill_id, DataLoader.get_skill(skill_id), _first_alive_enemy_index())
+	await _resolve_action(unit, skill_id, DataLoader.get_skill(skill_id), _first_alive_enemy_index())
+
+
+func _first_fallen_ally() -> Dictionary:
+	for unit in ally_units:
+		if int(unit["hp"]) <= 0:
+			return unit
+	return {}
+
+
+## 背包里找一件指定类别、还有存货的道具，返回道具 id（空串表示没有）。
+func _find_item_of_kind(kind: String) -> String:
+	for item_id in GameState.inventory.keys():
+		if int(GameState.inventory.get(item_id, 0)) <= 0:
+			continue
+		if String(DataLoader.get_item(String(item_id)).get("type", "")) == kind:
+			return String(item_id)
+	return ""
 
 
 func _auto_pick_skill(unit: Dictionary) -> String:
@@ -1378,6 +1415,7 @@ func _win() -> void:
 	for unit in ally_units:
 		old_levels[String(unit["member_id"])] = int(GameState.member_state(String(unit["member_id"])).get("level", 1))
 	var leveled_names: Array[String] = []
+	var downed_names: Array[String] = []
 	var total_exp := 0
 	var total_gold := 0
 	for enemy in enemy_units:
@@ -1390,9 +1428,12 @@ func _win() -> void:
 		if drop != "" and randf() <= float(enemy["drop_rate"]):
 			drops.append(drop)
 	GameState.add_gold(total_gold)
-	# 经验按人头发，每名角色用自己的职业表升级
+	# 经验按人头发，每名角色用自己的职业表升级。倒下（HP≤0）的队员这一战拿不到经验。
 	for unit in ally_units:
 		var mid := String(unit["member_id"])
+		if int(unit["hp"]) <= 0:
+			downed_names.append(String(unit["name"]))
+			continue
 		var before := int(old_levels.get(mid, 1))
 		GameState.add_member_exp(mid, total_exp)
 		var after := int(GameState.member_state(mid).get("level", before))
@@ -1407,6 +1448,8 @@ func _win() -> void:
 	lines.append("获得 %d 经验、%d 金币" % [total_exp, total_gold])
 	for drop in drops:
 		lines.append("获得 %s ×1" % DataLoader.item_name(drop))
+	for name in downed_names:
+		lines.append("%s 倒下了，没拿到经验。" % name)
 	for entry in leveled_names:
 		lines.append("%s 升级！" % entry)
 	_show_result(true, reward, lines)
@@ -1459,7 +1502,7 @@ func _open_item_list() -> void:
 	for item_id in GameState.inventory.keys():
 		var data := DataLoader.get_item(item_id)
 		var kind := String(data.get("type", ""))
-		if kind != "heal" and kind != "heal_mp":
+		if kind != "heal" and kind != "heal_mp" and kind != "revive":
 			continue
 		if int(GameState.inventory.get(item_id, 0)) <= 0:
 			continue
@@ -1493,16 +1536,30 @@ func _open_item_list() -> void:
 
 func _show_item_target_menu() -> void:
 	_clear_menu_buttons()
+	# 复活道具只列倒下的队友，其余道具只列还活着的
+	var is_revive := String(DataLoader.get_item(_pending_item_id).get("type", "")) == "revive"
 	for unit in ally_units:
-		if int(unit["hp"]) <= 0:
-			continue
+		var hp := int(unit["hp"])
+		if is_revive:
+			if hp > 0:
+				continue
+		else:
+			if hp <= 0:
+				continue
 		var member_id := String(unit["member_id"])
 		var btn := Button.new()
-		btn.text = "%s（HP %d/%d）" % [unit["name"], int(unit["hp"]), int(unit["max_hp"])]
+		btn.text = "%s（HP %d/%d）" % [unit["name"], hp, int(unit["max_hp"])]
 		btn.flat = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.pressed.connect(func(): on_item_used(_pending_item_id, member_id))
 		item_menu.add_child(btn)
+	if is_revive:
+		var fallen: Array[String] = []
+		for unit in ally_units:
+			if int(unit["hp"]) <= 0:
+				fallen.append(String(unit["name"]))
+		if fallen.is_empty():
+			_log("没有倒下的队友需要复活。")
 	_add_back_button(false)
 	_menu_step = MenuStep.ITEM_TARGET
 	item_menu.visible = true
@@ -1606,19 +1663,35 @@ func on_item_used(item_id: String, target_id: String) -> void:
 	if phase != Phase.PLAYER_TURN or _busy:
 		return
 	var item := DataLoader.get_item(item_id)
-	if item.is_empty() or not GameState.consume_item(item_id, 1):
-		return
 	var target := _unit_by_id(target_id)
 	var user := _active_unit()
-	if target.is_empty() or user.is_empty():
+	if item.is_empty() or target.is_empty() or user.is_empty():
+		return
+	if not GameState.consume_item(item_id, 1):
 		return
 	_close_item_menu()
 	_set_menu_enabled(false)
 	_acted[active_index] = true
+	await _apply_item(item_id, item, target, user)
+
+
+## 道具结算共用：手动选人和自动战斗都走这里，含效果、日志、动画与回合推进。
+## 调用方负责先 consume_item、设 _acted 与 _set_menu_enabled。
+func _apply_item(item_id: String, item: Dictionary, target: Dictionary, user: Dictionary) -> void:
 	var value := int(item.get("value", 0))
 	var restored := 0
 	var unit := "HP"
-	if String(item.get("type", "")) == "heal_mp":
+	var kind := String(item.get("type", ""))
+	var revive_msg := ""
+	if kind == "revive":
+		# 复活：HP 归零的队友重新站起，回复 value%（默认一半）最大生命
+		var gained := maxi(1, roundi(float(int(target["max_hp"])) * float(value) / 100.0))
+		target["hp"] = mini(gained, int(target["max_hp"]))
+		restored = int(target["hp"])
+		revive_msg = "%s 对 %s 使用%s，%s 复活了！回复 %d 点 HP。" % [
+			user["name"], target["name"], DataLoader.item_name(item_id), target["name"], restored,
+		]
+	elif kind == "heal_mp":
 		var before_mp := int(target["mp"])
 		target["mp"] = mini(before_mp + value, int(target["max_mp"]))
 		restored = int(target["mp"]) - before_mp
@@ -1627,9 +1700,12 @@ func on_item_used(item_id: String, target_id: String) -> void:
 		var before_hp := int(target["hp"])
 		target["hp"] = mini(before_hp + value, int(target["max_hp"]))
 		restored = int(target["hp"]) - before_hp
-	_log("%s 对 %s 使用%s，回复 %d 点 %s。" % [
-		user["name"], target["name"], DataLoader.item_name(item_id), restored, unit,
-	])
+	if revive_msg != "":
+		_log(revive_msg)
+	else:
+		_log("%s 对 %s 使用%s，回复 %d 点 %s。" % [
+			user["name"], target["name"], DataLoader.item_name(item_id), restored, unit,
+		])
 	AudioManager.play("menu_confirm")
 	await _animate_buff(target["sprite"], Color(0.45, 1.0, 0.45, 1.0), "+%d" % restored)
 	_sync_units_to_state()
