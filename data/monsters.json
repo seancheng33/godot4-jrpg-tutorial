@@ -58,11 +58,13 @@
     "skills": [
       {
         "id": "enemy_weaken",
-        "chance": 0.3
+        "chance": 0.3,
+        "max_uses": 2
       },
       {
         "id": "enemy_paralyze",
-        "chance": 0.2
+        "chance": 0.2,
+        "max_uses": 2
       }
     ],
     "mix_with": [
@@ -73,9 +75,9 @@
   "skeleton_king": {
     "name": "骷髅王",
     "rank": "boss",
-    "hp": 180,
-    "atk": 24,
-    "def": 14,
+    "hp": 160,
+    "atk": 16,
+    "def": 9,
     "speed": 7,
     "exp": 120,
     "gold": 100,
@@ -90,11 +92,13 @@
     "skills": [
       {
         "id": "enemy_dark",
-        "chance": 0.45
+        "chance": 0.45,
+        "max_uses": 2
       },
       {
         "id": "enemy_weaken",
-        "chance": 0.3
+        "chance": 0.3,
+        "max_uses": 2
       }
     ],
     "mix_with": []
@@ -117,7 +121,8 @@
     "skills": [
       {
         "id": "enemy_poison",
-        "chance": 0.25
+        "chance": 0.25,
+        "max_uses": 1
       }
     ],
     "mix_with": [
@@ -142,7 +147,8 @@
     "skills": [
       {
         "id": "enemy_poison",
-        "chance": 0.25
+        "chance": 0.25,
+        "max_uses": 1
       }
     ],
     "mix_with": [
@@ -168,11 +174,13 @@
     "skills": [
       {
         "id": "enemy_weaken",
-        "chance": 0.35
+        "chance": 0.35,
+        "max_uses": 1
       },
       {
         "id": "enemy_paralyze",
-        "chance": 0.25
+        "chance": 0.25,
+        "max_uses": 1
       }
     ],
     "mix_with": [

@@ -3,14 +3,15 @@
     "name": "中毒",
     "duration": 3,
     "tick": 5,
+    "tick_ratio": 0.08,
     "tick_kind": "damage",
-    "description": "每回合损失 5 点 HP，持续 3 回合。"
+    "description": "每回合按最大生命 8% 损失 HP（至少 5 点），持续 3 回合。"
   },
   "paralyze": {
     "name": "麻痹",
-    "duration": 2,
+    "duration": 1,
     "skip_turn": true,
-    "description": "无法行动，持续 2 回合。"
+    "description": "无法行动 1 回合。"
   },
   "weak": {
     "name": "虚弱",
