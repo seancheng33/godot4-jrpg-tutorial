@@ -78,7 +78,7 @@ const ROLE_NAMES: Dictionary = {"warrior": "战士", "mage": "魔法师"}
 ## 不能每次进战斗都从 companions.json 重造，否则受伤和 MP 消耗会丢失。
 var companion_stats: Dictionary = {}
 ## 当前所在场景，供存档和战斗回程使用
-var current_scene: String = "res://scenes/world/village.tscn"
+var current_scene: String = ScenePaths.SCENE_VILLAGE
 ## 战斗前的落点：战斗结束回地图时把主角放回这里
 var return_position: Vector2 = Vector2.ZERO
 ## 下一张地图的主角落点，由传送点写入，地图 _ready 时读取
@@ -207,7 +207,7 @@ func reset_to_new() -> void:
 	known_skills = {}
 	defeated_monsters = {}
 	permanent_defeated = {}
-	current_scene = "res://scenes/world/village.tscn"
+	current_scene = ScenePaths.SCENE_VILLAGE
 	return_position = Vector2.ZERO
 	pending_spawn = Vector2.ZERO
 	current_monster_id = ""
@@ -739,7 +739,16 @@ func has_flag(flag_id: String) -> bool:
 
 ## 读档时一次性恢复全部状态。字典字段逐个赋值而不是替换引用，
 ## 避免已经 connect 到 EventBus 的对象持有旧字典。
+## 读档总入口：按职责分四步恢复，顺序不能乱（队伍要先建好，技能和装备才找得到人）。
 func restore_from_save(data: Dictionary) -> void:
+	_restore_core(data)
+	_restore_party_and_companions(data)
+	_restore_skills_and_equipment(data)
+	_restore_scene_and_notify(data)
+
+
+## 第一步：主角数值、背包、任务、旗标、击败记录（含 Boss 归档和重生计时迁移）。
+func _restore_core(data: Dictionary) -> void:
 	var p: Dictionary = data.get("player", {})
 	if not p.is_empty():
 		player = p.duplicate(true)
@@ -755,6 +764,10 @@ func restore_from_save(data: Dictionary) -> void:
 		if String(key).ends_with("_boss"):
 			permanent_defeated[key] = true
 			defeated_monsters.erase(key)
+
+
+## 第二步：队伍名单 + 每个同伴的独立状态（HP/MP 是战斗里真实扣过的，跟着存档走）。
+func _restore_party_and_companions(data: Dictionary) -> void:
 	party = ["hero"]
 	companion_stats = {}
 	var saved_party: Variant = data.get("party", [])
@@ -764,8 +777,7 @@ func restore_from_save(data: Dictionary) -> void:
 			if member != "hero" and not party.has(member) and party.size() < PARTY_SLOTS:
 				party.append(member)
 				_init_companion_state(member)
-	# 同伴的 HP/MP 是战斗中真实消耗过的数值，必须跟着存档走。
-	# 旧档没有这个字段时上面已经按数据表初始化成满状态。
+	# 旧档没有 companion_stats 时，上面已按数据表初始化成满状态
 	var saved_stats: Variant = data.get("companion_stats", {})
 	if saved_stats is Dictionary:
 		for key in (saved_stats as Dictionary).keys():
@@ -777,7 +789,10 @@ func restore_from_save(data: Dictionary) -> void:
 			for field in saved.keys():
 				st[field] = saved[field]
 			_ensure_extra_stats(st, member_id)
-	# 已购技能（旧档没有就保持空表）
+
+
+## 第三步：已购技能 + 装备（新档六槽表，旧档三槽/旗标走 _restore_equipment 迁移）。
+func _restore_skills_and_equipment(data: Dictionary) -> void:
 	known_skills = {}
 	var saved_skills: Variant = data.get("known_skills", {})
 	if saved_skills is Dictionary:
@@ -786,7 +801,6 @@ func restore_from_save(data: Dictionary) -> void:
 			for entry in (saved_skills as Dictionary)[key]:
 				list.append(String(entry))
 			known_skills[String(key)] = list
-	# 装备：新档存 member_equipment；旧档只有 hero 的 equipment 三槽，逐件迁移
 	member_equipment = {}
 	var saved_eq: Variant = data.get("member_equipment", {})
 	if saved_eq is Dictionary and not (saved_eq as Dictionary).is_empty():
@@ -803,7 +817,11 @@ func restore_from_save(data: Dictionary) -> void:
 			member_equipment[member_id] = eq
 	else:
 		_restore_equipment(_dict_copy(data.get("equipment", {})))
-	current_scene = String(data.get("current_scene", "res://scenes/world/village.tscn"))
+
+
+## 第四步：地图与落点、清掉战斗临时状态，最后广播信号让 UI 刷新。
+func _restore_scene_and_notify(data: Dictionary) -> void:
+	current_scene = String(data.get("current_scene", ScenePaths.SCENE_VILLAGE))
 	var pos: Variant = data.get("return_position", [0, 0])
 	if pos is Array and (pos as Array).size() >= 2:
 		return_position = Vector2(float(pos[0]), float(pos[1]))

@@ -14,6 +14,11 @@ const SLOT_COUNT := 9
 const AUTO_SLOT := 0
 const SAVE_VERSION := 2
 
+## 存档版本迁移链：键是"旧版本"，值是把该版本升到下一级的函数名。
+## 以后提高 SAVE_VERSION 时，只要在这里补一条 vN→v(N+1)，老档就不会作废。
+## restore_from_save 本身对缺字段有容错，所以 v1→v2 主要是补字段占位。
+const MIN_VERSION := 1
+
 
 func slot_path(slot: int) -> String:
 	if slot == AUTO_SLOT:
@@ -124,9 +129,40 @@ func _read_slot(slot: int) -> Dictionary:
 	if not parsed is Dictionary:
 		return {}
 	var data: Dictionary = parsed
-	if int(data.get("version", 0)) != SAVE_VERSION or not data.has("player"):
-		push_error("SaveSystem: 存档槽 %d 版本不兼容" % slot)
+	if not data.has("player"):
+		push_error("SaveSystem: 存档槽 %d 缺少玩家数据" % slot)
 		return {}
+	var version := int(data.get("version", MIN_VERSION))
+	if version > SAVE_VERSION:
+		push_error("SaveSystem: 存档槽 %d 版本 %d 高于当前 %d，无法读取" % [slot, version, SAVE_VERSION])
+		return {}
+	if version < MIN_VERSION:
+		push_error("SaveSystem: 存档槽 %d 版本 %d 过旧" % [slot, version])
+		return {}
+	# 旧档逐级升到当前版本；每级只补结构，数值交给 GameState.restore_from_save 的容错逻辑
+	while version < SAVE_VERSION:
+		data = _migrate_step(data, version)
+		version += 1
+	data["version"] = SAVE_VERSION
+	return data
+
+
+## 把 from_version 的存档升一级。加新版本时在这里补一个 match 分支即可。
+func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
+	match from_version:
+		1:
+			# v1（六槽装备之前）：那时只有 hero 的 equipment 三槽或 equipped_ 旗标。
+			# 补齐后来新增的空字段，restore_from_save 会按旧字段自动迁移装备和属性。
+			if not data.has("member_equipment"):
+				data["member_equipment"] = {}
+			if not data.has("known_skills"):
+				data["known_skills"] = {}
+			if not data.has("companion_stats"):
+				data["companion_stats"] = {}
+			if not data.has("permanent_defeated"):
+				data["permanent_defeated"] = {}
+			if not data.has("defeated_monsters"):
+				data["defeated_monsters"] = {}
 	return data
 
 

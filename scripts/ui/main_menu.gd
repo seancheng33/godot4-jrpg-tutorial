@@ -216,16 +216,20 @@ func _refresh_all() -> void:
 
 ## 状态页：顶部四个角色横向站位（可点选/左右键切换），下面显示「当前查看队员」的独立数值。
 ## 每个队员都有自己的 HP/MP/攻防速/准备/经验，战斗升级后同步刷新。
+## 状态页总入口：校验选中项 → 队伍站位 → 当前队员数值 → 装备区。
 func _refresh_status() -> void:
 	_clear(status_tab)
 	# 校验选中项仍在队伍里（读档/离队后可能失效）
 	if not GameState.party.has(_selected_member):
 		_selected_member = "hero"
 	var member := _selected_member
-	var st: Dictionary = GameState.member_state(member)
-	var is_hero := member == "hero"
-	var display_name := String(GameState.player.get("name", "小勇者")) if is_hero else DataLoader.companion_name(member)
+	_append_status_party(member)
+	_append_status_stats(member)
+	_append_status_equipment(member)
 
+
+## 顶部四人横排，可点选/左右键切换查看谁。
+func _append_status_party(member: String) -> void:
 	status_tab.add_child(_hint("队伍（点角色卡或按 ← → 切换查看）："))
 	var party_row := HBoxContainer.new()
 	party_row.name = "PartyRow"
@@ -235,17 +239,23 @@ func _refresh_status() -> void:
 		party_row.add_child(_party_card(m, m == member))
 	status_tab.add_child(party_row)
 
-	# 当前查看谁 —— FF3 状态页的核心：选谁看谁
+
+## 当前查看队员：名字 + 八项属性 + 经验/职业 + HP/MP 条，第一屏全可见。
+func _append_status_stats(member: String) -> void:
+	var st: Dictionary = GameState.member_state(member)
+	var is_hero := member == "hero"
+	var display_name := String(GameState.player.get("name", "小勇者")) if is_hero else DataLoader.companion_name(member)
+	var maxed := int(st.get("level", 1)) >= GameState.MAX_LEVEL
+
 	var who := Label.new()
 	who.name = "SelectedName"
-	var maxed := int(st.get("level", 1)) >= GameState.MAX_LEVEL
 	who.text = "▸ %s · %s　Lv.%d%s" % [
 		display_name, GameState.role_name_of(member), int(st.get("level", 1)),
 		"（MAX）" if maxed else "",
 	]
 	status_tab.add_child(who)
 
-	# 八项属性排 4 列 2 行，紧跟角色名，第一屏就能看完，不必滚动才看到魔力/精神/幸运
+	# 八项属性排 4 列 2 行，紧跟角色名，不必滚动才看到魔力/精神/幸运
 	var stats := GridContainer.new()
 	stats.columns = 4
 	for pair in [
@@ -265,11 +275,12 @@ func _refresh_status() -> void:
 	]))
 	info.add_child(_hint("职业：%s" % GameState.role_name_of(member)))
 	status_tab.add_child(info)
-
 	status_tab.add_child(_stat_bar("HP", int(st.get("hp", 0)), int(st.get("max_hp", 1)), Color(0.85, 0.25, 0.25)))
 	status_tab.add_child(_stat_bar("MP", int(st.get("mp", 0)), int(st.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
 
-	# 装备：FF 式六槽，每名队员自己的一套，看谁显示谁的
+
+## 装备区：当前队员的六槽 + 背包里可穿的装备（穿着的排前面）。
+func _append_status_equipment(member: String) -> void:
 	status_tab.add_child(_hint("装备（武器和盾左右手都能放；同槽换装自动替换）："))
 	var eq := GameState.member_equipment_of(member)
 	for slot in GameState.EQUIPMENT_SLOTS:
@@ -287,7 +298,6 @@ func _refresh_status() -> void:
 		var this_id := String(key)
 		if int(GameState.inventory[key]) > 0 and GameState.equipment_slot_of(this_id) != "":
 			owned.append(this_id)
-	# 正在穿的排前面，剩下按名字排，打开状态页就能看到当前装备
 	owned.sort_custom(func(a: String, b: String) -> bool:
 		var a_wearing := GameState.is_item_equipped(a)
 		var b_wearing := GameState.is_item_equipped(b)
@@ -839,20 +849,27 @@ func _on_delete_pressed(slot: int) -> void:
 func _refresh_settings() -> void:
 	_clear(settings_tab)
 	var volume_row := HBoxContainer.new()
-	volume_row.add_child(_hint("主音量"))
+	var vol_title := _hint("主音量")
+	vol_title.custom_minimum_size = Vector2(80, 0)  # 固定标签宽度，滑块起点不压字
+	volume_row.add_child(vol_title)
 	var slider := HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = 0.05
 	slider.value = Settings.master_volume
-	slider.custom_minimum_size = Vector2(260, 0)
+	slider.custom_minimum_size = Vector2(160, 0)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.value_changed.connect(func(v: float): Settings.set_volume(v))
 	volume_row.add_child(slider)
 	var vol_label := Label.new()
 	vol_label.text = "%d%%" % roundi(Settings.master_volume * 100.0)
-	vol_label.custom_minimum_size = Vector2(50, 0)
+	vol_label.custom_minimum_size = Vector2(56, 0)
+	vol_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	volume_row.add_child(vol_label)
+	# 右侧留白：百分比不贴着子窗口的滚动条
+	var vol_pad := Control.new()
+	vol_pad.custom_minimum_size = Vector2(16, 0)
+	volume_row.add_child(vol_pad)
 	settings_tab.add_child(volume_row)
 
 	var full_btn := CheckButton.new()

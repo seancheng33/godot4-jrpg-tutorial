@@ -3,7 +3,7 @@ extends CanvasLayer
 ## 窗口样式走 FC 版 FF3 那套——黑底、白蓝双层边框、白字反白选中。
 ## 读档先把状态恢复进 GameState，再切到 Main；Main 会按存档里的地图落点开局。
 
-const MAIN_SCENE := "res://scenes/main.tscn"
+const MAIN_SCENE := ScenePaths.SCENE_MAIN
 ## 0 号自动存档 + 1~9 手动存档，共十项；标签由槽位序号生成，跟 SaveSystem 保持一致。
 var slot_labels: Array[String] = []
 

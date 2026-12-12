@@ -385,6 +385,21 @@ func _build_world_map() -> void:
 		Vector2i(18, 10), Vector2i(19, 10), Vector2i(20, 10), Vector2i(19, 10),
 	], 60.0))
 
+	# 野外点缀：左上角的树丛 + 小水塘，缓解大地图空旷感。都不碰主通路。
+	for cell in [Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(5, 6),
+			Vector2i(8, 6), Vector2i(6, 8), Vector2i(9, 8)]:
+		_object(tm, cell.x, cell.y, "tree")
+	for cell in [Vector2i(7, 7), Vector2i(8, 7), Vector2i(7, 8), Vector2i(8, 8)]:
+		_ground(tm, cell.x, cell.y, "water")
+	# 中部空地的两个村民和一块路牌，走动范围各留一格，不挡路
+	var villager_a := _npc(Vector2(9 * TILE + 32, 12 * TILE + 32), "villager",
+			"res://assets/images/characters/npc_villager.png")
+	root.add_child(villager_a)
+	var villager_b := _npc(Vector2(6 * TILE + 32, 11 * TILE + 32), "villager",
+			"res://assets/images/characters/npc_shop.png")
+	root.add_child(villager_b)
+	_object(tm, 11, 12, "sign")
+
 	_save_scene(root, "res://scenes/world/world_map.tscn")
 
 

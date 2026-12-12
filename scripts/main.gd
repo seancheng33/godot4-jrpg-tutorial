@@ -5,10 +5,10 @@ extends Node2D
 ## 那会销毁整个场景树，包括这个 main 节点自己，信号监听就断了。
 ## 正确做法是保留 main，只替换 SceneHost 下面的子场景。
 
-const VILLAGE_SCENE := "res://scenes/world/village.tscn"
-const BATTLE_SCENE := "res://scenes/battle/battle.tscn"
+const VILLAGE_SCENE := ScenePaths.SCENE_VILLAGE
+const BATTLE_SCENE := ScenePaths.SCENE_BATTLE
 ## 死亡复活点：村里旅馆的床边，醒来就能找老板休息
-const RESPAWN_SCENE := "res://scenes/world/house_inn.tscn"
+const RESPAWN_SCENE := ScenePaths.SCENE_INN
 const RESPAWN_POSITION := Vector2(3 * 64 + 32, 5 * 64 + 32)
 
 @onready var scene_host: Node2D = $SceneHost
