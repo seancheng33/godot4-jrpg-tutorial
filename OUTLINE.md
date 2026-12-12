@@ -51,10 +51,10 @@
 - 代码量：约 20 行；截图：SpriteFrames 面板 3 张 + 四方向 2 张
 - 快照：无
 
-### 04 键盘控制：Input Map 与八方向移动
+### 04 键盘控制：Input Map 与四方向格子移动
 - CSDN 标题：Godot 4 日式 RPG 教程（4）：WASD/方向键移动与 Input Map 配置
 - 公众号标题：终于能用键盘把小人走起来了
-- 目标：配置输入映射、`_physics_process`、八方向归一化
+- 目标：配置输入映射、`_physics_process`、四方向格子移动（只走上下左右、无斜向、按一次走一格）
 - 节点/API：InputMap、`Input.get_vector()`、CharacterBody2D
 - 代码量：约 30 行；截图：Input Map 配置 2 张 + 移动 2 张
 - 快照：无
