@@ -1,6 +1,9 @@
 # Godot 4 imported cache (regenerated on open, do not commit)
 .godot/
 
+# Doc screenshots are not game assets; Godot still generates .import for them
+docs/img/**/*.import
+
 # OS junk
 Thumbs.db
 .DS_Store
