@@ -78,7 +78,7 @@ git checkout v0.17
 
 ## 当前状态
 
-工程部分已全部完成，涵盖大纲 32 篇的全部功能，最终里程碑 tag 为 `v0.32`。`main` 分支是完整成品，直接用 Godot 4.2.2 打开即可玩；文章正文仍在按篇撰写连载中。第 1–16 篇不提供快照，第 17–32 篇各有对应 tag。工程结构与素材规格见 `DEVELOPMENT.md`。
+工程与教程已全部完成，32 篇双版本正文（CSDN + 微信公众号）连载完结，最终里程碑 tag 为 `v0.32`。`main` 分支是完整成品，直接用 Godot 4.2.2 打开即可玩；`dist/` 下有导出的 Windows 版（GoLittleHero.exe + .pck）。第 1–16 篇不提供快照，第 17–32 篇各有对应 tag。工程结构与素材规格见 `DEVELOPMENT.md`，连载大纲见 `OUTLINE.md`，写作工具链见 `WRITING.md`。
 
 ## 许可证
 
@@ -87,7 +87,7 @@ git checkout v0.17
 - **代码**：MIT License，见仓库根目录的 `LICENSE`。你可以拿去修改、商用、做自己的游戏，只需保留版权声明。
 - **图片素材**：本项目用 Pillow 原创生成，MIT 授权。
 - **音频素材**：Kenney CC0，各包授权文件保留在 `assets/audio/`。
-- **字体**：Fusion Pixel，SIL OFL 1.1，见 `assets/fonts/`。
+- **字体**：全局主题用 MiSans（免费商用，版权归小米，见 `assets/fonts/MISANS-LICENSE.txt`）；另附 Fusion Pixel，SIL OFL 1.1。两者许可见 `assets/fonts/`。
 - 素材完整授权说明见 `assets/LICENSE.md`。
 - **文章正文**：版权归作者所有，发布于 CSDN 与微信公众号「山岚的运维笔记」，不在 MIT 授权范围内，转载需另行授权。
 

@@ -25,12 +25,13 @@ Kenney 官方授权原文（摘自支持页）：
 
 > All game assets on the asset pages are public domain licensed (CC0). You're free to use them, even in commercial projects. Attribution is not required.
 
-## 3. 字体：Fusion Pixel（SIL OFL 1.1）
+## 3. 字体：MiSans 与 Fusion Pixel
 
-`assets/fonts/` 下的像素中文字体为缝合像素字体 / Fusion Pixel Font，采用 **SIL Open Font License 1.1** 授权，允许商用、修改与再分发，需保留字体名称「Fusion Pixel」。
+工程用到两款中文字体，各有独立许可。
 
-- 项目主页：https://github.com/TakWolf/fusion-pixel-font
-- 授权原文：与字体文件一同放置于 `assets/fonts/OFL.txt`
+**MiSans**（全局主题实际使用）：项目 `theme.tres` 的默认字体，24px。小米开源字体，允许个人与企业免费商用，无需授权费用，不得单独出售字体文件或用于违法用途。版权归 Xiaomi Inc.，授权原文见 `assets/fonts/MISANS-LICENSE.txt`。
+
+**Fusion Pixel Font / 缝合像素字体**（备用像素字体）：采用 **SIL Open Font License 1.1** 授权，允许商用、修改与再分发，需保留字体名称「Fusion Pixel」。项目主页 https://github.com/TakWolf/fusion-pixel-font ，授权原文见 `assets/fonts/OFL.txt`。
 
 ## 清理记录
 
