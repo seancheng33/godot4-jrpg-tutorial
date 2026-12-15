@@ -96,7 +96,10 @@ func item_effect_text(id: String) -> String:
 			return "复活 HP %d%%" % value
 		"equipment":
 			var stat := String(data.get("stat", ""))
-			var label: String = String({"atk": "攻击", "def": "防御", "max_hp": "生命上限"}.get(stat, stat))
+			var label: String = String({
+				"atk": "攻击", "def": "防御", "max_hp": "生命上限",
+				"speed": "速度", "magic": "魔力", "spirit": "精神",
+			}.get(stat, stat))
 			return "%s +%d" % [String(label), value] if label != "" and value != 0 else ""
 		_:
 			return ""

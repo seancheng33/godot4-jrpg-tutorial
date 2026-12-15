@@ -21,7 +21,8 @@
         "items": [
           "bronze_sword",
           "sword",
-          "steel_sword"
+          "steel_sword",
+          "oak_staff"
         ]
       }
     ]
@@ -33,6 +34,7 @@
         "name": "防具",
         "items": [
           "cloth_armor",
+          "mage_robe",
           "leather_armor",
           "shield",
           "iron_shield",

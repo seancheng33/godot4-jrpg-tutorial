@@ -279,31 +279,20 @@ func _enemy_group_name() -> String:
 	return "%s 等 %d 只" % ["、".join(names), enemy_units.size()]
 
 
+## 指令布局：攻击 / 技能位1 / 技能位2 / 防御 / 道具 / 逃跑 六个固定位（按键 1~6），
+## 按键 7 自动战斗，第 3 个技能位落在扩展槽 1（按键 8）。
+## 三个技能位只认状态栏里「已装备」的技能——初始技能也算在内，可以卸下换新。
 func _build_slot_skills(member_id: String) -> Array[String]:
 	var slots: Array[String] = ["", "", "", "", "", "", "", ""]
-	var ids := GameState.skills_for(member_id)
-	if ids.has("attack"):
+	if GameState.knows_skill(member_id, "attack"):
 		slots[0] = "attack"
-	if ids.has("power_attack"):
-		slots[1] = "power_attack"
-	elif ids.has("fireball"):
-		slots[1] = "fireball"
-	if ids.has("heal"):
-		slots[2] = "heal"
-	if ids.has("defend"):
-		slots[3] = "defend"
-	if ids.has("item"):
-		slots[4] = "item"
-	if ids.has("run"):
-		slots[5] = "run"
-	# 商店买来的技能进扩展槽（按键 8/9），固定槽装不下的顺位往后排
-	var standard := ["attack", "power_attack", "fireball", "heal", "defend", "item", "run"]
-	var extra_idx := 6
-	for skill_id in ids:
-		if skill_id in standard or extra_idx >= slots.size():
-			continue
-		slots[extra_idx] = skill_id
-		extra_idx += 1
+	slots[3] = "defend"
+	slots[4] = "item"
+	slots[5] = "run"
+	var equp := GameState.equipped_skills_of(member_id)
+	for i in range(mini(GameState.EQUIPPED_SKILL_CAP, GameState.SKILL_SLOT_INDICES.size())):
+		if i < equp.size():
+			slots[GameState.SKILL_SLOT_INDICES[i]] = String(equp[i])
 	return slots
 
 

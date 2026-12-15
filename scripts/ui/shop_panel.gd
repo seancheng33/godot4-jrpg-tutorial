@@ -119,7 +119,8 @@ func _rebuild_tabs() -> void:
 			page.add_child(_make_skill_row(String(entry.get("id", "")), int(entry.get("price", 0))))
 
 
-## 技能商品行：名称/MP 消耗/售价在一行，说明另起一行自动换行。
+## 技能商品行：名称/售价/MP/职业在一行，说明另起一行自动换行。
+## 买了只进「已拥有池」，不会自动装备；要玩家到状态栏的技能位手动装上。
 ## 选中键用 "skill:技能id" 与物品区分；队伍里没有对应职业时整行禁选。
 ## 旧版把说明拼进同一行，长描述会把 HBox 撑出面板，所以拆两行并限定宽度。
 func _make_skill_row(skill_id: String, price: int) -> VBoxContainer:
@@ -139,10 +140,13 @@ func _make_skill_row(skill_id: String, price: int) -> VBoxContainer:
 		String(skill.get("name", skill_id)), price, int(skill.get("mp_cost", 0)),
 	]
 	var learner := _skill_learner(skill_id)
+	var role_name: String = String(GameState.ROLE_NAMES.get(String(skill.get("role", "")), "通用"))
 	if learner == "":
-		name_label.text += "（队伍里没有能学它的队员）"
-	elif GameState.knows_skill(learner, skill_id):
-		name_label.text += "［已学会］"
+		name_label.text += "（队伍里没有对应职业）"
+	else:
+		name_label.text += "（%s）" % role_name
+		if GameState.knows_skill(learner, skill_id):
+			name_label.text += "［已拥有］"
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.custom_minimum_size = Vector2(1, 0)
 	head.add_child(name_label)

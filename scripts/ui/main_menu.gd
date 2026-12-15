@@ -78,7 +78,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	var esc: bool = bool(event.is_action_pressed("ui_cancel")) or (event is InputEventKey and event.keycode == KEY_ESCAPE)
 	if not esc:
 		return
-	# 用药目标选择窗开着时，ESC 只取消选择，不关整个菜单
+	# 装备槽/技能选择窗开着时，ESC 只关选择窗，不关整个菜单
+	if _pick_popup != null and is_instance_valid(_pick_popup):
+		get_viewport().set_input_as_handled()
+		_close_pick_popup()
+		AudioManager.play("menu_cancel")
+		return
+	# 用药/装备目标选择窗开着时，ESC 只取消选择，不关整个菜单
 	if _member_picker != null and is_instance_valid(_member_picker):
 		get_viewport().set_input_as_handled()
 		_cancel_use()
@@ -226,6 +232,7 @@ func _refresh_status() -> void:
 	_append_status_party(member)
 	_append_status_stats(member)
 	_append_status_equipment(member)
+	_append_status_skills(member)
 
 
 ## 顶部四人横排，可点选/左右键切换查看谁。
@@ -279,42 +286,55 @@ func _append_status_stats(member: String) -> void:
 	status_tab.add_child(_stat_bar("MP", int(st.get("mp", 0)), int(st.get("max_mp", 1)), Color(0.25, 0.5, 0.95)))
 
 
-## 装备区：当前队员的六槽 + 背包里可穿的装备（穿着的排前面）。
+## 装备区：当前队员的六槽（点槽位选穿哪件）+ 背包里他能穿的装备。
+## 职业不符的装备不会列出来；点某个槽位可精确指定穿进去的格子。
 func _append_status_equipment(member: String) -> void:
-	status_tab.add_child(_hint("装备（武器和盾左右手都能放；同槽换装自动替换）："))
+	status_tab.add_child(_hint("装备（点槽位选择穿哪件；武器 / 盾左右手都能放）："))
 	var eq := GameState.member_equipment_of(member)
 	for slot in GameState.EQUIPMENT_SLOTS:
 		var eq_id := String(eq.get(slot, ""))
-		var slot_label := Label.new()
-		slot_label.text = "　%s：%s" % [
+		var row := HBoxContainer.new()
+		var btn := Button.new()
+		btn.name = "SlotBtn_" + slot
+		btn.text = "　%s：%s" % [
 			String(GameState.SLOT_NAMES.get(slot, slot)),
-			DataLoader.item_name(eq_id) if eq_id != "" else "空",
+			DataLoader.item_name(eq_id) if eq_id != "" else "空（点击装备）",
 		]
-		status_tab.add_child(slot_label)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(1, 0)
+		btn.pressed.connect(func(): _on_slot_pressed(slot))
+		row.add_child(btn)
+		if eq_id != "":
+			var off := Button.new()
+			off.text = "卸下"
+			off.pressed.connect(func(): _on_slot_unequipped(slot))
+			row.add_child(off)
+		status_tab.add_child(row)
 
-	status_tab.add_child(_hint("背包里的装备："))
+	status_tab.add_child(_hint("背包里的装备（只列当前职业能穿的）："))
 	var owned: Array[String] = []
 	for key in GameState.inventory.keys():
 		var this_id := String(key)
-		if int(GameState.inventory[key]) > 0 and GameState.equipment_slot_of(this_id) != "":
+		if int(GameState.inventory[key]) > 0 \
+			and GameState.equipment_slot_of(this_id) != "" \
+			and GameState.can_wear_item(member, this_id):
 			owned.append(this_id)
 	owned.sort_custom(func(a: String, b: String) -> bool:
-		var a_wearing := GameState.is_item_equipped(a)
-		var b_wearing := GameState.is_item_equipped(b)
+		var a_wearing := GameState.is_item_equipped_by(member, a)
+		var b_wearing := GameState.is_item_equipped_by(member, b)
 		if a_wearing != b_wearing:
 			return a_wearing
 		return a < b
 	)
 	if owned.is_empty():
-		status_tab.add_child(_hint("　暂时没有装备。去村里武器店/防具店看看。"))
+		status_tab.add_child(_hint("　暂时没有这名队员能穿的装备。去村里商店看看。"))
 	else:
 		for this_id in owned:
-			status_tab.add_child(_equipment_row(this_id))
+			status_tab.add_child(_equipment_row(this_id, member))
 
 
-## 每件背包装备一行：没穿就给「装备」（穿到当前查看队员身上），这名队员穿着才给「卸下」。
-## 同槽位已有别的装备时，GameState.equip_item 会自动换下来。
-func _equipment_row(item_id: String) -> HBoxContainer:
+## 背包里每件装备一行：显示能放的槽位与职业，点「装备」穿到当前查看队员身上。
+func _equipment_row(item_id: String, member: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var item := DataLoader.get_item(item_id)
 	var category := GameState.equipment_slot_of(item_id)
@@ -325,24 +345,154 @@ func _equipment_row(item_id: String) -> HBoxContainer:
 		DataLoader.item_name(item_id), slot_text, String(item.get("description", "")),
 	]
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.custom_minimum_size = Vector2(1, 0)
 	row.add_child(label)
 	var btn := Button.new()
-	var wearing := GameState.is_item_equipped_by(_selected_member, item_id)
-	btn.text = "卸下" if wearing else "装备"
-	btn.pressed.connect(func(): _on_equipment_pressed(item_id, wearing))
+	btn.text = "装备"
+	btn.pressed.connect(func(): _on_equipment_pressed(item_id, member))
 	row.add_child(btn)
 	return row
 
 
-func _on_equipment_pressed(item_id: String, wearing: bool) -> void:
-	var ok: bool = GameState.unequip_item(_selected_member, item_id) if wearing \
-		else GameState.equip_item(_selected_member, item_id)
-	if not ok:
+## 点背包里的「装备」：按物品类别挑第一个空槽穿上；双手都满则替换右手。
+func _on_equipment_pressed(item_id: String, member: String) -> void:
+	var slot_hint := ""
+	for candidate in GameState.item_slots_of(item_id):
+		if String(GameState.member_equipment_of(member).get(candidate, "")) == "":
+			slot_hint = candidate
+			break
+	if not GameState.equip_item(member, item_id, slot_hint):
 		AudioManager.play("menu_error")
 		_refresh_status()
 		return
 	AudioManager.play("menu_confirm")
 	_refresh_all()
+
+
+## 点某个装备槽：弹出这个槽能穿的装备供选择，也能直接卸下当前这件。
+func _on_slot_pressed(slot: String) -> void:
+	var member := _selected_member
+	var current := String(GameState.member_equipment_of(member).get(slot, ""))
+	var candidates: Array[String] = []
+	for key in GameState.inventory.keys():
+		var item_id := String(key)
+		if int(GameState.inventory[key]) <= 0:
+			continue
+		if not GameState.item_slots_of(item_id).has(slot):
+			continue
+		if not GameState.can_wear_item(member, item_id):
+			continue
+		candidates.append(item_id)
+	candidates.sort()
+	var popup := _make_pick_popup("选择要装进「%s」的装备" % String(GameState.SLOT_NAMES.get(slot, slot)))
+	var box := popup.get_child(0) as VBoxContainer
+	if current != "":
+		var off := Button.new()
+		off.text = "卸下当前：%s" % DataLoader.item_name(current)
+		off.pressed.connect(func(): call_deferred("_on_slot_unequipped", slot))
+		box.add_child(off)
+	if candidates.is_empty():
+		box.add_child(_hint("　这件槽位暂时没有能穿的装备"))
+	else:
+		for item_id in candidates:
+			var label := "%s　%s" % [DataLoader.item_name(item_id), DataLoader.item_effect_text(item_id)]
+			box.add_child(_pick_button(label, func(): call_deferred("_on_slot_equipped", slot, item_id)))
+	_show_pick_popup(popup)
+
+
+func _on_slot_equipped(slot: String, item_id: String) -> void:
+	_close_pick_popup()
+	if GameState.equip_item(_selected_member, item_id, slot):
+		AudioManager.play("menu_confirm")
+		_refresh_all()
+	else:
+		AudioManager.play("menu_error")
+		_refresh_status()
+
+
+func _on_slot_unequipped(slot: String) -> void:
+	_close_pick_popup()
+	var item_id := String(GameState.member_equipment_of(_selected_member).get(slot, ""))
+	if item_id == "":
+		return
+	if GameState.unequip_item(_selected_member, item_id):
+		AudioManager.play("menu_confirm")
+		_refresh_all()
+	else:
+		AudioManager.play("menu_error")
+
+
+## 技能区：3 个已装备技能槽（可卸）+ 已拥有但未装备的技能（可装）。
+## 买来的技能先进「已拥有池」，只有装进这里的槽才会在战斗中出现。
+func _append_status_skills(member: String) -> void:
+	status_tab.add_child(_hint("技能（最多装 %d 个；战斗只认这里装上的）：" % GameState.EQUIPPED_SKILL_CAP))
+	var equipped := GameState.equipped_skills_of(member)
+	for i in range(GameState.EQUIPPED_SKILL_CAP):
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		if i < equipped.size():
+			var sid := String(equipped[i])
+			var skill := DataLoader.get_skill(sid)
+			label.text = "　技能%d：%s　MP %d" % [
+				i + 1, String(skill.get("name", sid)), int(skill.get("mp_cost", 0)),
+			]
+		else:
+			label.text = "　技能%d：空" % (i + 1)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.custom_minimum_size = Vector2(1, 0)
+		row.add_child(label)
+		if i < equipped.size():
+			var off := Button.new()
+			var sid_i := String(equipped[i])
+			off.text = "卸下"
+			off.pressed.connect(func(): _on_skill_unequipped(sid_i))
+			row.add_child(off)
+		status_tab.add_child(row)
+
+	var pool: Array[String] = []
+	for entry in GameState.owned_skills_of(member):
+		var sid := String(entry)
+		if not equipped.has(sid):
+			pool.append(sid)
+	pool.sort()
+	if pool.is_empty():
+		status_tab.add_child(_hint("　没有待装备的技能。去村里魔法店买新技能。"))
+	else:
+		status_tab.add_child(_hint("已拥有、未装备的技能："))
+		for sid in pool:
+			var skill := DataLoader.get_skill(sid)
+			var usable := GameState.can_use_skill(member, sid)
+			var row := HBoxContainer.new()
+			var label := Label.new()
+			label.text = "　· %s　MP %d　%s" % [
+				String(skill.get("name", sid)), int(skill.get("mp_cost", 0)),
+				String(skill.get("description", "")),
+			]
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			label.custom_minimum_size = Vector2(1, 0)
+			row.add_child(label)
+			var btn := Button.new()
+			btn.text = "装备" if usable else "职业不符"
+			btn.disabled = not usable
+			btn.pressed.connect(func(): _on_skill_equipped(sid))
+			row.add_child(btn)
+			status_tab.add_child(row)
+
+
+func _on_skill_equipped(skill_id: String) -> void:
+	if GameState.equip_skill(_selected_member, skill_id):
+		AudioManager.play("menu_confirm")
+		_refresh_all()
+	else:
+		AudioManager.play("menu_error")
+
+
+func _on_skill_unequipped(skill_id: String) -> void:
+	if GameState.unequip_skill(_selected_member, skill_id):
+		AudioManager.play("menu_confirm")
+		_refresh_all()
+	else:
+		AudioManager.play("menu_error")
 
 
 ## 左右方向键切换状态页查看的队员：在队伍非空槽之间循环
@@ -597,6 +747,65 @@ func _use_item(item_id: String) -> void:
 var _pending_use_item: String = ""
 var _pending_equip_item: String = ""  # 非空表示这个选择窗是给装备选人的
 var _member_picker: PanelContainer = null
+## 装备槽位选择窗：比队员选择窗更通用，选项文字和回调由调用方给。
+var _pick_popup: PanelContainer = null
+
+
+func _make_pick_popup(title_text: String) -> PanelContainer:
+	var popup := PanelContainer.new()
+	popup.name = "SlotPickPopup"
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.04, 0.10, 0.98)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(14)
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = Color(0.88, 0.92, 1, 1)
+	popup.add_theme_stylebox_override("panel", style)
+	popup.anchor_left = 0.5
+	popup.anchor_top = 0.5
+	popup.anchor_right = 0.5
+	popup.anchor_bottom = 0.5
+	popup.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	popup.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var box := VBoxContainer.new()
+	box.name = "Options"
+	box.add_theme_constant_override("separation", 6)
+	popup.add_child(box)
+	var title := Label.new()
+	title.text = title_text
+	box.add_child(title)
+	return popup
+
+
+func _pick_button(text_value: String, callback: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = text_value
+	btn.custom_minimum_size = Vector2(1, 0)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.pressed.connect(callback)
+	return btn
+
+
+func _show_pick_popup(popup: PanelContainer) -> void:
+	_close_pick_popup()
+	var box := popup.get_child(0) as VBoxContainer
+	var cancel := Button.new()
+	cancel.text = "取消（ESC）"
+	cancel.pressed.connect(func():
+		_close_pick_popup()
+		AudioManager.play("menu_cancel"))
+	box.add_child(cancel)
+	add_child(popup)
+	_pick_popup = popup
+
+
+func _close_pick_popup() -> void:
+	if _pick_popup != null and is_instance_valid(_pick_popup):
+		_pick_popup.queue_free()
+	_pick_popup = null
 
 
 ## 弹出目标选择小窗：列队伍成员各自当前的 HP/MP，选中就用药。
@@ -643,10 +852,12 @@ func _show_member_picker(item_id: String, for_equip: bool = false) -> void:
 						break
 				if slot_text == "" and not slots.is_empty():
 					slot_text = String(GameState.SLOT_NAMES.get(slots[0], slots[0]))
+			var can_wear := GameState.can_wear_item(member_id, item_id)
 			btn.text = "%s（%s）%s" % [
 				GameState.member_display_name(member_id), GameState.role_name_of(member_id),
-				"　已穿着·点击卸下" if worn else ("　装备到" + slot_text),
+				"　已穿着·点击卸下" if worn else ("　装备到" + slot_text if can_wear else "　职业不符"),
 			]
+			btn.disabled = not can_wear and not worn
 			btn.pressed.connect(func(): call_deferred("_apply_equip_to", member_id, _pending_equip_item))
 		else:
 			btn.text = "%s（%s　HP %d/%d　MP %d/%d）" % [

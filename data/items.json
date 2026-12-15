@@ -33,13 +33,14 @@
   },
   "sword": {
     "name": "铁剑",
-    "description": "武器，攻击力 +3。",
+    "description": "武器，攻击力 +3。战士专用。",
     "type": "equipment",
     "slot": "hand",
     "stat": "atk",
     "value": 3,
     "price": 80,
-    "icon": "res://assets/images/items/sword.png"
+    "icon": "res://assets/images/items/sword.png",
+    "allowed_roles": ["warrior"]
   },
   "shield": {
     "name": "木盾",
@@ -63,23 +64,47 @@
   },
   "bronze_sword": {
     "name": "铜剑",
-    "description": "武器，攻击力 +1。便宜实用。",
+    "description": "武器，攻击力 +1。便宜实用。战士专用。",
     "type": "equipment",
     "slot": "hand",
     "stat": "atk",
     "value": 1,
     "price": 40,
-    "icon": "res://assets/images/items/sword.png"
+    "icon": "res://assets/images/items/sword.png",
+    "allowed_roles": ["warrior"]
   },
   "steel_sword": {
     "name": "钢剑",
-    "description": "武器，攻击力 +6。山洞里砍怪更顺手。",
+    "description": "武器，攻击力 +6。山洞里砍怪更顺手。战士专用。",
     "type": "equipment",
     "slot": "hand",
     "stat": "atk",
     "value": 6,
     "price": 220,
-    "icon": "res://assets/images/items/sword.png"
+    "icon": "res://assets/images/items/sword.png",
+    "allowed_roles": ["warrior"]
+  },
+  "oak_staff": {
+    "name": "橡木法杖",
+    "description": "法杖，魔力 +4。魔法师专用。",
+    "type": "equipment",
+    "slot": "hand",
+    "stat": "magic",
+    "value": 4,
+    "price": 120,
+    "icon": "res://assets/images/items/staff.png",
+    "allowed_roles": ["mage"]
+  },
+  "mage_robe": {
+    "name": "魔法长袍",
+    "description": "衣服，魔力 +2。魔法师专用。",
+    "type": "equipment",
+    "slot": "body",
+    "stat": "magic",
+    "value": 2,
+    "price": 150,
+    "icon": "res://assets/images/items/shield.png",
+    "allowed_roles": ["mage"]
   },
   "cloth_armor": {
     "name": "布衣",
@@ -93,23 +118,25 @@
   },
   "leather_armor": {
     "name": "皮甲",
-    "description": "衣服，防御力 +4。",
+    "description": "衣服，防御力 +4。战士专用。",
     "type": "equipment",
     "slot": "body",
     "stat": "def",
     "value": 4,
     "price": 140,
-    "icon": "res://assets/images/items/shield.png"
+    "icon": "res://assets/images/items/shield.png",
+    "allowed_roles": ["warrior"]
   },
   "iron_shield": {
     "name": "铁盾",
-    "description": "盾牌，防御力 +6。沉，但挡得住。",
+    "description": "盾牌，防御力 +6。沉，但挡得住。战士专用。",
     "type": "equipment",
-    "slot": "shield",
+    "slot": "hand",
     "stat": "def",
     "value": 6,
     "price": 260,
-    "icon": "res://assets/images/items/shield.png"
+    "icon": "res://assets/images/items/shield.png",
+    "allowed_roles": ["warrior"]
   },
   "silver_amulet": {
     "name": "银护符",
@@ -167,13 +194,14 @@
   },
   "helmet_iron": {
     "name": "铁头盔",
-    "description": "头盔，防御力 +3。戴上头脑清醒。",
+    "description": "头盔，防御力 +3。戴上头脑清醒。战士专用。",
     "type": "equipment",
     "slot": "head",
     "stat": "def",
     "value": 3,
     "price": 180,
-    "icon": "res://assets/images/items/helm.png"
+    "icon": "res://assets/images/items/helm.png",
+    "allowed_roles": ["warrior"]
   },
   "boots_leather": {
     "name": "皮靴",
@@ -187,12 +215,13 @@
   },
   "boots_iron": {
     "name": "铁靴",
-    "description": "鞋子，防御力 +2。踩东西不硌脚。",
+    "description": "鞋子，防御力 +2。踩东西不硌脚。战士专用。",
     "type": "equipment",
     "slot": "feet",
     "stat": "def",
     "value": 2,
     "price": 120,
-    "icon": "res://assets/images/items/boots.png"
+    "icon": "res://assets/images/items/boots.png",
+    "allowed_roles": ["warrior"]
   }
 }
